@@ -735,15 +735,19 @@ class engine {
     }
 
     /**
-     * Resolves the full path name for the givne path. If the directory does nto exist, it will create it.
+     * Resolves a local path for a step, creating its parent directory if needed.
+     *
+     * The path must resolve inside the scratch directory or a permitted
+     * directory (see helper::path_resolve_local()).
      *
      * @param  string $pathname
-     * @return false|resource
+     * @return string
+     * @throws \moodle_exception if the path is not permitted
      */
     public function resolve_path(string $pathname) {
         global $CFG;
 
-        $fullpath = helper::path_get_absolute($pathname, $this->scratchdir);
+        $fullpath = helper::path_resolve_local($pathname, $this->scratchdir);
         $dir = dirname($fullpath);
         if (!file_exists($dir)) {
             mkdir($dir, $CFG->directorypermissions, true);

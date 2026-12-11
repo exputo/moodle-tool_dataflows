@@ -152,6 +152,7 @@ $string['directory_file_list:limit'] = 'Limit';
 $string['directory_file_list:natural'] = 'Natural (img1, img2, img10, img12)';
 $string['directory_file_list:offset'] = 'Offset';
 $string['directory_file_list:pattern'] = 'File pattern';
+$string['directory_file_list:pattern_invalid'] = 'The file pattern must not contain "/" or "..".';
 $string['directory_file_list:relativepath'] = 'Relative Path';
 $string['directory_file_list:returnvalue'] = 'Return Value';
 $string['directory_file_list:size'] = 'Largest to smallest';
@@ -348,6 +349,9 @@ $string['permitted_dirs'] = 'Permitted directories';
 $string['permitted_dirs_desc'] = "List directories here to allow them to be read from/written to by dataflow steps.
     One directory per line. Each directory must be an absolute path. You can use the place holder '{\$a}' for the
     site's data root directory. Comments using '/* .. */' and '#' can be included. Blank lines will be ignored.\n
+    Steps may only use absolute paths inside these directories (symbolic links are followed before checking).
+    Relative paths always resolve inside the run's private scratch directory. Paths containing '..' and
+    stream wrappers such as php:// or http:// are refused; remote steps use their own sftp://, s3:// or adl:// paths.\n
     Examples.
     /tmp
     /home/me/mydata

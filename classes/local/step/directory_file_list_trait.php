@@ -141,9 +141,8 @@ trait directory_file_list_trait {
         $includedir = isset($config->subdirectories);
 
         $path = $this->get_engine()->resolve_path($config->directory);
-        $error = helper::path_validate($config->directory);
-        if ($error !== true) {
-            $this->get_engine()->abort($error);
+        if (!self::is_pattern_valid($pattern)) {
+            $this->get_engine()->abort(get_string('directory_file_list:pattern_invalid', 'tool_dataflows'));
         }
 
         // Get the list of files.
@@ -175,7 +174,21 @@ trait directory_file_list_trait {
             $errors["config_directory"] = $error;
         }
 
+        if (!empty($config->pattern) && !self::is_pattern_valid($config->pattern)) {
+            $errors["config_pattern"] = get_string('directory_file_list:pattern_invalid', 'tool_dataflows');
+        }
+
         return empty($errors) ? true : $errors;
+    }
+
+    /**
+     * A file pattern may only match names inside the directory.
+     *
+     * @param string $pattern
+     * @return bool
+     */
+    protected static function is_pattern_valid(string $pattern): bool {
+        return strpos($pattern, '/') === false && strpos($pattern, '..') === false && strpos($pattern, "\0") === false;
     }
 
     /**

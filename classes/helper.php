@@ -34,6 +34,9 @@ class helper {
     /** String used to indicate the dataroot directory. */
     public const DATAROOT_PLACEHOLDER = '[dataroot]';
 
+    /** Remote schemes that their own steps handle; they never reach the local filesystem. */
+    public const REMOTE_SCHEMES = ['sftp', 's3', 'adl'];
+
     /** Alternate icon to display if Graphviz is not available. */
     public const GRAPHVIZ_ALT_ICON = 'i/incorrect';
 
@@ -129,30 +132,144 @@ class helper {
     }
 
     /**
-     * Validate a path.
+     * Validate a path when a step is saved.
+     *
+     * Values that contain an expression cannot be checked until they are
+     * evaluated, so they pass here and are checked by path_resolve_local()
+     * when the step runs. Remote paths (sftp://, s3://, adl://) are left to
+     * their steps.
      *
      * @param  string $path
      * @return \lang_string|true True if the path is valid. A lang_string otherwise.
      */
     public static function path_validate(string $path) {
+        // An empty value means the field is not set; required fields are checked elsewhere.
+        if (trim($path) === '' || strpos($path, '${{') !== false) {
+            return true;
+        }
+        if (in_array(self::path_get_scheme($path), self::REMOTE_SCHEMES, true)) {
+            return true;
+        }
+        try {
+            $local = self::path_normalise_local($path);
+            if ($local[0] === '/') {
+                self::path_check_permitted($local, []);
+            }
+        } catch (\moodle_exception $e) {
+            return get_string('path_invalid', 'tool_dataflows', $path, true);
+        }
+        return true;
+    }
+
+    /**
+     * Resolve a local path for use by a running step, enforcing the permitted directories.
+     *
+     * Relative paths resolve inside the run's scratch directory. Absolute
+     * paths must be inside the scratch directory or a permitted directory
+     * once symbolic links are resolved. Parent-directory segments and every
+     * stream wrapper other than file:// are refused.
+     *
+     * @param  string $path the evaluated path from the step configuration
+     * @param  string $scratchdir the run's scratch directory
+     * @return string the path to use
+     * @throws \moodle_exception if the path is not permitted
+     */
+    public static function path_resolve_local(string $path, string $scratchdir): string {
+        $local = self::path_normalise_local($path);
+        if ($local[0] !== '/') {
+            return rtrim($scratchdir, '/') . '/' . $local;
+        }
+        self::path_check_permitted($local, [$scratchdir]);
+        return $local;
+    }
+
+    /**
+     * Normalise a local path: expand [dataroot], strip file://, collapse
+     * empty and "." segments, and refuse anything that could escape.
+     *
+     * @param  string $path
+     * @return string
+     * @throws \moodle_exception
+     */
+    private static function path_normalise_local(string $path): string {
+        $original = $path;
         $path = self::replace_dataroot_in_path($path);
-
-        if (self::path_is_relative($path)) {
-            return true;
-        }
-
-        if (self::path_get_scheme($path) !== 'file') {
-            return true;
-        }
-
-        $permitteddirs = self::get_permitted_dirs();
-        foreach ($permitteddirs as $dir) {
-            if (substr($path, 0, strlen($dir)) === $dir) {
-                return true;
+        if (self::path_has_scheme($path)) {
+            if (self::path_get_scheme($path) !== 'file') {
+                throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
+            }
+            $path = substr($path, strlen('file://'));
+            if (substr($path, 0, 1) !== '/') {
+                throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
             }
         }
+        if (trim($path) === '' || strpos($path, "\0") !== false) {
+            throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
+        }
 
-        return get_string('path_invalid', 'tool_dataflows', $path, true);
+        $segments = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '..') {
+                throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
+            }
+            if ($segment !== '' && $segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+        if (empty($segments)) {
+            throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
+        }
+        return (substr($path, 0, 1) === '/' ? '/' : '') . implode('/', $segments);
+    }
+
+    /**
+     * Check that a normalised absolute path is inside the permitted directories.
+     *
+     * @param  string $path normalised absolute path
+     * @param  string[] $extradirs directories allowed in addition to the configured ones
+     * @throws \moodle_exception
+     */
+    private static function path_check_permitted(string $path, array $extradirs): void {
+        $real = self::path_resolve_existing($path);
+        foreach (array_merge($extradirs, self::get_permitted_dirs()) as $dir) {
+            $dir = self::replace_dataroot_in_path($dir);
+            if (self::path_is_scheme($dir, 'file')) {
+                $dir = substr($dir, strlen('file://'));
+            }
+            $realdir = realpath($dir);
+            $dir = rtrim($realdir === false ? $dir : $realdir, '/');
+            if ($dir === '') {
+                continue;
+            }
+            if ($real === $dir || strpos($real, $dir . '/') === 0) {
+                return;
+            }
+        }
+        throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $path);
+    }
+
+    /**
+     * Resolve symbolic links in the longest existing prefix of a path.
+     *
+     * The rest of the path does not exist yet and contains no ".." segments,
+     * so it cannot point anywhere else.
+     *
+     * @param  string $path normalised absolute path
+     * @return string
+     * @throws \moodle_exception if part of the path is a dangling link
+     */
+    private static function path_resolve_existing(string $path): string {
+        $existing = $path;
+        $rest = '';
+        while (!file_exists($existing) && !is_link($existing) && $existing !== '/') {
+            $rest = '/' . basename($existing) . $rest;
+            $existing = dirname($existing);
+        }
+        $real = realpath($existing);
+        if ($real === false) {
+            throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $path);
+        }
+        return rtrim($real, '/') . $rest;
     }
 
     /**

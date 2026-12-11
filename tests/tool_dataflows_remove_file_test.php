@@ -95,7 +95,8 @@ final class tool_dataflows_remove_file_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\step\connector_remove_file
      */
     public function test_remove_file(): void {
-        $basedir = sys_get_temp_dir() . DIRECTORY_SEPARATOR;
+        $basedir = make_request_directory() . DIRECTORY_SEPARATOR;
+        set_config('permitted_dirs', $basedir, 'tool_dataflows');
         $file = $basedir . self::FILE_NAME;
 
         // Create the file if it does not exist. The contents are arbitrary.
