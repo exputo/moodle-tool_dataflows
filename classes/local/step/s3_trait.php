@@ -104,14 +104,9 @@ trait s3_trait {
             'version' => 'latest',
             'region' => $config->region,
         ];
-        if ($config->key !== '') {
-            // Because variables use redacted values by default, we evaluate the secret explicitly.
-            $secret = $stepvars->evaluate($this->stepdef->config->secret);
-            $connectionoptions['credentials'] = [
-                'key' => $config->key,
-                'secret' => $secret,
-            ];
-        }
+        // Because variables use redacted values by default, the secret is evaluated explicitly.
+        $secret = $config->key !== '' ? (string) $stepvars->evaluate($this->stepdef->config->secret) : '';
+        $connectionoptions = aws_client::with_credentials($connectionoptions, (string) $config->key, $secret);
 
         try {
             $s3client = aws_client::create(\Aws\S3\S3Client::class, $connectionoptions);
@@ -234,6 +229,11 @@ trait s3_trait {
             if (empty($config->$field)) {
                 $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', "$field", true);
             }
+        }
+
+        // Without an access key the server's own AWS credentials would be used.
+        if (empty($config->key) && !aws_client::ambient_credentials_allowed()) {
+            $errors['config_key'] = get_string('aws_ambient_credentials_disabled', 'tool_dataflows', null, true);
         }
 
         // Ensure the source is a file, not a directory (for now).

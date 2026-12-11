@@ -147,6 +147,9 @@ class engine {
     /** @var Logger Primary logger for the current engine instance. */
     protected $logger;
 
+    /** @var int Number of emails sent by steps in this run. */
+    protected $emailssent = 0;
+
     /**
      * Constructs the engine.
      *
@@ -451,6 +454,20 @@ class engine {
             }
         }
         return $count;
+    }
+
+    /**
+     * Records that a step is about to send an email, enforcing the per-run limit.
+     *
+     * @throws \moodle_exception when the run has already sent the maximum number of emails
+     */
+    public function count_email(): void {
+        $max = get_config('tool_dataflows', 'email_max_per_run');
+        $max = $max === false || $max === '' ? 500 : (int) $max;
+        if ($max > 0 && $this->emailssent >= $max) {
+            throw new \moodle_exception('email_limit_reached', 'tool_dataflows', '', $max);
+        }
+        $this->emailssent++;
     }
 
     /**
@@ -822,8 +839,8 @@ class engine {
 
         // Set the starting time as 'now'.
         $now = microtime(true);
-        [, $decimal] = explode('.', $now);
-        $decimal = substr($decimal, 0, 3); // Only use the first 3 digits after the decimal point.
+        // Only use the first 3 digits after the decimal point. Formatting keeps them when the time is a whole second.
+        $decimal = substr(sprintf('%.6F', $now), -6, 3);
         $rundateformat = date("Ymd_His$decimal", (int) $now);
 
         // Each channel represents a specific way of writing log information.

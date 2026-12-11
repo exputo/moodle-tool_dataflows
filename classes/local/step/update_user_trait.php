@@ -70,6 +70,58 @@ trait update_user_trait {
         $mform->addElement('static', 'config_fields_help', '', get_string('update_user:fields_help', 'tool_dataflows'));
     }
 
+    /** @var string[] User table fields this step may change, besides custom profile fields (profile_field_<shortname>). */
+    private static $updatablefields = [
+        'address', 'alternatename', 'city', 'country', 'department', 'description', 'email',
+        'firstname', 'firstnamephonetic', 'idnumber', 'institution', 'lang', 'lastname',
+        'lastnamephonetic', 'middlename', 'phone1', 'phone2', 'timezone',
+    ];
+
+    /**
+     * Returns the field names in the given list that this step may not change.
+     *
+     * @param array $fieldnames
+     * @return string[]
+     */
+    public static function get_disallowed_fields(array $fieldnames): array {
+        $disallowed = [];
+        foreach ($fieldnames as $name) {
+            $name = (string) $name;
+            $isprofilefield = preg_match('/^profile_field_[a-zA-Z0-9_]+$/', $name);
+            if (!$isprofilefield && !in_array($name, self::$updatablefields, true)) {
+                $disallowed[] = $name;
+            }
+        }
+        return $disallowed;
+    }
+
+    /**
+     * Validate the configuration settings.
+     *
+     * @param object $config
+     * @return true|\lang_string[] true if valid, an array of errors otherwise
+     */
+    public function validate_config($config) {
+        $errors = [];
+        if (!isset($config->userid) || $config->userid === '') {
+            $errors['config_userid'] = get_string('config_field_missing', 'tool_dataflows', 'userid', true);
+        }
+        if (empty($config->fields)) {
+            $errors['config_fields'] = get_string('config_field_missing', 'tool_dataflows', 'fields', true);
+        } else if (is_array($config->fields) || is_object($config->fields)) {
+            $disallowed = self::get_disallowed_fields(array_keys((array) $config->fields));
+            if ($disallowed) {
+                $errors['config_fields'] = get_string(
+                    'update_user:field_not_allowed',
+                    'tool_dataflows',
+                    implode(', ', $disallowed),
+                    true
+                );
+            }
+        }
+        return empty($errors) ? true : $errors;
+    }
+
     /**
      * Main execution method which updates the user's details.
      *
@@ -77,22 +129,36 @@ trait update_user_trait {
      * @return mixed
      */
     public function execute($input = null) {
+        global $DB;
+
         $variables = $this->get_variables();
         $config = $variables->get('config');
-        $userobject = (object) array_merge(
-            ['id' => $config->userid],
-            (array) $config->fields
-        );
 
-        // Some fields will not be updatable (intentionally).
-        unset($userobject->password);
-        unset($userobject->auth);
+        $fields = (array) $config->fields;
+        $disallowed = self::get_disallowed_fields(array_keys($fields));
+        if ($disallowed) {
+            throw new \moodle_exception('update_user:field_not_allowed', 'tool_dataflows', '', implode(', ', $disallowed));
+        }
+
+        // Only ordinary, existing accounts may be changed. Admins and guest are refused so a flow can
+        // never be used to take over the site, and deleted accounts must stay deleted.
+        $userid = $config->userid;
+        if (!is_int($userid) && !(is_string($userid) && ctype_digit($userid))) {
+            throw new \moodle_exception('update_user:invalid_user', 'tool_dataflows', '', s((string) $userid));
+        }
+        $user = $DB->get_record('user', ['id' => (int) $userid, 'deleted' => 0]);
+        if (!$user || isguestuser($user) || is_siteadmin($user)) {
+            throw new \moodle_exception('update_user:invalid_user', 'tool_dataflows', '', (int) $userid);
+        }
+
+        $userobject = (object) $fields;
+        $userobject->id = $user->id;
 
         // Update user fields using core api. \core\user::update_user() replaces user_update_user() from Moodle 5.3.
         if (method_exists(\core\user::class, 'update_user')) {
-            \core\user::update_user($userobject, false, false);
+            \core\user::update_user($userobject, false);
         } else {
-            \user_update_user($userobject, false, false);
+            \user_update_user($userobject, false);
         }
         \profile_save_data($userobject);
 

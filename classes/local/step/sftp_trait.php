@@ -349,6 +349,12 @@ trait sftp_trait {
         }
 
         if (empty($hostpubkey)) {
+            // Without a stored key there is nothing to check the server against. Only trust the
+            // key it presents when the site allows that.
+            if (!get_config('tool_dataflows', 'sftp_trust_first_hostkey')) {
+                throw new \moodle_exception('connector_sftp:hostpubkey_required', 'tool_dataflows');
+            }
+            $this->log('Trusting the host key presented on first connection: ' . $serverpublichostkey);
             $this->get_variables()->set_literal('hostpubkey', $serverpublichostkey);
             $this->stepdef->set_config_by_name('hostpubkey', $serverpublichostkey);
             $this->stepdef->save();

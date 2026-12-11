@@ -168,30 +168,41 @@ EOF;
         if (empty($config->user)) {
             $errors['config_user'] = get_string('config_field_missing', 'tool_dataflows', 'user', true);
         }
-        if ($config->user) {
-            // Gets user count and checks whether deleted and confirmed.
-            $user = get_users(
-                false,
-                '',
-                true,
-                null,
-                'firstname ASC',
-                '',
-                '',
-                '',
-                '',
-                '*',
-                'username = :username',
-                ['username' => $config->user]
-            );
-            if (!$user) {
-                $errors['config_user'] = get_string('config_user_invalid', 'tool_dataflows', $config->user, true);
+        if (!empty($config->user)) {
+            $error = self::check_run_as_user((string) $config->user);
+            if ($error !== null) {
+                $errors['config_user'] = $error;
             }
         }
         if ($config->failure === 'record' && empty($config->path)) {
             $errors['config_path'] = get_string('config_field_missing', 'tool_dataflows', 'path', true);
         }
         return empty($errors) ? true : $errors;
+    }
+
+    /**
+     * Checks that a username can be used to call web services from a flow.
+     *
+     * The account must exist, be active, and not be guest. Site administrators are only
+     * allowed when the plugin setting permits it.
+     *
+     * @param string $username
+     * @return \lang_string|null An error message, or null when the account can be used.
+     */
+    public static function check_run_as_user(string $username): ?\lang_string {
+        global $DB, $CFG;
+        $user = $DB->get_record('user', [
+            'username' => $username,
+            'mnethostid' => $CFG->mnet_localhost_id,
+            'deleted' => 0,
+        ]);
+        if (!$user || $user->suspended || isguestuser($user)) {
+            return new \lang_string('config_user_invalid', 'tool_dataflows', s($username));
+        }
+        if (is_siteadmin($user) && !get_config('tool_dataflows', 'webservice_allow_admin')) {
+            return new \lang_string('flow_web_service:admin_not_allowed', 'tool_dataflows', s($username));
+        }
+        return null;
     }
 
     /**
@@ -203,29 +214,20 @@ EOF;
      * @return  mixed $input
      */
     public function execute($input = null) {
-        global $DB, $SESSION, $USER, $OUTPUT;
-        // Store the previous user and session, setting it back once the step is finished.
-        $previoususer = $USER;
-        $session = $SESSION;
-        $currentoutput = $OUTPUT;
-        $outertransaction = $DB->is_transaction_started();
+        global $DB, $SESSION, $USER, $OUTPUT, $CFG;
 
         $variables = $this->get_variables();
         $config = $variables->get('config');
         $isdryrun = $this->is_dry_run();
-        $userid = $DB->get_field('user', 'id', ['username' => $config->user]);
-        $user = core_user::get_user($userid);
-        $user->ignoresesskey = true;
-        manager::init_empty_session();
-        manager::set_user($user);
-        set_login_session_preferences();
 
-        // Fake it till you make it - set the the lastaccess in advance to avoid
-        // this value being updated in the database via user_accesstime_log() as
-        // we are not actually logging in and accessing the site as this user.
-        $USER->lastaccess = time();
+        // The account is checked again on every run: it may have changed since the step was saved.
+        $error = self::check_run_as_user((string) $config->user);
+        if ($error !== null) {
+            throw new moodle_exception('flow_web_service:cannot_run_as', 'tool_dataflows', '', (string) $error);
+        }
+        $user = core_user::get_user_by_username($config->user, '*', $CFG->mnet_localhost_id, MUST_EXIST);
+
         $params = json_decode($config->parameters, true);
-
         if (is_null($params)) {
             $params = Yaml::parse($config->parameters);
         }
@@ -241,32 +243,53 @@ EOF;
 
         if (external_api::external_function_info($config->webservice)->type === 'read') {
             $this->hassideeffect = false;
-        };
+        }
 
-        if (!$isdryrun || !$this->hassideeffect) {
+        if ($isdryrun && $this->hassideeffect) {
+            return $input;
+        }
+
+        // Store the previous user and session, setting them back once the call is finished,
+        // whether or not it succeeds.
+        $previoususer = $USER;
+        $session = $SESSION;
+        $currentoutput = $OUTPUT;
+        $outertransaction = $DB->is_transaction_started();
+        try {
+            $user->ignoresesskey = true;
+            manager::init_empty_session();
+            manager::set_user($user);
+            set_login_session_preferences();
+
+            // Fake it till you make it - set the the lastaccess in advance to avoid
+            // this value being updated in the database via user_accesstime_log() as
+            // we are not actually logging in and accessing the site as this user.
+            $USER->lastaccess = time();
+
             $response = static::call_external_function($config->webservice, $params);
+        } finally {
             // Restore the previous user to avoid any side-effects occuring in later steps / code.
-            // Avoid moodle state errors because of webservice call - we are still in body.
             manager::set_user($previoususer);
             $SESSION = $session;
             $OUTPUT = $currentoutput;
-            if ($response['error']) {
-                if (!$outertransaction && $DB->is_transaction_started()) {
-                    $DB->force_transaction_rollback();
-                }
-                if ($failure === 'abortflow') {
-                    throw new moodle_exception($response['exception']->debuginfo ?? $response['exception']->message);
-                }
-                if ($failure === 'skiprecord') {
-                    $this->enginestep->log('Warn skipping record: ' .
-                        $response['exception']->debuginfo ?? $response['exception']->message);
-                    return false;
-                }
-            }
-            // Success - store any desired value for subsequent steps.
-            // Output will then evaluate result.
-            $variables->set_literal('result', $response['data']);
         }
+
+        if ($response['error']) {
+            if (!$outertransaction && $DB->is_transaction_started()) {
+                $DB->force_transaction_rollback();
+            }
+            $message = $response['exception']->debuginfo ?? $response['exception']->message;
+            if ($failure === 'abortflow') {
+                throw new moodle_exception($message);
+            }
+            if ($failure === 'skiprecord') {
+                $this->enginestep->log('Warn skipping record: ' . $message);
+                return false;
+            }
+        }
+        // Success - store any desired value for subsequent steps.
+        // Output will then evaluate result.
+        $variables->set_literal('result', $response['data']);
         return $input;
     }
 

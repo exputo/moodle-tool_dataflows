@@ -77,4 +77,33 @@ final class tool_dataflows_connector_wait_test extends \advanced_testcase {
         ob_end_clean();
         $this->assertTrue($finishtime - $starttime > $timesec);
     }
+
+    /**
+     * Waits longer than the configured maximum are refused when saved and when run.
+     *
+     * @covers \tool_dataflows\local\step\connector_wait
+     */
+    public function test_wait_maximum(): void {
+        set_config('wait_max_seconds', 5, 'tool_dataflows');
+        $waiter = new connector_wait();
+        $this->assertTrue($waiter->validate_config((object) ['timesec' => 5]));
+        $this->assertArrayHasKey('config_timesec', $waiter->validate_config((object) ['timesec' => 6]));
+        // Expressions are checked when they are evaluated.
+        $this->assertTrue($waiter->validate_config((object) ['timesec' => '${{ 6 }}']));
+
+        // The limit is checked again at run time, in case it was lowered after the flow was saved.
+        set_config('wait_max_seconds', 10, 'tool_dataflows');
+        $dataflow = $this->create_dataflow(6);
+        ob_start();
+        $engine = new engine($dataflow);
+        set_config('wait_max_seconds', 5, 'tool_dataflows');
+        try {
+            $engine->execute();
+            $this->fail('The wait should have been refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('connector_wait:too_long', $e->errorcode);
+        } finally {
+            ob_end_clean();
+        }
+    }
 }

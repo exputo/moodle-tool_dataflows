@@ -62,6 +62,10 @@ class connector_wait extends connector_step {
         if (!is_int($timesec) && !(is_string($timesec) && ctype_digit($timesec))) {
             throw new \moodle_exception('connector_wait:not_integer', 'tool_dataflows', '', $timesec);
         }
+        $max = self::get_max_seconds();
+        if ((int) $timesec > $max) {
+            throw new \moodle_exception('connector_wait:too_long', 'tool_dataflows', '', ['timesec' => $timesec, 'max' => $max]);
+        }
         $this->enginestep->log->info("Waiting for $timesec seconds.");
         sleep($timesec);
         return true;
@@ -77,6 +81,27 @@ class connector_wait extends connector_step {
         if (empty($config->timesec)) {
             return ['config_timesec' => get_string('config_field_missing', 'tool_dataflows', 'timesec', true)];
         }
+        $timesec = $config->timesec;
+        $isliteral = is_int($timesec) || (is_string($timesec) && ctype_digit($timesec));
+        $max = self::get_max_seconds();
+        if ($isliteral && (int) $timesec > $max) {
+            return ['config_timesec' => get_string(
+                'connector_wait:too_long',
+                'tool_dataflows',
+                ['timesec' => $timesec, 'max' => $max],
+                true
+            )];
+        }
         return true;
+    }
+
+    /**
+     * The longest a wait step may wait, from the plugin settings.
+     *
+     * @return int seconds
+     */
+    public static function get_max_seconds(): int {
+        $max = get_config('tool_dataflows', 'wait_max_seconds');
+        return $max === false || $max === '' ? 300 : max(0, (int) $max);
     }
 }

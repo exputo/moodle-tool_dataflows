@@ -92,14 +92,9 @@ class connector_sns_notify extends connector_step {
             'version' => 'latest',
             'region' => $config->region,
         ];
-        if ($config->key !== '') {
-            // Because variables use redacted values, we evaluate the secret explicitly.
-            $secret = $stepvars->evaluate($this->stepdef->config->secret);
-            $connectionoptions['credentials'] = [
-                'key' => $config->key,
-                'secret' => $secret,
-            ];
-        }
+        // Because variables use redacted values by default, the secret is evaluated explicitly.
+        $secret = $config->key !== '' ? (string) $stepvars->evaluate($this->stepdef->config->secret) : '';
+        $connectionoptions = aws_client::with_credentials($connectionoptions, (string) $config->key, $secret);
 
         try {
             $snsclient = aws_client::create(\Aws\Sns\SnsClient::class, $connectionoptions);

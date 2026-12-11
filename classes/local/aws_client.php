@@ -51,6 +51,37 @@ final class aws_client {
     }
 
     /**
+     * Adds a step's access key to client options, or checks that the server's own credentials may be used.
+     *
+     * With no key, the SDK falls back to the environment, profile or instance role credentials of
+     * the server. That is only allowed when an administrator has turned it on in the plugin settings.
+     *
+     * @param array $opts Client constructor options
+     * @param string $key Access key ID, empty to use the server's credentials
+     * @param string $secret Secret access key
+     * @return array The options, with credentials when a key is given
+     */
+    public static function with_credentials(array $opts, string $key, string $secret): array {
+        if ($key !== '') {
+            $opts['credentials'] = ['key' => $key, 'secret' => $secret];
+            return $opts;
+        }
+        if (!self::ambient_credentials_allowed()) {
+            throw new \moodle_exception('aws_ambient_credentials_disabled', 'tool_dataflows');
+        }
+        return $opts;
+    }
+
+    /**
+     * Whether steps without an access key may use the server's own AWS credentials.
+     *
+     * @return bool
+     */
+    public static function ambient_credentials_allowed(): bool {
+        return (bool) get_config('tool_dataflows', 'aws_ambient_credentials');
+    }
+
+    /**
      * The proxy to use for AWS requests, in the form the SDK expects.
      *
      * @return string Empty when no proxy is configured.

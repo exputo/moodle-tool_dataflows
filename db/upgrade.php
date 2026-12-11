@@ -370,7 +370,63 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121102, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026121104) {
+        // New limits on S3/SNS, web service and wait steps. Keep existing flows working.
+        xmldb_tool_dataflows_keep_step_behaviour();
+        upgrade_plugin_savepoint(true, 2026121104, 'tool', 'dataflows');
+    }
+
     return true;
+}
+
+/**
+ * Upgrade step helper. Sets the new step limit settings so existing flows keep working.
+ *
+ * - S3 and SNS steps without an access key: allow the server's own AWS credentials.
+ * - Web service steps that run as a site administrator: allow that.
+ * - Wait steps longer than the default maximum: raise the maximum to the longest wait.
+ */
+function xmldb_tool_dataflows_keep_step_behaviour() {
+    global $DB;
+
+    $awstypes = [
+        'tool_dataflows\\local\\step\\connector_s3',
+        'tool_dataflows\\local\\step\\flow_s3',
+        'tool_dataflows\\local\\step\\connector_sns_notify',
+    ];
+    $webservicetype = 'tool_dataflows\\local\\step\\flow_web_service';
+    $waittype = 'tool_dataflows\\local\\step\\connector_wait';
+
+    [$insql, $params] = $DB->get_in_or_equal(array_merge($awstypes, [$webservicetype, $waittype]));
+    $steps = $DB->get_recordset_select('tool_dataflows_steps', "type $insql", $params, '', 'id, type, config');
+    $longestwait = 0;
+    foreach ($steps as $step) {
+        try {
+            $config = Yaml::parse((string) $step->config);
+        } catch (\Throwable $e) {
+            continue;
+        }
+        if (!is_array($config)) {
+            continue;
+        }
+        if (in_array($step->type, $awstypes, true) && (string) ($config['key'] ?? '') === '') {
+            set_config('aws_ambient_credentials', 1, 'tool_dataflows');
+        }
+        if ($step->type === $webservicetype && !empty($config['user'])) {
+            $userid = $DB->get_field('user', 'id', ['username' => (string) $config['user'], 'deleted' => 0]);
+            if ($userid && is_siteadmin($userid)) {
+                set_config('webservice_allow_admin', 1, 'tool_dataflows');
+            }
+        }
+        if ($step->type === $waittype && isset($config['timesec']) && ctype_digit((string) $config['timesec'])) {
+            $longestwait = max($longestwait, (int) $config['timesec']);
+        }
+    }
+    $steps->close();
+
+    if ($longestwait > 300) {
+        set_config('wait_max_seconds', $longestwait, 'tool_dataflows');
+    }
 }
 
 /**

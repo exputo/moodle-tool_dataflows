@@ -150,6 +150,50 @@ if ($hassiteconfig) {
                 PARAM_TEXT
             )
         );
+
+        // Limits on what individual step types may do.
+        $settings->add(new admin_setting_heading(
+            'tool_dataflows/steplimits',
+            get_string('steplimits', 'tool_dataflows'),
+            ''
+        ));
+
+        $settings->add(new admin_setting_configcheckbox(
+            'tool_dataflows/webservice_allow_admin',
+            get_string('webservice_allow_admin', 'tool_dataflows'),
+            get_string('webservice_allow_admin_desc', 'tool_dataflows'),
+            '0'
+        ));
+
+        $settings->add(new admin_setting_configcheckbox(
+            'tool_dataflows/aws_ambient_credentials',
+            get_string('aws_ambient_credentials', 'tool_dataflows'),
+            get_string('aws_ambient_credentials_desc', 'tool_dataflows'),
+            '0'
+        ));
+
+        $settings->add(new admin_setting_configcheckbox(
+            'tool_dataflows/sftp_trust_first_hostkey',
+            get_string('sftp_trust_first_hostkey', 'tool_dataflows'),
+            get_string('sftp_trust_first_hostkey_desc', 'tool_dataflows'),
+            '1'
+        ));
+
+        $settings->add(new admin_setting_configtext(
+            'tool_dataflows/email_max_per_run',
+            get_string('email_max_per_run', 'tool_dataflows'),
+            get_string('email_max_per_run_desc', 'tool_dataflows'),
+            '500',
+            PARAM_INT
+        ));
+
+        $settings->add(new admin_setting_configtext(
+            'tool_dataflows/wait_max_seconds',
+            get_string('wait_max_seconds', 'tool_dataflows'),
+            get_string('wait_max_seconds_desc', 'tool_dataflows'),
+            '300',
+            PARAM_INT
+        ));
     }
 
     $ADMIN->add('tool_dataflows', $settings);

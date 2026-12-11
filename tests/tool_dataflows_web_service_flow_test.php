@@ -52,6 +52,8 @@ final class tool_dataflows_web_service_flow_test extends \advanced_testcase {
      */
     public function test_execute(): void {
         global $DB;
+        // These flows call the web service as admin.
+        set_config('webservice_allow_admin', 1, 'tool_dataflows');
         $originalusercount = $DB->count_records('user');
 
         $dataflow = new dataflow();
@@ -202,12 +204,13 @@ EOF;
      */
     public function test_validate_config(): void {
         $user = $this->getDataGenerator()->create_user(['deleted' => 1]);
+        $wsuser = $this->getDataGenerator()->create_user();
         $this->setUser($user);
 
         // Test valid configuration.
         $config = (object) [
             'webservice' => 'core_course_get_courses_by_field',
-            'user' => 'admin',
+            'user' => $wsuser->username,
             'failure' => 'abortstep',
         ];
         $flowwebservice = new flow_web_service();
@@ -218,7 +221,7 @@ EOF;
         $result = $flowwebservice->validate_config($config);
         $this->assertTrue(is_array($result));
         $this->assertArrayHasKey('config_user', $result);
-        $config->user = 'admin';
+        $config->user = $wsuser->username;
 
         // Test webservice is always passed.
         $config->webservice = '';
@@ -232,5 +235,102 @@ EOF;
         $result = $flowwebservice->validate_config($config);
         $this->assertTrue(is_array($result));
         $this->assertArrayHasKey('config_user', $result);
+    }
+
+    /**
+     * Site administrators, guest and suspended accounts cannot be used unless allowed.
+     *
+     * @covers \tool_dataflows\local\step\flow_web_service::check_run_as_user
+     */
+    public function test_check_run_as_user(): void {
+        $wsuser = $this->getDataGenerator()->create_user();
+        $suspended = $this->getDataGenerator()->create_user(['suspended' => 1]);
+
+        $this->assertNull(flow_web_service::check_run_as_user($wsuser->username));
+        $this->assertNotNull(flow_web_service::check_run_as_user($suspended->username));
+        $this->assertNotNull(flow_web_service::check_run_as_user('guest'));
+        $this->assertNotNull(flow_web_service::check_run_as_user('nosuchuser'));
+
+        $this->assertEquals(
+            get_string('flow_web_service:admin_not_allowed', 'tool_dataflows', 'admin'),
+            (string) flow_web_service::check_run_as_user('admin')
+        );
+        set_config('webservice_allow_admin', 1, 'tool_dataflows');
+        $this->assertNull(flow_web_service::check_run_as_user('admin'));
+    }
+
+    /**
+     * A run as an account that is no longer allowed fails, and the user running the flow is unchanged.
+     *
+     * @covers \tool_dataflows\local\step\flow_web_service::execute
+     */
+    public function test_execute_refuses_admin(): void {
+        global $USER;
+
+        // Allowed while the flow is saved; run_engine() sets it for each run.
+        set_config('webservice_allow_admin', 1, 'tool_dataflows');
+        $dataflow = new dataflow();
+        $dataflow->name = 'flow-webservice-admin';
+        $dataflow->enabled = true;
+        $dataflow->save();
+
+        $reader = new step();
+        $reader->name = 'reader';
+        $reader->type = 'tool_dataflows\local\step\reader_json';
+        $reader->config = Yaml::dump([
+            'pathtojson' => 'input.json',
+            'arrayexpression' => '',
+            'arraysortexpression' => '',
+        ]);
+        $dataflow->add_step($reader);
+
+        $wsflowstep = new step();
+        $wsflowstep->name = 'webflow';
+        $wsflowstep->type = 'tool_dataflows\local\step\flow_web_service';
+        $wsflowstep->config = Yaml::dump([
+            'webservice' => 'core_course_get_courses_by_field',
+            'user' => 'admin',
+            'parameters' => '{}',
+            'failure' => 'abortflow',
+        ]);
+        $wsflowstep->depends_on([$reader]);
+        $dataflow->add_step($wsflowstep);
+
+        $runner = $this->getDataGenerator()->create_user();
+        $this->setUser($runner);
+
+        // With the setting on, the flow runs.
+        $engine = $this->run_engine($dataflow, true);
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+        $this->assertEquals($runner->id, $USER->id);
+
+        // The account is checked again at run time, in case the setting changed after the flow was saved.
+        $engine = $this->run_engine($dataflow, false);
+        $this->assertEquals(engine::STATUS_ABORTED, $engine->status);
+        $this->assertEquals($runner->id, $USER->id);
+    }
+
+    /**
+     * Runs a dataflow, turning the admin setting off after the engine has validated the flow.
+     *
+     * @param dataflow $dataflow
+     * @param bool $allowadmin Value of webservice_allow_admin while the steps run
+     * @return engine
+     */
+    private function run_engine(dataflow $dataflow, bool $allowadmin): engine {
+        set_config('webservice_allow_admin', 1, 'tool_dataflows');
+        ob_start();
+        try {
+            $engine = new engine(new dataflow($dataflow->id), false, false);
+            file_put_contents($engine->resolve_path('input.json'), json_encode([['id' => 1]]));
+            set_config('webservice_allow_admin', (int) $allowadmin, 'tool_dataflows');
+            $engine->execute();
+        } catch (\moodle_exception $e) {
+            // The engine does not always rethrow; callers check the run's status instead.
+            unset($e);
+        } finally {
+            ob_end_clean();
+        }
+        return $engine;
     }
 }

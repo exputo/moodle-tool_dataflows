@@ -61,4 +61,23 @@ final class aws_client_test extends \advanced_testcase {
         set_config('proxytype', 'SOCKS5');
         $this->assertSame('socks5://user:pass@proxy.example.com:3128', aws_client::get_proxy_string());
     }
+
+    /**
+     * A step's access key is used as is; without one the server's credentials need the setting.
+     */
+    public function test_with_credentials(): void {
+        $this->resetAfterTest();
+        $opts = ['region' => 'ap-southeast-2'];
+
+        $withkey = aws_client::with_credentials($opts, 'AKIAEXAMPLE', 'secret');
+        $this->assertSame(['key' => 'AKIAEXAMPLE', 'secret' => 'secret'], $withkey['credentials']);
+
+        set_config('aws_ambient_credentials', 1, 'tool_dataflows');
+        $this->assertSame($opts, aws_client::with_credentials($opts, '', ''));
+
+        set_config('aws_ambient_credentials', 0, 'tool_dataflows');
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('aws_ambient_credentials_disabled', 'tool_dataflows'));
+        aws_client::with_credentials($opts, '', '');
+    }
 }

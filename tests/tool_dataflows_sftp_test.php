@@ -200,4 +200,33 @@ final class tool_dataflows_sftp_test extends \advanced_testcase {
 
         return $dataflow;
     }
+
+    /**
+     * A host key presented on first connection is only trusted when the setting allows it.
+     *
+     * @covers \tool_dataflows\local\step\sftp_trait::check_public_host_key
+     */
+    public function test_host_key_without_stored_key(): void {
+        $sftp = $this->createMock(\phpseclib3\Net\SFTP::class);
+        $sftp->method('getServerPublicHostKey')->willReturn('ssh-ed25519 AAAAserverkey');
+        $method = new \ReflectionMethod(connector_sftp::class, 'check_public_host_key');
+        $method->setAccessible(true);
+
+        // A stored key that matches is accepted whatever the setting.
+        set_config('sftp_trust_first_hostkey', 0, 'tool_dataflows');
+        $method->invoke(new connector_sftp(), $sftp, 'ssh-ed25519 AAAAserverkey');
+
+        // A stored key that does not match is refused.
+        try {
+            $method->invoke(new connector_sftp(), $sftp, 'ssh-ed25519 AAAAotherkey');
+            $this->fail('A different host key should be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('connector_sftp:bad_hostpubkey', $e->errorcode);
+        }
+
+        // No stored key, and first-use trust is off.
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('connector_sftp:hostpubkey_required', 'tool_dataflows'));
+        $method->invoke(new connector_sftp(), $sftp, '');
+    }
 }

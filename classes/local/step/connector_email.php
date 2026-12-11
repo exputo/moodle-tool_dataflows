@@ -95,6 +95,8 @@ class connector_email extends connector_step {
         $message = $config->message;
         $messagehtml = format_text($message, FORMAT_MOODLE);
 
+        $this->enginestep->engine->count_email();
+
         // Send the email. We use raw email rather than a Moodle message
         // so we can easily send to users outside of Moodle.
         email_to_user($to, $noreplyuser, $subject, $message, $messagehtml);
