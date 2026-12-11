@@ -101,7 +101,7 @@ trait compression_trait {
         // Check that the from path exists.
         if (!is_file($config->from)) {
             $this->log->error($config->from . ' file does not exist');
-            $variables->set('vars.success', false);
+            $variables->set_literal('vars.success', false);
             return $input;
         }
 
@@ -117,7 +117,7 @@ trait compression_trait {
             $this->log->error($result);
         }
 
-        $variables->set('vars.success', $result === true);
+        $variables->set_literal('vars.success', $result === true);
 
         return $input;
     }

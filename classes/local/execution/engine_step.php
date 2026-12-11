@@ -265,7 +265,7 @@ abstract class engine_step {
 
         // Record the timestamp of the state change.
         $statusstring = engine::STATUS_LABELS[$status];
-        $this->get_variables()->set("states.$statusstring", microtime(true));
+        $this->get_variables()->set_literal("states.$statusstring", microtime(true));
 
         // For status up to processing, log as debug, anything after is more interesting.
         // The engine step status change is mainly implementation details the end user typically shouldn't care about.

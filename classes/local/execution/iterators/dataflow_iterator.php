@@ -158,10 +158,10 @@ class dataflow_iterator implements iterator {
         // into. This should be set as early as possible to encapsulate the time
         // it takes.
         $now = microtime(true);
-        $this->stepvars->set('timeentered', $now);
+        $this->stepvars->set_literal('timeentered', $now);
 
         // Ensure iterations is always available.
-        $this->stepvars->set('iterations', $this->iterationcount);
+        $this->stepvars->set_literal('iterations', $this->iterationcount);
 
         if ($this->finished) {
             return false;
@@ -194,7 +194,7 @@ class dataflow_iterator implements iterator {
             return false;
         }
 
-        $this->stepvars->set('record', $this->value);
+        $this->stepvars->set_literal('record', $this->value);
 
         return true;
     }
@@ -233,7 +233,7 @@ class dataflow_iterator implements iterator {
             ++$this->iterationcount;
 
             // Expose the number of times this step has been iterated over.
-            $this->stepvars->set('iterations', $this->iterationcount);
+            $this->stepvars->set_literal('iterations', $this->iterationcount);
 
             // Log the iteration for real steps.
             $this->step->log->debug('Iteration ' . $this->iterationcount, (array) $newvalue);

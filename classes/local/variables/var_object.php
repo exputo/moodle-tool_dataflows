@@ -89,15 +89,20 @@ class var_object extends var_node {
      * Fills out the subtree with values.
      *
      * @param object $parent
+     * @param bool $literal true if the values are data that must never be evaluated as expressions
      */
-    protected function fill_tree($parent) {
+    protected function fill_tree($parent, bool $literal = false) {
         foreach ($parent as $name => $value) {
             if (is_object($value)) {
                 $node = $this->find([$name], true, true);
-                $node->fill_tree($value);
+                $node->fill_tree($value, $literal);
             } else {
                 $node = $this->find([$name], true);
-                $node->set($value);
+                if ($literal) {
+                    $node->set_literal($value);
+                } else {
+                    $node->set($value);
+                }
             }
         }
     }

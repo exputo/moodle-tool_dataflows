@@ -269,7 +269,7 @@ EOF;
             }
             // Success - store any desired value for subsequent steps.
             // Output will then evaluate result.
-            $variables->set('result', $response['data']);
+            $variables->set_literal('result', $response['data']);
         }
         return $input;
     }

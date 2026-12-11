@@ -76,7 +76,9 @@ class flow_transformer_filter extends flow_transformer_step {
     public function execute($input = null) {
         $expr = $this->stepdef->config->filter;
 
-        $result = (bool) $this->get_variables()->evaluate('${{ ' . $expr . ' }}');
+        $result = $this->get_variables()->evaluate_condition($expr, function ($message) {
+            $this->log->warning($message);
+        });
         if (!$result) {
             return false;
         };

@@ -44,7 +44,7 @@ class connector_directory_file_list extends connector_step {
     public function execute($input = null) {
         $variables = $this->get_variables();
         $list = $this->run();
-        $variables->set('vars.filenames', $list);
+        $variables->set_literal('vars.filenames', $list);
         return $input;
     }
 

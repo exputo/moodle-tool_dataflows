@@ -16,8 +16,6 @@
 
 namespace tool_dataflows\local\step;
 
-use tool_dataflows\parser;
-
 /**
  * SQL Trait
  *
@@ -40,7 +38,6 @@ trait sql_trait {
      */
     private function evaluate_expressions(string $sql) {
         $variables = $this->get_variables();
-        $parser = parser::get_parser();
 
         // Before we try to replace the variables in the parser, we want to move all variables to a seperate string.
         // We should substitute this with ? in the sql for a prepared statement.
@@ -56,23 +53,21 @@ trait sql_trait {
         $sql = preg_replace($pattern, '?', $sql);
 
         // Now we can map all the variables to their real values.
-        $vars = array_map(function ($el) use ($variables, $parser) {
-            $hasexpression = true;
-            $max = 5;
-            while ($hasexpression && $max) {
-                $el = $variables->evaluate($el, function ($message, $e) {
-                    // Process the message and clarify it if required.
-                    $message = $this->clarify_parser_error($message);
+        // Each expression is evaluated exactly once. Its value is bound as a
+        // parameter and never evaluated again, whatever it contains.
+        $vars = array_map(function ($expression) use ($variables) {
+            $el = $variables->evaluate($expression, function ($message, $e = null) {
+                // Process the message and clarify it if required.
+                $message = $this->clarify_parser_error($message);
 
-                    // Log the message.
-                    $this->enginestep->log($message);
+                // Log the message.
+                $this->enginestep->log($message);
 
-                    // Throw the original exception (i.e. for the real stack trace).
-                    throw $e;
-                });
-
-                [$hasexpression] = $parser->has_expression($el);
-                $max--;
+                // Throw the original exception (i.e. for the real stack trace).
+                throw $e ?? new \moodle_exception('error', 'error', '', null, $message);
+            });
+            if ($el === $expression) {
+                throw new \moodle_exception('sql_trait:expression_unresolved', 'tool_dataflows', '', $expression);
             }
             if (!in_array(gettype($el), ['string', 'int', 'integer'])) {
                 throw new \moodle_exception('sql_trait:sql_param_type_not_valid', 'tool_dataflows', '', gettype($el));
@@ -268,18 +263,18 @@ trait sql_trait {
                 // can then be used by the dataflow in for e.g. a switch statement.
                 $records = $DB->get_records_sql($sql, $params);
 
-                $variables->set('count', count($records));
+                $variables->set_literal('count', count($records));
                 $invalidnum = ($records === false || count($records) !== 1);
                 $data = $invalidnum ? $emptydefault : array_pop($records);
-                $variables->set('data', $data);
+                $variables->set_literal('data', $data);
                 break;
             default:
                 // Default to execute.
                 $success = $DB->execute($sql, $params);
 
                 // We can't really do anything with the response except check for success.
-                $variables->set('count', (int) $success);
-                $variables->set('data', $emptydefault);
+                $variables->set_literal('count', (int) $success);
+                $variables->set_literal('data', $emptydefault);
                 break;
         }
 

@@ -81,7 +81,7 @@ trait set_variable_trait {
         }
 
         // Set the value in the variable tree.
-        $varobject->set($field, $value);
+        $varobject->set_literal($field, $value);
         $this->log->info("Set '{field}' as '{value}'", ['field' => $field, 'value' => $value]);
 
         // We do not persist the value if it is a dry run.
@@ -96,6 +96,12 @@ trait set_variable_trait {
             && $levels[0] === 'dataflow'
             && $levels[1] === 'vars'
         ) {
+            // Dataflow vars are reloaded as templates on the next run, so a value
+            // containing an expression would be evaluated then. Refuse to store it.
+            if (is_string($value) && strpos($value, '${{') !== false) {
+                $this->log->warning("Not saving '{field}': the value contains an expression.", ['field' => $field]);
+                return;
+            }
             $this->persist_dataflow_vars($levels, $value);
         }
     }

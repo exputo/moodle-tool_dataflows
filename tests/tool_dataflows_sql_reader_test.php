@@ -245,7 +245,8 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
         $dataflow->add_step($writer);
 
         // Array is not valid for String value field.
-        $this->expectException('TypeError');
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('sql_trait:sql_param_type_not_valid', 'tool_dataflows', 'array'));
 
         // Execute.
         ob_start();

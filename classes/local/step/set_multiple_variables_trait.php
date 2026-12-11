@@ -64,7 +64,7 @@ trait set_multiple_variables_trait {
         }
 
         // Set the value in the variable tree.
-        $varobject->set($field, $values);
+        $varobject->set_literal($field, $values);
         $this->log->info("Set '{field}' as '{values}'", ['field' => $field, 'values' => json_encode($values)]);
 
         // We do not persist the value if it is a dry run.

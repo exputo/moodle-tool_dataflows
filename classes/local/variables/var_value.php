@@ -29,6 +29,10 @@ use tool_dataflows\parser;
 class var_value extends var_node {
     /** @var bool If true, then the value will be evaluated before being returned. */
     private $dirty = true;
+    /** @var bool True when the value is data rather than a template, so it is never evaluated. */
+    private $literal = false;
+    /** @var bool True when the template's expressions could not be resolved. */
+    private $unresolved = false;
     /** @var bool Marks this as a secret variable. This means that it will be redacted when retrieved unless specified otherwise. */
     private $secret;
 
@@ -46,7 +50,7 @@ class var_value extends var_node {
      * Make this value, and all dependents, as dirty (will be reevaluated).
      */
     protected function make_dirty() {
-        $this->dirty = true;
+        $this->dirty = !$this->literal;
         foreach ($this->dependents as $dep) {
             $dep->make_dirty();
         }
@@ -80,6 +84,7 @@ class var_value extends var_node {
      */
     public function set($value) {
         $this->raw = $value;
+        $this->literal = false;
 
         // Remove the existing references.
         foreach ($this->references as $ref) {
@@ -120,6 +125,28 @@ class var_value extends var_node {
     }
 
     /**
+     * Sets a value that is data, not a template.
+     *
+     * Values read or produced while a dataflow runs (records, responses,
+     * event data) must never be evaluated as expressions, whatever they contain.
+     *
+     * @param mixed $value
+     */
+    public function set_literal($value) {
+        foreach ($this->references as $ref) {
+            $ref->clear_dependent($this);
+        }
+        $this->references = [];
+        $this->make_dirty();
+
+        $this->raw = $value;
+        $this->resolved = $value;
+        $this->dirty = false;
+        $this->literal = true;
+        $this->unresolved = false;
+    }
+
+    /**
      * Returns the source (expressions unevaluated) value.
      *
      * @return mixed
@@ -150,13 +177,33 @@ class var_value extends var_node {
      */
     public function evaluate(?callable $errorhandler = null) {
         $tree = $this->make_reference_tree();
-        $tree->root = $this->root;
+        // Expressions may read other variables (get_var()) but never change the tree.
+        if ($this->root instanceof var_object_visible) {
+            $tree->root = new var_reader($this->root);
+        }
         if (is_null($errorhandler)) {
             $this->resolved = parser::get_parser()->evaluate($this->raw, (array) $tree);
         } else {
             $this->resolved = parser::get_parser()->evaluate_or_fail($this->raw, (array) $tree, $errorhandler);
         }
         $this->dirty = false;
+        $this->unresolved = is_string($this->raw) && $this->resolved === $this->raw
+            && parser::get_parser()->has_expression($this->raw)[0];
+    }
+
+    /**
+     * Whether this is a template whose expressions could not be resolved.
+     *
+     * Its value is then still the template text, which must not be mistaken
+     * for data by anything that references it.
+     *
+     * @return bool
+     */
+    public function is_unresolved(): bool {
+        if ($this->dirty && !is_null($this->raw)) {
+            $this->evaluate();
+        }
+        return !$this->literal && $this->unresolved;
     }
 
     /**
@@ -192,8 +239,9 @@ class var_value extends var_node {
         foreach ($this->references as $name => $obj) {
             $value = $obj->get_resolved(false);
 
-            // Do not add the value if it is not set. This should result in the expression remaining unresolved in the evalutaion.
-            if (is_null($value)) {
+            // Do not add the value if it is not set, or is itself an unresolved template.
+            // This should result in the expression remaining unresolved in the evaluation.
+            if (is_null($value) || ($obj instanceof var_value && $obj->is_unresolved())) {
                 continue;
             }
 

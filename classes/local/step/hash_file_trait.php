@@ -76,7 +76,7 @@ trait hash_file_trait {
         $filename = $this->enginestep->engine->resolve_path($config->path);
         $hash = hash_file($config->algorithm, $filename);
         $this->log("The file hash value: {$hash}");
-        $variables->set('hash', $hash);
+        $variables->set_literal('hash', $hash);
         return $input;
     }
 

@@ -77,14 +77,16 @@ class connector_find extends connector_step {
         $collection = $config->collection;
 
         foreach ($collection as $item) {
-            $variables->set('record', $item);
-            $condition = $variables->evaluate('${{' . $config->condition . '}}');
+            $variables->set_literal('record', $item);
+            $condition = $variables->evaluate_condition($config->condition, function ($message) {
+                $this->log->warning($message);
+            });
             if ($condition) {
                 $input = $item;
                 break;
             }
         }
-        $variables->set('match', $input);
+        $variables->set_literal('match', $input);
 
         return $input;
     }

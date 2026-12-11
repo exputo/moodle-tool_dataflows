@@ -63,7 +63,7 @@ class connector_file_exists extends connector_step {
 
         $path = $this->enginestep->engine->resolve_path($config->path);
         $exists = file_exists($path);
-        $variables->set('exists', $exists);
+        $variables->set_literal('exists', $exists);
 
         return true;
     }

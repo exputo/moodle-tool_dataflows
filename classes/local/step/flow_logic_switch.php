@@ -213,7 +213,9 @@ class flow_logic_switch extends flow_logic_step {
                     // See issue #347 for more details.
                     $casefailures = 0;
                     foreach ($this->cases as $caseindex => $case) {
-                        $result = (bool) $this->stepvars->evaluate('${{ ' . $case . ' }}');
+                        $result = $this->stepvars->evaluate_condition($case, function ($message) {
+                            $this->log->warning($message);
+                        });
                         // If there was a passing expression, break the loop.
                         if ($result === true) {
                             // We know it passed, but did it pass on the correct step output connection?

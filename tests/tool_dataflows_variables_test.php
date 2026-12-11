@@ -138,9 +138,9 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
         $engine = new engine($dataflow);
 
         // Expecting it to throw an exception during execution, particularly
-        // when preparing the SQL and finding out it contains an unparsed
-        // expression.
-        $this->expectException(\TypeError::class);
+        // when preparing the SQL and finding out it references an expression
+        // that cannot be resolved.
+        $this->expectException(\Symfony\Component\ExpressionLanguage\SyntaxError::class);
         try {
             $engine->execute();
         } finally {

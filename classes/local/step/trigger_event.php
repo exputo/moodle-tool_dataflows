@@ -39,7 +39,7 @@ class trigger_event extends trigger_step {
      */
     public function execute($input = null) {
         $variables = $this->get_variables();
-        $variables->set('event', $input->eventdata);
+        $variables->set_literal('event', $input->eventdata);
         return $input;
     }
 

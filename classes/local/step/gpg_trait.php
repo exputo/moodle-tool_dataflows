@@ -112,7 +112,7 @@ trait gpg_trait {
             debugging(implode(PHP_EOL, $output), DEBUG_DEVELOPER);
         }
 
-        $variables->set('vars.success', $success);
+        $variables->set_literal('vars.success', $success);
 
         return $input;
     }

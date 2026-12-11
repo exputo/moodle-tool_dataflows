@@ -130,6 +130,33 @@ class var_object_visible extends var_object {
      * @throws \moodle_exception
      */
     public function set(string $name, $value) {
+        $this->set_value($name, $value, false);
+    }
+
+    /**
+     * Sets a value that is data rather than a template.
+     *
+     * Use this for anything read or produced while the dataflow runs (records,
+     * responses, event data, file lists). Such values are never evaluated as
+     * expressions, so data cannot inject them.
+     *
+     * @param string $name The fully qualified (dot separated) name relative to this node.
+     * @param mixed $value
+     * @throws \moodle_exception
+     */
+    public function set_literal(string $name, $value) {
+        $this->set_value($name, $value, true);
+    }
+
+    /**
+     * Sets a value as a template or as data.
+     *
+     * @param string $name
+     * @param mixed $value
+     * @param bool $literal
+     * @throws \moodle_exception
+     */
+    private function set_value(string $name, $value, bool $literal) {
         $name = trim($name);
         if ($name === '') {
             $obj = $this;
@@ -141,14 +168,18 @@ class var_object_visible extends var_object {
             if (!($obj instanceof var_object)) {
                 throw new \moodle_exception('assign_object_to_value', 'tool_dataflows', '', $name);
             }
-            $obj->fill_tree($value);
+            $obj->fill_tree($value, $literal);
             return;
         }
 
         if (!($obj instanceof var_value)) {
             throw new \moodle_exception('assign_value_to_object', 'tool_dataflows', '', $name);
         }
-        $obj->set($value);
+        if ($literal) {
+            $obj->set_literal($value);
+        } else {
+            $obj->set($value);
+        }
     }
 
     /**
@@ -165,5 +196,34 @@ class var_object_visible extends var_object {
         $result = $varvalue->get_resolved();
         $varvalue->set(null); // Clear out dependencies that were created.
         return $result;
+    }
+
+    /**
+     * Evaluate a condition, failing closed.
+     *
+     * A condition that cannot be evaluated (a typo, a missing field, a syntax
+     * error) is false rather than truthy, so records do not flow into later
+     * steps by accident.
+     *
+     * @param string $condition expression without the ${{ }} wrapper
+     * @param callable|null $onerror called with the error message when evaluation fails
+     * @return bool
+     */
+    public function evaluate_condition(string $condition, ?callable $onerror = null): bool {
+        $failed = false;
+        try {
+            $result = $this->evaluate('${{ ' . $condition . ' }}', function ($message) use (&$failed, $onerror) {
+                $failed = true;
+                if ($onerror) {
+                    $onerror($message);
+                }
+            });
+        } catch (\Throwable $e) {
+            $failed = true;
+            if ($onerror) {
+                $onerror($e->getMessage());
+            }
+        }
+        return !$failed && (bool) $result;
     }
 }

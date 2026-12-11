@@ -208,14 +208,8 @@ class parser {
                         $resolvedvalues->{$key} = $resolved;
                         $max++;
 
-                        // If it doesn't have an expression, then it is resolved so no longer needed.
+                        // The result is data: never evaluate it again, even if it contains an expression.
                         unset($unresolvedvalues->{$key});
-                        if (!is_object($resolved) && !is_array($resolved)) {
-                            [$hasexpression] = $this->has_expression($resolved);
-                            if ($hasexpression) {
-                                $unresolvedvalues->{$key} = $resolved;
-                            }
-                        }
                     }
                 }
             }

@@ -349,7 +349,7 @@ trait sftp_trait {
         }
 
         if (empty($hostpubkey)) {
-            $this->get_variables()->set('hostpubkey', $serverpublichostkey);
+            $this->get_variables()->set_literal('hostpubkey', $serverpublichostkey);
             $this->stepdef->set_config_by_name('hostpubkey', $serverpublichostkey);
             $this->stepdef->save();
         }

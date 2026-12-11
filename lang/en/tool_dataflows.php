@@ -444,6 +444,7 @@ $string['set_variable:field_help'] = 'Defines the path to the field you would li
 $string['set_variable:value'] = 'Value';
 $string['set_variable:value_help'] = 'The value could be a number, text, or an expression. For example: <code>${{ record.id }}</code>.';
 $string['sftp:header'] = 'SFTP resource';
+$string['sql_trait:expression_unresolved'] = 'The SQL expression {$a} could not be resolved.';
 $string['sql_trait:sql_param_type_not_valid'] = 'The SQL parameter must be a valid type (string or int), found {$a}';
 $string['sql_trait:variable_not_valid_in_position_replacement_text'] = "Invalid expression \${{ {\$a->expression} }} as '{\$a->expressionpath}' could not be resolved at line {\$a->line} character {\$a->column} in:\n{\$a->sql}";
 $string['startstate'] = 'Start state';

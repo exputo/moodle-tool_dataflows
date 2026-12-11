@@ -284,7 +284,7 @@ trait curl_trait {
 
         // Log the raw curl command.
         $this->enginestep->log($dbgcommand);
-        $variables->set('dbgcommand', $dbgcommand);
+        $variables->set_literal('dbgcommand', $dbgcommand);
 
         // We do not need to go any further if curl is not going to be called.
         if ($this->enginestep->engine->isdryrun && $this->has_side_effect()) {
@@ -328,7 +328,7 @@ trait curl_trait {
 
         // TODO: It would be good to define and list any fixed but exposed
         // fields which the user can use and map to on the edit page.
-        $variables->set('response', (object) [
+        $variables->set_literal('response', (object) [
             'result' => $result,
             'info' => (object) $info,
             'destination' => $destination,

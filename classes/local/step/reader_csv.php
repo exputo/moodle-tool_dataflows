@@ -134,7 +134,7 @@ class reader_csv extends reader_step {
             fclose($handle);
         }
 
-        $variables->set('errors', (object) $errors);
+        $variables->set_literal('errors', (object) $errors);
     }
 
     /**

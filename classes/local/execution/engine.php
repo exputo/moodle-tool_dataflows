@@ -217,8 +217,8 @@ class engine {
         // Make the runid available to the flow.
         if (!$this->isdryrun) {
             $variables = $this->get_variables();
-            $variables->set('run.name', $this->run->name);
-            $variables->set('run.id', $this->run->id);
+            $variables->set_literal('run.name', $this->run->name);
+            $variables->set_literal('run.id', $this->run->id);
         }
     }
 
@@ -679,7 +679,7 @@ class engine {
 
         // Record the timestamp of the state change.
         $statusstring = self::STATUS_LABELS[$status];
-        $this->get_variables()->set("states.$statusstring", microtime(true));
+        $this->get_variables()->set_literal("states.$statusstring", microtime(true));
 
         $context = [
             'isdryrun' => $this->isdryrun,

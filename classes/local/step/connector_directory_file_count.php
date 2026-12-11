@@ -63,7 +63,7 @@ class connector_directory_file_count extends connector_step {
         $path = $this->enginestep->engine->resolve_path($config->path);
         $count = $this->run($path);
         $this->log("Found {$count} files");
-        $variables->set('result', $count);
+        $variables->set_literal('result', $count);
 
         return $input;
     }

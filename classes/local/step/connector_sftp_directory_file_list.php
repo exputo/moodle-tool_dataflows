@@ -44,7 +44,7 @@ class connector_sftp_directory_file_list extends connector_step {
     public function execute($input = null) {
         $list = $this->run();
         $variables = $this->get_variables();
-        $variables->set('vars.filenames', $list);
+        $variables->set_literal('vars.filenames', $list);
         return $input;
     }
 
