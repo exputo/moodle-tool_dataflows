@@ -33,6 +33,9 @@ use Symfony\Component\Yaml\Yaml;
  */
 function xmldb_tool_dataflows_upgrade($oldversion) {
     global $DB;
+
+    // Hooks may not have run during an upgrade, so make sure the bundled libraries can load.
+    \tool_dataflows\local\vendor_loader::register();
     $dbman = $DB->get_manager();
 
     if ($oldversion < 2022070501) {

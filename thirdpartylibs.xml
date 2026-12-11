@@ -1,37 +1,131 @@
 <?xml version="1.0"?>
 <libraries>
   <library>
-    <location>vendor</location>
-    <version></version>
-    <license></license>
-    <licenseversion></licenseversion>
-  </library>
-  <library>
-    <location>vendor/symfony/yaml</location>
-    <name>Loads and dumps YAML files</name>
-    <version>v6.4.20</version>
+    <location>vendor/composer</location>
+    <name>Composer autoloader</name>
+    <version>2</version>
     <license>MIT</license>
     <licenseversion></licenseversion>
+    <repository>https://github.com/composer/composer</repository>
   </library>
   <library>
-    <location>vendor/symfony/expression-language</location>
-    <name>Provides an engine that can compile and evaluate expressions</name>
-    <version>v6.4.13</version>
+    <location>vendor/monolog/monolog</location>
+    <name>monolog/monolog</name>
+    <version>3.13.0</version>
     <license>MIT</license>
     <licenseversion></licenseversion>
+    <repository>https://github.com/Seldaek/monolog</repository>
+  </library>
+  <library>
+    <location>vendor/paragonie/constant_time_encoding</location>
+    <name>paragonie/constant_time_encoding</name>
+    <version>3.1.5</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/paragonie/constant_time_encoding</repository>
+  </library>
+  <library>
+    <location>vendor/paragonie/random_compat</location>
+    <name>paragonie/random_compat</name>
+    <version>9.99.100</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/paragonie/random_compat</repository>
   </library>
   <library>
     <location>vendor/phpseclib/phpseclib</location>
-    <name>PHP Secure Communications Library - Pure-PHP implementations of RSA, AES, SSH2, SFTP, X.509 etc.</name>
-    <version>3.0.43</version>
+    <name>phpseclib/phpseclib</name>
+    <version>3.0.59</version>
     <license>MIT</license>
     <licenseversion></licenseversion>
+    <repository>https://github.com/phpseclib/phpseclib</repository>
   </library>
   <library>
-    <location>vendor/symfony/monolog-bundle</location>
-    <name>Symfony MonologBundle</name>
-    <version>v3.10.0</version>
+    <location>vendor/psr/cache</location>
+    <name>psr/cache</name>
+    <version>3.0.0</version>
     <license>MIT</license>
     <licenseversion></licenseversion>
+    <repository>https://github.com/php-fig/cache</repository>
+  </library>
+  <library>
+    <location>vendor/psr/container</location>
+    <name>psr/container</name>
+    <version>2.0.2</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/php-fig/container</repository>
+  </library>
+  <library>
+    <location>vendor/psr/log</location>
+    <name>psr/log</name>
+    <version>3.0.2</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/php-fig/log</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/cache</location>
+    <name>symfony/cache</name>
+    <version>6.4.52</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/cache</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/cache-contracts</location>
+    <name>symfony/cache-contracts</name>
+    <version>3.8.1</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/cache-contracts</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/deprecation-contracts</location>
+    <name>symfony/deprecation-contracts</name>
+    <version>3.8.1</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/deprecation-contracts</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/expression-language</location>
+    <name>symfony/expression-language</name>
+    <version>6.4.51</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/expression-language</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/polyfill-ctype</location>
+    <name>symfony/polyfill-ctype</name>
+    <version>1.37.0</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/polyfill-ctype</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/service-contracts</location>
+    <name>symfony/service-contracts</name>
+    <version>3.8.1</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/service-contracts</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/var-exporter</location>
+    <name>symfony/var-exporter</name>
+    <version>6.4.49</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/var-exporter</repository>
+  </library>
+  <library>
+    <location>vendor/symfony/yaml</location>
+    <name>symfony/yaml</name>
+    <version>6.4.51</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/symfony/yaml</repository>
   </library>
 </libraries>

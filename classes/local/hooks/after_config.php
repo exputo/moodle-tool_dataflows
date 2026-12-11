@@ -30,14 +30,12 @@ class after_config {
      * Triggered as soon as practical on every moodle bootstrap after config has
      * been loaded. The $USER object is available at this point too.
      *
-     * This currently ensures all vendor libraries are loaded.
+     * Registers a loader for the bundled libraries. Nothing is loaded until a
+     * bundled class is first used.
      *
      * @param \core\hook\after_config $hook
-     * return void
      */
     public static function callback(\core\hook\after_config $hook): void {
-        global $CFG;
-
-        require_once($CFG->dirroot . '/admin/tool/dataflows/lib.php');
+        \tool_dataflows\local\vendor_loader::register();
     }
 }

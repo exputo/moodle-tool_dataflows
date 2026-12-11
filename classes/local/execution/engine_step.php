@@ -16,7 +16,7 @@
 
 namespace tool_dataflows\local\execution;
 
-use Symfony\Bridge\Monolog\Logger;
+use Monolog\Logger;
 use tool_dataflows\local\step\base_step;
 use tool_dataflows\local\step\flow_cap;
 use tool_dataflows\local\variables\var_root;

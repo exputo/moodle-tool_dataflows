@@ -38,6 +38,7 @@ class StreamHandler extends AbstractProcessingHandler
     /** @var true|null */
     private bool|null $dirCreated = null;
     private bool $retrying = false;
+    private int|null $inodeUrl = null;
 
     /**
      * @param resource|string $stream         If a missing path can't be created, an UnexpectedValueException will be thrown on first write
@@ -46,6 +47,8 @@ class StreamHandler extends AbstractProcessingHandler
      * @param string          $fileOpenMode   The fopen() mode used when opening a file, if $stream is a file path
      *
      * @throws \InvalidArgumentException If stream is not a resource or string
+     *
+     * @psalm-taint-sink file $stream
      */
     public function __construct($stream, int|string|Level $level = Level::Debug, bool $bubble = true, ?int $filePermission = null, bool $useLocking = false, string $fileOpenMode = 'a')
     {
@@ -133,6 +136,13 @@ class StreamHandler extends AbstractProcessingHandler
      */
     protected function write(LogRecord $record): void
     {
+        if ($this->hasUrlInodeWasChanged()) {
+            $this->close();
+            $this->write($record);
+
+            return;
+        }
+
         if (!\is_resource($this->stream)) {
             $url = $this->url;
             if (null === $url || '' === $url) {
@@ -140,7 +150,11 @@ class StreamHandler extends AbstractProcessingHandler
             }
             $this->createDir($url);
             $this->errorMessage = null;
-            set_error_handler($this->customErrorHandler(...));
+            // forwarding to $this->customErrorHandler using a closure to make the
+            // private method accessible, see https://github.com/Seldaek/monolog/issues/1866
+            set_error_handler(function (int $code, string $msg) {
+                return $this->customErrorHandler($msg);
+            });
 
             try {
                 $stream = fopen($url, $this->fileOpenMode);
@@ -157,6 +171,7 @@ class StreamHandler extends AbstractProcessingHandler
             }
             stream_set_chunk_size($stream, $this->streamChunkSize);
             $this->stream = $stream;
+            $this->inodeUrl = $this->getInodeFromUrl();
         }
 
         $stream = $this->stream;
@@ -166,7 +181,11 @@ class StreamHandler extends AbstractProcessingHandler
         }
 
         $this->errorMessage = null;
-        set_error_handler($this->customErrorHandler(...));
+        // forwarding to $this->customErrorHandler using a closure to make the
+        // private method accessible, see https://github.com/Seldaek/monolog/issues/1866
+        set_error_handler(function (int $code, string $msg) {
+            return $this->customErrorHandler($msg);
+        });
         try {
             $this->streamWrite($stream, $record);
         } finally {
@@ -198,10 +217,32 @@ class StreamHandler extends AbstractProcessingHandler
      */
     protected function streamWrite($stream, LogRecord $record): void
     {
-        fwrite($stream, (string) $record->formatted);
+        $data = (string) $record->formatted;
+        $length = \strlen($data);
+        $written = 0;
+
+        // fwrite() may write only part of the data on non-blocking streams, so loop until it is all written, see https://github.com/Seldaek/monolog/issues/2011
+        while ($written < $length) {
+            $result = fwrite($stream, substr($data, $written));
+            if ($result === false) {
+                // write failed, let the customErrorHandler/errorMessage logic in write() report and retry it
+                break;
+            }
+            if ($result === 0) {
+                // the non-blocking stream's buffer is full, wait until it can be written to again instead of busy-looping or dropping the rest of the record
+                $write = [$stream];
+                $read = $except = [];
+                stream_select($read, $write, $except, null);
+                continue;
+            }
+            $written += $result;
+        }
     }
 
-    private function customErrorHandler(int $code, string $msg): bool
+    /**
+     * @return true
+     */
+    private function customErrorHandler(string $msg): bool
     {
         $this->errorMessage = preg_replace('{^(fopen|mkdir|fwrite)\(.*?\): }', '', $msg);
 
@@ -232,8 +273,10 @@ class StreamHandler extends AbstractProcessingHandler
         $dir = $this->getDirFromStream($url);
         if (null !== $dir && !is_dir($dir)) {
             $this->errorMessage = null;
-            set_error_handler(function (...$args) {
-                return $this->customErrorHandler(...$args);
+            // forwarding to $this->customErrorHandler using a closure to make the
+            // private method accessible, see https://github.com/Seldaek/monolog/issues/1866
+            set_error_handler(function (int $code, string $msg) {
+                return $this->customErrorHandler($msg);
             });
             $status = mkdir($dir, 0777, true);
             restore_error_handler();
@@ -242,5 +285,27 @@ class StreamHandler extends AbstractProcessingHandler
             }
         }
         $this->dirCreated = true;
+    }
+
+    private function getInodeFromUrl(): ?int
+    {
+        if ($this->url === null || str_starts_with($this->url, 'php://')) {
+            return null;
+        }
+
+        $inode = @fileinode($this->url);
+
+        return $inode === false ? null : $inode;
+    }
+
+    private function hasUrlInodeWasChanged(): bool
+    {
+        if ($this->inodeUrl === null || $this->retrying || $this->inodeUrl === $this->getInodeFromUrl()) {
+            return false;
+        }
+
+        $this->retrying = true;
+
+        return true;
     }
 }

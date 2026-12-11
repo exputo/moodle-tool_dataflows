@@ -16,7 +16,7 @@
 
 namespace tool_dataflows\local\step;
 
-use Symfony\Bridge\Monolog\Logger;
+use Monolog\Logger;
 
 /**
  * Log trait

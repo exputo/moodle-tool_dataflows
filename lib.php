@@ -25,7 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once(dirname(__FILE__) . '/vendor/autoload.php');
+\tool_dataflows\local\vendor_loader::register();
 
 use tool_dataflows\local\formats\encoders;
 use tool_dataflows\local\step;
