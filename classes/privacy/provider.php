@@ -20,266 +20,307 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
-use Symfony\Component\Yaml\Yaml;
 
 /**
- * Currently reports no privatge data being kept. This may need to change.
+ * Privacy provider for tool_dataflows.
+ *
+ * Dataflows are site configuration, so a user's request never deletes them: the user is
+ * removed from the records instead. Queued events that name the user are deleted.
  *
  * @package   tool_dataflows
- * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
- * @author    Kevin Pham <kevinpham@catalyst-au.net>
- * @copyright 2022, Catalyst IT
+ * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
+    /** Tables with userid/usermodified columns that identify the author or the user who triggered a run. */
+    private const USER_FIELDS = [
+        'tool_dataflows' => ['userid', 'usermodified'],
+        'tool_dataflows_steps' => ['userid', 'usermodified'],
+        'tool_dataflows_runs' => ['userid'],
+    ];
+
     /**
-     * Returns meta data about this system.
+     * Returns metadata about the data this plugin stores.
      *
-     * @param collection $collection — The initialised collection to add items to.
-     * @return collection — A listing of user data stored through this system.
+     * @param collection $collection The initialised collection to add items to.
+     * @return collection
      */
     public static function get_metadata(collection $collection): collection {
-        $collection->add_database_table(
-            'tool_dataflows',
-            [
-                'userid' => 'privacy:metadata:dataflows:userid',
-                'timecreated' => 'privacy:metadata:dataflows:timecreated',
-                'usermodified' => 'privacy:metadata:dataflows:usermodified',
-                'timemodified' => 'privacy:metadata:dataflows:timemodified',
-            ],
-            'privacy:metadata:dataflows'
-        );
-        $collection->add_database_table(
-            'tool_dataflows_steps',
-            [
-                'userid' => 'privacy:metadata:steps:userid',
-                'timecreated' => 'privacy:metadata:steps:timecreated',
-                'usermodified' => 'privacy:metadata:steps:usermodified',
-                'timemodified' => 'privacy:metadata:steps:timemodified',
-            ],
-            'privacy:metadata:steps'
-        );
-        $collection->add_database_table(
-            'tool_dataflows_runs',
-            [
-                'userid' => 'privacy:metadata:runs:userid',
-                'timestarted' => 'privacy:metadata:runs:timestarted',
-            ],
-            'privacy:metadata:runs'
-        );
+        $collection->add_database_table('tool_dataflows', [
+            'userid' => 'privacy:metadata:dataflows:userid',
+            'timecreated' => 'privacy:metadata:dataflows:timecreated',
+            'usermodified' => 'privacy:metadata:dataflows:usermodified',
+            'timemodified' => 'privacy:metadata:dataflows:timemodified',
+        ], 'privacy:metadata:dataflows');
+        $collection->add_database_table('tool_dataflows_steps', [
+            'userid' => 'privacy:metadata:steps:userid',
+            'timecreated' => 'privacy:metadata:steps:timecreated',
+            'usermodified' => 'privacy:metadata:steps:usermodified',
+            'timemodified' => 'privacy:metadata:steps:timemodified',
+        ], 'privacy:metadata:steps');
+        $collection->add_database_table('tool_dataflows_runs', [
+            'userid' => 'privacy:metadata:runs:userid',
+            'timestarted' => 'privacy:metadata:runs:timestarted',
+            'timefinished' => 'privacy:metadata:runs:timefinished',
+            'startstate' => 'privacy:metadata:runs:state',
+            'currentstate' => 'privacy:metadata:runs:state',
+            'endstate' => 'privacy:metadata:runs:state',
+        ], 'privacy:metadata:runs');
+        $collection->add_database_table('tool_dataflows_events', [
+            'eventdata' => 'privacy:metadata:events:eventdata',
+        ], 'privacy:metadata:events');
+        $collection->add_database_table('tool_dataflows_versions', [
+            'configyaml' => 'privacy:metadata:versions:configyaml',
+        ], 'privacy:metadata:versions');
+        $collection->add_database_table('tool_dataflows_logs', [
+            'message' => 'privacy:metadata:logs:message',
+            'timecreated' => 'privacy:metadata:logs:timecreated',
+        ], 'privacy:metadata:logs');
         return $collection;
     }
 
     /**
-     * Get the list of contexts that contain user information for the specified user.
+     * Get the contexts that contain data for the user: the system context, if they appear at all.
      *
-     * @param   int $userid The user to search.
-     * @return  contextlist $contextlist The contextlist containing the list of contexts used in this plugin.
+     * @param int $userid The user to search.
+     * @return contextlist
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
-        $contextlist->add_system_context();
+        if (self::user_has_data($userid)) {
+            $contextlist->add_system_context();
+        }
         return $contextlist;
     }
 
     /**
-     * Export all user data for the specified user, in the specified contexts.
+     * Get the users who have data in the context.
      *
-     * @param  approved_contextlist $contextlist The approved contexts to export information for.
+     * Users named only in queued event data are not listed; their events are removed when
+     * their own data is deleted.
+     *
+     * @param userlist $userlist
+     */
+    public static function get_users_in_context(userlist $userlist) {
+        if ($userlist->get_context()->contextlevel != CONTEXT_SYSTEM) {
+            return;
+        }
+        foreach (self::USER_FIELDS as $table => $fields) {
+            foreach ($fields as $field) {
+                $userlist->add_from_sql($field, "SELECT {$field} FROM {{$table}} WHERE {$field} > 0", []);
+            }
+        }
+    }
+
+    /**
+     * Export the user's data: what they created or modified, and the runs they triggered.
+     *
+     * @param approved_contextlist $contextlist The approved contexts to export information for.
      */
     public static function export_user_data(approved_contextlist $contextlist) {
         global $DB;
 
-        $userid = $contextlist->get_user()->id;
+        $userid = (int) $contextlist->get_user()->id;
         foreach ($contextlist as $context) {
-            if ($context->contextlevel == CONTEXT_SYSTEM) {
-                $list = [];
-                // Dataflows with a matching userid.
-                $rows = $DB->get_records('tool_dataflows', ['userid' => $userid]);
-                foreach ($rows as $row) {
-                    $list[] = [
-                        'name' => $row->name,
-                        'userid' => $userid,
-                        'timecreated' => $row->timecreated,
-                    ];
-                }
-                // Dataflows with a matching usermodified.
-                $rows = $DB->get_records('tool_dataflows', ['usermodified' => $userid]);
-                foreach ($rows as $row) {
-                    $list[] = [
-                        'name' => $row->name,
-                        'usermodified' => $userid,
-                        'timemodified' => $row->timemodified,
-                    ];
-                }
-                writer::with_context($context)->export_data(
-                    [get_string('privacy:metadata:dataflows', 'tool_dataflows')],
-                    (object) $list
-                );
-
-                // Dataflow steps with a matching userid.
-                $rows = $DB->get_records('tool_dataflows_steps', ['userid' => $userid]);
-                foreach ($rows as $row) {
-                    $list[] = [
-                        'name' => $row->name,
-                        'userid' => $userid,
-                        'timecreated' => $row->timecreated,
-                        'type' => $row->type,
-                        'config' => Yaml::dump((array) (new \tool_dataflows\step(0, $row))->get_redacted_config()),
-                    ];
-                }
-                // Dataflow steps with a matching usermodified.
-                $rows = $DB->get_records('tool_dataflows_steps', ['usermodified' => $userid]);
-                foreach ($rows as $row) {
-                    $list[] = [
-                        'name' => $row->name,
-                        'usermodified' => $userid,
-                        'timemodified' => $row->timemodified,
-                        'type' => $row->type,
-                        'config' => Yaml::dump((array) (new \tool_dataflows\step(0, $row))->get_redacted_config()),
-                    ];
-                }
-                writer::with_context($context)->export_data(
-                    [get_string('privacy:metadata:dataflows', 'tool_dataflows')],
-                    (object) $list
-                );
-
-                // Dataflow run with a matching userid.
-                $rows = $DB->get_records('tool_dataflows_runs', ['userid' => $userid]);
-                foreach ($rows as $row) {
-                    $list[] = [
-                        'name' => $row->name,
-                        'userid' => $userid,
-                        'timestarted' => $row->timestarted,
-                        'status' => $row->status,
-                    ];
-                }
-                writer::with_context($context)->export_data(
-                    [get_string('privacy:metadata:dataflows', 'tool_dataflows')],
-                    (object) $list
-                );
+            if ($context->contextlevel != CONTEXT_SYSTEM) {
+                continue;
             }
+            $writer = writer::with_context($context);
+            $base = get_string('pluginname', 'tool_dataflows');
+
+            $dataflows = [];
+            $fields = 'id, name, userid, usermodified, timecreated, timemodified';
+            foreach (self::get_user_records('tool_dataflows', $userid, $fields) as $row) {
+                $dataflows[] = self::authored_record($row, $userid, ['name' => $row->name]);
+            }
+            self::export_list($writer, $base, 'dataflows', $dataflows);
+
+            $steps = [];
+            $fields = 'id, dataflowid, name, type, userid, usermodified, timecreated, timemodified';
+            foreach (self::get_user_records('tool_dataflows_steps', $userid, $fields) as $row) {
+                $steps[] = self::authored_record($row, $userid, [
+                    'dataflowid' => $row->dataflowid,
+                    'name' => $row->name,
+                    'type' => $row->type,
+                ]);
+            }
+            self::export_list($writer, $base, 'steps', $steps);
+
+            $runs = [];
+            $fields = 'id, dataflowid, name, status, timestarted, timefinished';
+            foreach ($DB->get_records('tool_dataflows_runs', ['userid' => $userid], 'id', $fields) as $row) {
+                $runs[] = [
+                    'dataflowid' => $row->dataflowid,
+                    'name' => $row->name,
+                    'status' => $row->status,
+                    'timestarted' => transform::datetime((int) $row->timestarted),
+                    'timefinished' => $row->timefinished ? transform::datetime((int) $row->timefinished) : null,
+                ];
+            }
+            self::export_list($writer, $base, 'runs', $runs);
         }
     }
 
     /**
-     * Delete all data for all users in the specified context.
+     * Export a list of records under its own heading, if there are any.
      *
-     * @param  context $context The specific context to delete data for.
+     * @param \core_privacy\local\request\content_writer $writer
+     * @param string $base The plugin's heading
+     * @param string $name dataflows, steps or runs
+     * @param array $records
+     */
+    private static function export_list(
+        \core_privacy\local\request\content_writer $writer,
+        string $base,
+        string $name,
+        array $records
+    ): void {
+        if ($records) {
+            $heading = get_string('privacy:metadata:' . $name, 'tool_dataflows');
+            $writer->export_data([$base, $heading], (object) [$name => $records]);
+        }
+    }
+
+    /**
+     * Remove every user from the plugin's data in the context. Configuration is kept.
+     *
+     * @param \context $context
      */
     public static function delete_data_for_all_users_in_context(\context $context) {
         global $DB;
-        if ($context->contextlevel == CONTEXT_SYSTEM) {
-            $DB->delete_records('tool_dataflows_runs', []);
-            $DB->delete_records('tool_dataflows_step_depends', []); // Must be deleted to ensure steps are deletable and so forth.
-            $DB->delete_records('tool_dataflows_steps', []);
-            $DB->delete_records('tool_dataflows', []);
+        if ($context->contextlevel != CONTEXT_SYSTEM) {
+            return;
         }
+        foreach (self::USER_FIELDS as $table => $fields) {
+            foreach ($fields as $field) {
+                $DB->set_field_select($table, $field, 0, "{$field} > 0");
+            }
+        }
+        $DB->delete_records('tool_dataflows_events');
     }
 
     /**
-     * Delete all user data for the specified user, in the specified contexts.
+     * Remove the user from the plugin's data in the approved contexts.
      *
-     * @param  approved_contextlist $contextlist The approved contexts and user information to delete information for.
+     * @param approved_contextlist $contextlist
      */
     public static function delete_data_for_user(approved_contextlist $contextlist) {
-        $userid = $contextlist->get_user()->id;
         foreach ($contextlist as $context) {
             if ($context->contextlevel == CONTEXT_SYSTEM) {
-                self::delete_data_by_userid($userid);
+                self::delete_data_by_userid((int) $contextlist->get_user()->id);
             }
         }
     }
 
     /**
-     * Deletes all data relating for the provided userid within this plugin.
+     * Remove several users from the plugin's data in the context.
      *
-     * @param      int $userid
+     * @param approved_userlist $userlist
+     */
+    public static function delete_data_for_users(approved_userlist $userlist) {
+        if ($userlist->get_context()->contextlevel != CONTEXT_SYSTEM) {
+            return;
+        }
+        foreach ($userlist->get_userids() as $userid) {
+            self::delete_data_by_userid((int) $userid);
+        }
+    }
+
+    /**
+     * Remove a user from the plugin's data: their id is cleared from dataflows, steps and runs,
+     * and queued events that name them are deleted. Dataflows and steps are never deleted.
+     *
+     * @param int $userid
      */
     public static function delete_data_by_userid(int $userid) {
         global $DB;
-        // Get all the steps relating to this user (both userid and usermodified, and those in the dataflows table).
-        $stepids = [];
-        $dataflowids = [];
-        // Dataflow ids from userid.
-        $records = $DB->get_records('tool_dataflows', ['userid' => $userid]);
-        $dataflowids = array_merge($dataflowids, array_column($records, 'id'));
-        // Dataflow ids from usermodified.
-        $records = $DB->get_records('tool_dataflows', ['usermodified' => $userid]);
-        $dataflowids = array_merge($dataflowids, array_column($records, 'id'));
-
-        // Step ids from dataflowid.
-        [$insql, $inparams] = $DB->get_in_or_equal($dataflowids);
-        $sql = "SELECT * FROM {tool_dataflows_steps} WHERE dataflowid $insql";
-        $records = $DB->get_records_sql($sql, $inparams);
-        $stepids = array_merge($stepids, array_column($records, 'id'));
-        // Step ids from userid.
-        $records = $DB->get_records('tool_dataflows_steps', ['userid' => $userid]);
-        $stepids = array_merge($stepids, array_column($records, 'id'));
-        // Step ids from usermodified.
-        $records = $DB->get_records('tool_dataflows_steps', ['usermodified' => $userid]);
-        $stepids = array_merge($stepids, array_column($records, 'id'));
-
-        // Delete any dataflow runs records.
-        $sql = "dataflowid $insql";
-        $DB->delete_records_select('tool_dataflows_runs', $sql, $inparams);
-        $DB->delete_records('tool_dataflows_runs', ['userid' => $userid]);
-
-        // Delete any related step_depends records.
-        [$insql, $inparams] = $DB->get_in_or_equal($stepids);
-        $sql = "stepid $insql";
-        $DB->delete_records_select('tool_dataflows_step_depends', $sql, $inparams);
-        $sql = "dependson $insql";
-        $DB->delete_records_select('tool_dataflows_step_depends', $sql, $inparams);
-
-        // Delete any related step records.
-        $sql = "id $insql";
-        $DB->delete_records_select('tool_dataflows_steps', $sql, $inparams);
-
-        // Delete any related dataflow records.
-        [$insql, $inparams] = $DB->get_in_or_equal($dataflowids);
-        $sql = "id $insql";
-        $DB->delete_records_select('tool_dataflows', $sql, $inparams);
-    }
-
-    /**
-     * Get the list of users who have data within a context.
-     *
-     * @param  userlist $userlist The userlist containing the list of users who have data in this context/plugin combination.
-     */
-    public static function get_users_in_context(userlist $userlist) {
-        $context = $userlist->get_context();
-        if ($context->contextlevel == CONTEXT_SYSTEM) {
-            $sql = "SELECT * FROM {tool_dataflows}";
-            $userlist->add_from_sql('userid', $sql, []);
-            $sql = "SELECT * FROM {tool_dataflows}";
-            $userlist->add_from_sql('usermodified', $sql, []);
-            $sql = "SELECT * FROM {tool_dataflows_steps}";
-            $userlist->add_from_sql('userid', $sql, []);
-            $sql = "SELECT * FROM {tool_dataflows_steps}";
-            $userlist->add_from_sql('usermodified', $sql, []);
-            $sql = "SELECT * FROM {tool_dataflows_runs}";
-            $userlist->add_from_sql('userid', $sql, []);
+        if ($userid <= 0) {
+            return;
         }
-    }
-
-    /**
-     * Delete multiple users within a single context.
-     *
-     * @param  approved_userlist $userlist The approved context and user information to delete information for.
-     */
-    public static function delete_data_for_users(approved_userlist $userlist) {
-        $context = $userlist->get_context();
-        if ($context->contextlevel == CONTEXT_SYSTEM) {
-            $users = $userlist->get_users();
-            foreach ($users as $user) {
-                self::delete_data_by_userid($user->id);
+        foreach (self::USER_FIELDS as $table => $fields) {
+            foreach ($fields as $field) {
+                $DB->set_field($table, $field, 0, [$field => $userid]);
             }
         }
+        [$sql, $params] = self::events_naming_user($userid);
+        $DB->delete_records_select('tool_dataflows_events', $sql, $params);
+    }
+
+    /**
+     * Whether the user appears anywhere in the plugin's data.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    private static function user_has_data(int $userid): bool {
+        global $DB;
+        if ($userid <= 0) {
+            return false;
+        }
+        foreach (self::USER_FIELDS as $table => $fields) {
+            foreach ($fields as $field) {
+                if ($DB->record_exists($table, [$field => $userid])) {
+                    return true;
+                }
+            }
+        }
+        [$sql, $params] = self::events_naming_user($userid);
+        return $DB->record_exists_select('tool_dataflows_events', $sql, $params);
+    }
+
+    /**
+     * Records in the table that the user created or last modified.
+     *
+     * @param string $table
+     * @param int $userid
+     * @param string $fields
+     * @return array
+     */
+    private static function get_user_records(string $table, int $userid, string $fields): array {
+        global $DB;
+        $params = ['userid' => $userid, 'usermodified' => $userid];
+        return $DB->get_records_select($table, 'userid = :userid OR usermodified = :usermodified', $params, 'id', $fields);
+    }
+
+    /**
+     * Describe the user's part in a record they created or modified.
+     *
+     * @param \stdClass $row
+     * @param int $userid
+     * @param array $data Identifying details of the record
+     * @return array
+     */
+    private static function authored_record(\stdClass $row, int $userid, array $data): array {
+        if ((int) $row->userid === $userid) {
+            $data['timecreated'] = transform::datetime((int) $row->timecreated);
+        }
+        if ((int) $row->usermodified === $userid) {
+            $data['timemodified'] = transform::datetime((int) $row->timemodified);
+        }
+        return $data;
+    }
+
+    /**
+     * SQL matching queued events whose data names the user as actor or related user.
+     *
+     * Event data is stored as JSON from \core\event\base::get_data(), where both ids are
+     * followed by further fields.
+     *
+     * @param int $userid
+     * @return array [$sql, $params]
+     */
+    private static function events_naming_user(int $userid): array {
+        global $DB;
+        $sql = $DB->sql_like('eventdata', ':actor') . ' OR ' . $DB->sql_like('eventdata', ':related');
+        return [$sql, [
+            'actor' => '%"userid":' . $userid . ',%',
+            'related' => '%"relateduserid":' . $userid . ',%',
+        ]];
     }
 }
