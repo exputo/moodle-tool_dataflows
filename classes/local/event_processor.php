@@ -113,6 +113,9 @@ class event_processor {
      * @throws \coding_exception if the execution policy is invalid
      */
     public static function process_event(\core\event\base $event) {
+        if (!\tool_dataflows\helper::is_plugin_enabled()) {
+            return;
+        }
         // Get any triggers listening to this event.
         $eventdata = $event->get_data();
         $triggersteps = self::get_listening_triggers($eventdata['eventname']);

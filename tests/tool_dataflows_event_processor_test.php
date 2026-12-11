@@ -71,6 +71,7 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        set_config('enabled', 1, 'tool_dataflows');
 
         $this->course = $this->getDataGenerator()->create_course();
     }
@@ -116,6 +117,21 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
         $nodataflowevents = event_processor::get_events_for_dataflow(99);
         $this->assertCount(0, $nodataflowevents);
+    }
+
+    /**
+     * Events are ignored while automatic runs are disabled in the plugin settings.
+     *
+     * @covers \tool_dataflows\local\event_processor::process_event
+     */
+    public function test_process_event_when_plugin_disabled(): void {
+        set_config('enabled', 0, 'tool_dataflows');
+        $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
+
+        $this->trigger_event();
+
+        $this->assertEmpty(event_processor::get_flows_awaiting_run());
+        $this->assertEmpty(\core\task\manager::get_adhoc_tasks(\tool_dataflows\task\process_dataflow_ad_hoc::class));
     }
 
     /**

@@ -34,6 +34,7 @@ final class tool_dataflows_scheduler_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        set_config('enabled', 1, 'tool_dataflows');
     }
 
     /**

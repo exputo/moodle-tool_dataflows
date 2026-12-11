@@ -36,6 +36,7 @@ final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        set_config('enabled', 1, 'tool_dataflows');
     }
 
     /**
@@ -78,6 +79,29 @@ final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
         $scheduledtask->execute();
 
         $this->assertCount(3, manager::get_adhoc_tasks(process_dataflow_ad_hoc::class));
+    }
+
+    /**
+     * Nothing is queued or run while automatic runs are disabled in the plugin settings.
+     *
+     * @covers \tool_dataflows\task\process_dataflows::execute
+     * @covers \tool_dataflows\task\process_dataflows::execute_dataflow
+     */
+    public function test_disabled_plugin_runs_nothing(): void {
+        global $DB;
+        set_config('enabled', 0, 'tool_dataflows');
+        $dataflowrecord = $this->create_dataflow();
+
+        ob_start();
+        (new process_dataflows())->execute();
+        $this->assertEmpty(manager::get_adhoc_tasks(process_dataflow_ad_hoc::class));
+
+        // A task queued before the plugin was disabled does not run either.
+        $task = new process_dataflow_ad_hoc();
+        $task->set_custom_data($dataflowrecord);
+        $task->execute();
+        ob_end_clean();
+        $this->assertFalse($DB->record_exists('tool_dataflows_runs', ['dataflowid' => $dataflowrecord->dataflowid]));
     }
 
     /**

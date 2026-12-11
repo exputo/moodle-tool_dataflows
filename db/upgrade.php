@@ -361,6 +361,15 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121101, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026121102) {
+        // The "enabled" setting was never checked before, so flows ran even with it off. Keep
+        // sites that have enabled flows running; others stay off until an admin turns it on.
+        if ($DB->record_exists('tool_dataflows', ['enabled' => 1])) {
+            set_config('enabled', 1, 'tool_dataflows');
+        }
+        upgrade_plugin_savepoint(true, 2026121102, 'tool', 'dataflows');
+    }
+
     return true;
 }
 

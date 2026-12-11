@@ -60,6 +60,17 @@ class helper {
     protected static $iswindows = null;
 
     /**
+     * Whether dataflows may be run automatically: by schedule, event or web service.
+     *
+     * Manual runs from the dataflow's page are not affected.
+     *
+     * @return bool
+     */
+    public static function is_plugin_enabled(): bool {
+        return (bool) get_config('tool_dataflows', 'enabled');
+    }
+
+    /**
      * Get the scheme for a path string. will default to 'file' if none present.
      *
      * @param string $path

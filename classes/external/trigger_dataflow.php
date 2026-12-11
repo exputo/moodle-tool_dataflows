@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use tool_dataflows\dataflow;
+use tool_dataflows\helper;
 use tool_dataflows\local\step\trigger_webservice;
 use tool_dataflows\task\process_dataflow_ad_hoc;
 
@@ -70,7 +71,14 @@ class trigger_dataflow extends external_api {
         self::validate_context($context);
         require_capability('tool/dataflows:triggerdataflow', $context);
 
+        if (!helper::is_plugin_enabled()) {
+            throw new \moodle_exception('plugin_disabled', 'tool_dataflows');
+        }
+
         $dataflow = new dataflow($params['dataflow']['id']);
+        if (!$dataflow->enabled) {
+            throw new \moodle_exception('running_disabled_dataflow', 'tool_dataflows');
+        }
 
         // Confirm the dataflow contains a webservice trigger step.
         if (!$dataflow->has_trigger_step(trigger_webservice::class)) {

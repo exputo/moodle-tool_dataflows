@@ -162,8 +162,8 @@ $string['directory_file_list:subdirectories'] = 'Include sub-directories?';
 $string['directory_file_list:time'] = 'Latest to earliest';
 $string['directory_file_list:time_reverse'] = 'Earliest to latest';
 $string['dry_run'] = 'Dry run';
-$string['enabled'] = 'Enable/disable this plugin';
-$string['enabled_help'] = '';
+$string['enabled'] = 'Enable automatic runs';
+$string['enabled_help'] = 'When off, no dataflow runs on a schedule, in response to an event or from the web service, and nothing is queued. Dataflows can still be run manually from their page.';
 $string['endstate'] = 'End state';
 $string['engine_status:aborted'] = 'Aborted';
 $string['engine_status:blocked'] = 'Blocked';
@@ -357,6 +357,7 @@ $string['permitted_dirs_desc'] = "List directories here to allow them to be read
     /tmp
     /home/me/mydata
     {\$a}/somedir";
+$string['plugin_disabled'] = 'Automatic runs are disabled in the Dataflows plugin settings.';
 $string['pluginmanage'] = 'Manage flows';
 $string['pluginname'] = 'Dataflows';
 $string['pluginsettings'] = 'General settings';

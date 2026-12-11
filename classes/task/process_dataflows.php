@@ -17,6 +17,7 @@
 namespace tool_dataflows\task;
 
 use tool_dataflows\dataflow;
+use tool_dataflows\helper;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\scheduler;
 use tool_dataflows\local\event_processor;
@@ -43,6 +44,10 @@ class process_dataflows extends \core\task\scheduled_task {
      * Run the dataflows.
      */
     public function execute() {
+        if (!helper::is_plugin_enabled()) {
+            mtrace('Dataflows are disabled in the plugin settings; nothing is queued.');
+            return;
+        }
         $scheduledrecords = scheduler::get_due_dataflows();
         $eventrecords = event_processor::get_flows_awaiting_run();
 
@@ -63,6 +68,10 @@ class process_dataflows extends \core\task\scheduled_task {
     public static function execute_dataflow(int $dataflowid) {
         try {
             $dataflow = new dataflow($dataflowid);
+            if (!helper::is_plugin_enabled()) {
+                mtrace("Dataflows are disabled in the plugin settings; not running $dataflow->name (ID: $dataflow->id)");
+                return;
+            }
             if ($dataflow->enabled) {
                 mtrace("Running dataflow $dataflow->name (ID: $dataflow->id)");
                 $engine = new engine($dataflow, false);
