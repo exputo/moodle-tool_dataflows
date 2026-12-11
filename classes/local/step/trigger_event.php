@@ -106,6 +106,9 @@ class trigger_event extends trigger_step {
 
         if (!isset($data->config_executionpolicy)) {
             $data->config_executionpolicy = event_processor::EXECUTE_ADHOCQUEUED;
+        } else if ($data->config_executionpolicy === event_processor::EXECUTE_IMMEDIATELY) {
+            // Runs the same way now; see event_processor::process_event().
+            $data->config_executionpolicy = event_processor::EXECUTE_ADHOC;
         }
 
         return $data;
@@ -173,8 +176,8 @@ class trigger_event extends trigger_step {
         $mform->setType('config_eventname', PARAM_TEXT);
         $mform->addHelpButton('config_eventname', 'trigger_event:form:eventname', 'tool_dataflows');
 
+        // The "Run immediately" option is no longer offered: dataflows never run inside the request that fired the event.
         $executionoptions = [
-            event_processor::EXECUTE_IMMEDIATELY => get_string('trigger_event:policy:immediate', 'tool_dataflows'),
             event_processor::EXECUTE_ADHOC => get_string('trigger_event:policy:adhoc', 'tool_dataflows'),
             event_processor::EXECUTE_ADHOCQUEUED => get_string('trigger_event:policy:adhocqueued', 'tool_dataflows'),
         ];
@@ -250,6 +253,7 @@ class trigger_event extends trigger_step {
             );
         }
 
+        // The "immediately" policy is still accepted so older exports import; it runs as "adhoc".
         $possiblepolicies = [
             event_processor::EXECUTE_ADHOC,
             event_processor::EXECUTE_IMMEDIATELY,

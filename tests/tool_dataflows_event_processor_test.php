@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use tool_dataflows\local\event_processor;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
+use tool_dataflows\task\process_dataflow_ad_hoc;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -71,6 +72,8 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        // The observer is non-internal, so it only sees events once their transaction commits.
+        $this->preventResetByRollback();
         set_config('enabled', 1, 'tool_dataflows');
 
         $this->course = $this->getDataGenerator()->create_course();
@@ -223,33 +226,65 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     }
 
     /**
-     * Tests event observer function
-     * with the immediate execution policy.
+     * The former "immediately" policy no longer runs the dataflow inside the request
+     * that fired the event; the event is queued and an ad hoc task runs it.
      *
      * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_process_event_immediate(): void {
+    public function test_process_event_immediate_is_queued(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
-
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_IMMEDIATELY);
 
-        // Trigger an event - this will run the dataflow immediately.
-        ob_start();
-        $event = $this->trigger_event();
-        ob_end_clean();
+        $this->trigger_event();
 
-        // Check that it executed correctly.
-        $stepoutput = json_decode(file_get_contents($this->outputpath));
-        $this->assertCount(1, $stepoutput);
-        $this->assertEquals((object) $event->get_data(), $stepoutput[0]->eventdata);
+        // Nothing ran in this request.
+        $this->assertSame('', file_get_contents($this->outputpath));
+        $expectedtasks = $dataflow->is_concurrency_enabled() ? 1 : 0;
+        $this->assertCount($expectedtasks, \core\task\manager::get_adhoc_tasks(process_dataflow_ad_hoc::class));
+        $this->assertCount(1, event_processor::get_events_for_dataflow($dataflow->id));
+    }
 
-        // Since the execution is immediate, there should not be any flows waiting or events recorded.
-        $awaitingrun = event_processor::get_flows_awaiting_run();
-        $this->assertCount(0, $awaitingrun);
-        $eventsrecorded = event_processor::get_events_for_dataflow($dataflow->id);
-        $this->assertCount(0, $eventsrecorded);
+    /**
+     * Triggers are cached, and the cache follows changes to the dataflow.
+     *
+     * @covers \tool_dataflows\local\event_processor::get_trigger_map
+     * @covers \tool_dataflows\local\event_processor::invalidate_trigger_map
+     */
+    public function test_trigger_map_follows_dataflow_changes(): void {
+        $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
+        $map = event_processor::get_trigger_map();
+        $this->assertCount(1, $map['\core\event\course_viewed']);
+        $this->assertSame((int) $dataflow->id, $map['\core\event\course_viewed'][0]['dataflowid']);
+
+        $dataflow->set('enabled', false);
+        $dataflow->save();
+        $this->assertArrayNotHasKey('\core\event\course_viewed', event_processor::get_trigger_map());
+
+        $this->trigger_event();
+        $this->assertEmpty(event_processor::get_flows_awaiting_run());
+    }
+
+    /**
+     * A dataflow does not queue itself from events fired while it is running.
+     *
+     * @covers \tool_dataflows\local\event_processor::process_event
+     * @covers \tool_dataflows\local\execution\engine::is_executing
+     */
+    public function test_process_event_ignores_running_dataflow(): void {
+        $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
+
+        $executing = new \ReflectionProperty(\tool_dataflows\local\execution\engine::class, 'executing');
+        $executing->setAccessible(true);
+        $executing->setValue(null, [$dataflow->id => 1]);
+        try {
+            $this->trigger_event();
+        } finally {
+            $executing->setValue(null, []);
+        }
+        $this->assertEmpty(event_processor::get_flows_awaiting_run());
+
+        $this->trigger_event();
+        $this->assertCount(1, event_processor::get_flows_awaiting_run());
     }
 
     /**

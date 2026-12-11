@@ -16,6 +16,12 @@
 
 namespace tool_dataflows\local;
 
+use tool_dataflows\dataflow;
+use tool_dataflows\local\execution\engine;
+use tool_dataflows\local\step\trigger_event;
+use tool_dataflows\step;
+use tool_dataflows\task\process_dataflow_ad_hoc;
+
 /**
  * Event processor
  *
@@ -107,87 +113,92 @@ class event_processor {
     }
 
     /**
-     * Listens to Moodle events and processes the corresponding event triggers.
+     * Listens to Moodle events and queues the dataflows whose event triggers match.
+     *
+     * Called for every event on the site, after its transaction commits, so it does
+     * nothing more than a cached lookup unless a trigger matches. Dataflows are never
+     * run inside the request that fired the event.
      *
      * @param \core\event\base $event
-     * @throws \coding_exception if the execution policy is invalid
      */
     public static function process_event(\core\event\base $event) {
         if (!\tool_dataflows\helper::is_plugin_enabled()) {
             return;
         }
-        // Get any triggers listening to this event.
-        $eventdata = $event->get_data();
-        $triggersteps = self::get_listening_triggers($eventdata['eventname']);
+        $triggers = self::get_trigger_map()[$event->eventname] ?? [];
+        if (!$triggers) {
+            return;
+        }
 
-        // Trigger each workflow depending on its settings.
-        foreach ($triggersteps as $step) {
-            $dataflow = $step->get_dataflow();
-            $executionpolicy = $step->get_redacted_config()->executionpolicy;
-            $concurrent = $dataflow->is_concurrency_enabled();
-
-            // If not concurrent & adhoc is selected, we switch it to queue serial processing.
-            if (!$concurrent && $executionpolicy == self::EXECUTE_ADHOC) {
-                $executionpolicy = self::EXECUTE_ADHOCQUEUED;
+        $eventdata = json_encode($event->get_data());
+        foreach ($triggers as $trigger) {
+            // A flow that fires its own trigger event while running would queue itself forever.
+            if (engine::is_executing($trigger['dataflowid'])) {
+                continue;
             }
 
-            switch ($executionpolicy) {
-                case self::EXECUTE_IMMEDIATELY:
-                    // Record the triggered event to save the event data.
-                    self::add_triggered_event($dataflow->id, $step->id, json_encode($eventdata));
+            self::add_triggered_event($trigger['dataflowid'], $trigger['stepid'], $eventdata);
 
-                    // Execute immediately within this thread.
-                    ob_start();
-                    \tool_dataflows\task\process_dataflows::execute_dataflow($dataflow->id);
-                    ob_end_clean();
-
-                    break;
-                case self::EXECUTE_ADHOC:
-                    // Record the triggered event to save the event data.
-                    self::add_triggered_event($dataflow->id, $step->id, json_encode($eventdata));
-
-                    // Create adhoc task to execute.
-                    \tool_dataflows\task\process_dataflow_ad_hoc::queue_adhoctask($dataflow);
-
-                    break;
-                case self::EXECUTE_ADHOCQUEUED:
-                    // Only record that this event was triggered.
-                    // The next CRON call will then execute the event.
-                    self::add_triggered_event($dataflow->id, $step->id, json_encode($eventdata));
-                    break;
-                default:
-                    throw new \coding_exception("Unknown execution policy");
+            // Queued events are picked up by the next scheduled run. "Run in parallel" also
+            // starts an ad hoc task now, when the dataflow allows concurrent runs. The former
+            // "immediately" policy is treated the same way.
+            $parallel = in_array($trigger['policy'], [self::EXECUTE_ADHOC, self::EXECUTE_IMMEDIATELY], true);
+            if ($parallel) {
+                $dataflow = new dataflow($trigger['dataflowid']);
+                if ($dataflow->is_concurrency_enabled()) {
+                    process_dataflow_ad_hoc::queue_adhoctask($dataflow);
+                }
             }
         }
     }
 
     /**
-     * Finds trigger steps that are listening to this event.
+     * Event name => the event trigger steps of enabled dataflows, cached.
      *
-     * @param string $eventname
-     * @return array of steps
+     * @return array[] Each trigger has dataflowid, stepid and policy.
      */
-    private static function get_listening_triggers(string $eventname): array {
+    public static function get_trigger_map(): array {
+        $cache = \cache::make('tool_dataflows', 'eventtriggers');
+        $map = $cache->get('map');
+        if ($map === false) {
+            $map = self::build_trigger_map();
+            $cache->set('map', $map);
+        }
+        return $map;
+    }
+
+    /**
+     * Forget the cached triggers, after a dataflow or its steps change.
+     */
+    public static function invalidate_trigger_map(): void {
+        \cache::make('tool_dataflows', 'eventtriggers')->delete('map');
+    }
+
+    /**
+     * Build the event trigger map from the database.
+     *
+     * @return array[]
+     */
+    private static function build_trigger_map(): array {
         global $DB;
-
-        // Get all event triggers.
-        $eventsteps = \tool_dataflows\step::get_records(['type' => 'tool_dataflows\local\step\trigger_event']);
-
-        $stepslistening = array_filter($eventsteps, function ($step) use ($eventname) {
-            // Ensure the configured event for the step matches the event name.
-            if ($step->get_redacted_config()->eventname !== $eventname) {
-                return false;
+        $sql = "SELECT s.*
+                  FROM {tool_dataflows_steps} s
+                  JOIN {tool_dataflows} d ON d.id = s.dataflowid
+                 WHERE s.type = :type AND d.enabled = 1
+              ORDER BY s.id";
+        $map = [];
+        foreach ($DB->get_records_sql($sql, ['type' => trigger_event::class]) as $record) {
+            $config = (new step(0, $record))->get_redacted_config();
+            if (empty($config->eventname)) {
+                continue;
             }
-
-            // Ensure the dataflow this step is contained in is actually enabled.
-            if (!$step->get_dataflow()->enabled) {
-                return false;
-            }
-
-            return true;
-        });
-
-        return $stepslistening;
+            $map[$config->eventname][] = [
+                'dataflowid' => (int) $record->dataflowid,
+                'stepid' => (int) $record->id,
+                'policy' => $config->executionpolicy ?? self::EXECUTE_ADHOCQUEUED,
+            ];
+        }
+        return $map;
     }
 
     /**

@@ -126,6 +126,9 @@ class engine {
     /** @var bool True if executing a dry run. */
     protected $isdryrun = false;
 
+    /** @var int[] Dataflow ids being executed in this process, with nesting counts. */
+    private static $executing = [];
+
     /** @var bool True if executing via automation. */
     protected $automated = true;
 
@@ -451,10 +454,35 @@ class engine {
     }
 
     /**
+     * Whether the dataflow is being executed in this process right now.
+     *
+     * @param int $dataflowid
+     * @return bool
+     */
+    public static function is_executing(int $dataflowid): bool {
+        return !empty(self::$executing[$dataflowid]);
+    }
+
+    /**
      * Runs the data flow as a single action. This function initialises the dataflow,
      * runs the dataflow, and finalises it.
      */
     public function execute() {
+        $id = (int) $this->dataflow->id;
+        self::$executing[$id] = (self::$executing[$id] ?? 0) + 1;
+        try {
+            $this->execute_run();
+        } finally {
+            if (--self::$executing[$id] <= 0) {
+                unset(self::$executing[$id]);
+            }
+        }
+    }
+
+    /**
+     * Initialises, runs and finalises the dataflow.
+     */
+    private function execute_run() {
         $this->initialise();
         if ($this->is_blocked() || $this->status == self::STATUS_ABORTED) {
             return;

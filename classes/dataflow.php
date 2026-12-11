@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use Monolog\Logger;
 use core\persistent;
 use Symfony\Component\Yaml\Yaml;
+use tool_dataflows\local\event_processor;
 use tool_dataflows\local\step\flow_step;
 use tool_dataflows\local\variables\var_dataflow;
 use tool_dataflows\local\variables\var_root;
@@ -562,6 +563,23 @@ class dataflow extends persistent {
      */
     protected function after_delete($result) {
         $this->isdeleting = false;
+        event_processor::invalidate_trigger_map();
+    }
+
+    /**
+     * Called after creating. Event triggers may have changed.
+     */
+    protected function after_create() {
+        event_processor::invalidate_trigger_map();
+    }
+
+    /**
+     * Called after updating. Event triggers or the enabled state may have changed.
+     *
+     * @param bool $result
+     */
+    protected function after_update($result) {
+        event_processor::invalidate_trigger_map();
     }
 
     /**

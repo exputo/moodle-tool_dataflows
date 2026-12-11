@@ -31,4 +31,12 @@ $definitions = [
         'mode' => \core_cache\store::MODE_APPLICATION,
         'canuselocalstore' => true,
     ],
+    // Event name => trigger steps of enabled dataflows, checked on every event.
+    'eventtriggers' => [
+        'mode' => \core_cache\store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'staticacceleration' => true,
+        'staticaccelerationsize' => 1,
+    ],
 ];

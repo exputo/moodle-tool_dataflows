@@ -30,5 +30,7 @@ $observers = [
     [
         'eventname'   => '*',
         'callback'    => '\tool_dataflows\local\event_processor::process_event',
+        // Deliver after the triggering transaction commits, never inside it.
+        'internal'    => false,
     ],
 ];
