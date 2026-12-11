@@ -73,6 +73,36 @@ final class tool_dataflows_parser_test extends \advanced_testcase {
     }
 
     /**
+     * Missing keys evaluate quietly, and the error handler is always restored.
+     *
+     * @covers \tool_dataflows\parser::evaluate
+     */
+    public function test_evaluate_restores_error_handler(): void {
+        $parser = parser::get_parser();
+        $marker = function () {
+            return false;
+        };
+        set_error_handler($marker);
+        try {
+            $this->assertFalse($parser->evaluate('${{ isset(a["missing"]) }}', ['a' => []]));
+            try {
+                $parser->evaluate_or_fail('${{ a.b }}', ['a' => 'not an object']);
+                $failed = false;
+            } catch (\RuntimeException $e) {
+                $failed = str_contains($e->getMessage(), 'non-object');
+            }
+            $this->assertTrue($failed, 'The expression should fail with a non-object error.');
+
+            // The handler on top of the stack is still ours, so the parser restored it each time.
+            $current = set_error_handler($marker);
+            restore_error_handler();
+            $this->assertSame($marker, $current);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
      * Ensure these expressions return the expected values (happy path)
      *
      * @return array of data

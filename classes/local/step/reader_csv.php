@@ -91,11 +91,11 @@ class reader_csv extends reader_step {
             }
 
             // Convert header string to an actual headers array.
-            $headers = str_getcsv($strheaders, $delimiter);
+            $headers = str_getcsv($strheaders, $delimiter, '"', '\\');
             $numheaders = count($headers);
             $rownumber = 1; // First row is always headers.
             $errors = ['header_field_count_mismatch' => 0];
-            while (($data = fgetcsv($handle, 0, $delimiter)) !== false) {
+            while (($data = fgetcsv($handle, 0, $delimiter, '"', '\\')) !== false) {
                 $rownumber++;
                 $numfields = count($data);
                 if ($numfields !== $numheaders) {

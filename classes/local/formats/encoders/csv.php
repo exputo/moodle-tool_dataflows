@@ -61,7 +61,7 @@ class csv extends encoder_base {
     public static function str_putcsv(array $fields, string $delimiter = ',', string $enclosure = '"'): string {
         $fp = fopen('php://memory', 'r+b');
         try {
-            if (fputcsv($fp, $fields, $delimiter, $enclosure) === false) {
+            if (fputcsv($fp, $fields, $delimiter, $enclosure, '\\') === false) {
                 throw new \moodle_exception(get_string('writer_csv:fail_to_encode', 'tool_dataflows'));
             }
             rewind($fp);

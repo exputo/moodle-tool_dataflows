@@ -255,6 +255,27 @@ class parser {
     }
 
     /**
+     * Evaluate a single expression, treating a missing key or property as null.
+     *
+     * @param   string $expression the expression, without the ${{ }} wrapper
+     * @param   array $variables containing anything relevant to the evaluation of the result
+     * @return  mixed
+     */
+    private function evaluate_quietly(string $expression, array $variables) {
+        // A missing key or property is how expressions test for optional data, e.g. isset(a["b"]),
+        // so it evaluates to null without a warning. Every other error is passed on.
+        set_error_handler(function (int $errno, string $errstr): bool {
+            return ($errno & (E_WARNING | E_NOTICE))
+                && preg_match('/^(Undefined (array key|index|offset|property)|Trying to access array offset)/', $errstr);
+        });
+        try {
+            return $this->expressionlanguage->evaluate($expression, $variables);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
      * Evalulates the expressions in the string provided.
      *
      * @param   string $string
@@ -273,16 +294,7 @@ class parser {
                 // the wrong spot.
                 try {
                     $parsethis = trim($match['expression']);
-                    $previoussetting = error_reporting(E_ALL & ~E_NOTICE);
-                    if (PHP_MAJOR_VERSION >= 8) {
-                        // As of 8.0, Undefined array key is a warning.
-                        $previoussetting = error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING);
-                    }
-                    $result = $this->expressionlanguage->evaluate(
-                        $parsethis,
-                        $variables
-                    );
-                    error_reporting($previoussetting);
+                    $result = $this->evaluate_quietly($parsethis, $variables);
                     if ($result === null) {
                         if ($failcallback) {
                             $failcallback('Could not evaluate the expression ${{ ' . $parsethis . ' }}');

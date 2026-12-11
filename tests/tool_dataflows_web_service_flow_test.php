@@ -51,8 +51,7 @@ final class tool_dataflows_web_service_flow_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\step\flow_web_service::execute
      */
     public function test_execute(): void {
-        global $DB, $CFG;
-        require_once($CFG->libdir . '/externallib.php');
+        global $DB;
         $originalusercount = $DB->count_records('user');
 
         $dataflow = new dataflow();
@@ -202,8 +201,6 @@ EOF;
      * @throws \coding_exception
      */
     public function test_validate_config(): void {
-        global $CFG;
-        require_once($CFG->libdir . '/externallib.php');
         $user = $this->getDataGenerator()->create_user(['deleted' => 1]);
         $this->setUser($user);
 

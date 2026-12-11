@@ -17,7 +17,7 @@
 namespace tool_dataflows\local\step;
 
 use Aws\Exception\AwsException;
-use core\aws\client_factory;
+use tool_dataflows\local\aws_client;
 
 /**
  * Amazon SNS event notification step.
@@ -102,10 +102,10 @@ class connector_sns_notify extends connector_step {
         }
 
         try {
-            $snsclient = client_factory::get_client('\Aws\Sns\SnsClient', $connectionoptions);
-        } catch (\Exception $e) {
-            // TODO specific exception.
-            $this->enginestep->log->error(get_string('s3_configuration_error', 'tool_dataflows'));
+            $snsclient = aws_client::create(\Aws\Sns\SnsClient::class, $connectionoptions);
+        } catch (\InvalidArgumentException $e) {
+            // The SDK rejects invalid client options with InvalidArgumentException.
+            $this->enginestep->log->error(get_string('s3_configuration_error', 'tool_dataflows'), ['error' => $e->getMessage()]);
             return false;
         }
 

@@ -88,8 +88,12 @@ trait update_user_trait {
         unset($userobject->password);
         unset($userobject->auth);
 
-        // Update user fields using core api.
-        \user_update_user($userobject, false, false);
+        // Update user fields using core api. \core\user::update_user() replaces user_update_user() from Moodle 5.3.
+        if (method_exists(\core\user::class, 'update_user')) {
+            \core\user::update_user($userobject, false, false);
+        } else {
+            \user_update_user($userobject, false, false);
+        }
         \profile_save_data($userobject);
 
         return $input;

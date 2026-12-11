@@ -16,8 +16,8 @@
 
 namespace tool_dataflows\local\step;
 
-use core\aws\client_factory;
 use tool_dataflows\helper;
+use tool_dataflows\local\aws_client;
 
 /**
  * S3 copy step ..trait
@@ -114,10 +114,10 @@ trait s3_trait {
         }
 
         try {
-            $s3client = client_factory::get_client('\Aws\S3\S3Client', $connectionoptions);
-        } catch (\Exception $e) {
-            // TODO specific exception.
-            $this->enginestep->log(get_string('s3_configuration_error', 'tool_dataflows'));
+            $s3client = aws_client::create(\Aws\S3\S3Client::class, $connectionoptions);
+        } catch (\InvalidArgumentException $e) {
+            // The SDK rejects invalid client options with InvalidArgumentException.
+            $this->enginestep->log(get_string('s3_configuration_error', 'tool_dataflows'), ['error' => $e->getMessage()]);
             return $input;
         }
 
