@@ -352,7 +352,51 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2024101000, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026121101) {
+        // Encrypt step secrets that were stored in plain text.
+        xmldb_tool_dataflows_encrypt_step_secrets();
+        upgrade_plugin_savepoint(true, 2026121101, 'tool', 'dataflows');
+    }
+
     return true;
+}
+
+/**
+ * Upgrade step helper. Encrypts plain-text secret values in every step's configuration.
+ */
+function xmldb_tool_dataflows_encrypt_step_secrets() {
+    global $DB;
+
+    $secretservice = new \tool_dataflows\local\service\secret_service();
+    $steps = $DB->get_recordset('tool_dataflows_steps', null, '', 'id, type, config');
+    foreach ($steps as $step) {
+        $valid = !empty($step->config) && class_exists($step->type)
+            && is_subclass_of($step->type, \tool_dataflows\local\step\base_step::class);
+        if (!$valid) {
+            continue;
+        }
+        $config = Yaml::parse($step->config, Yaml::PARSE_OBJECT_FOR_MAP);
+        if (!is_object($config)) {
+            continue;
+        }
+        $changed = false;
+        foreach ((new $step->type())->get_secret_fields() as $field) {
+            $value = $config->$field ?? null;
+            if (is_string($value) && $value !== '' && !$secretservice->is_encrypted($value)) {
+                $config->$field = $secretservice->encrypt($config->$field);
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            $DB->set_field('tool_dataflows_steps', 'config', Yaml::dump(
+                (array) $config,
+                \tool_dataflows\helper::YAML_DUMP_INLINE_LEVEL,
+                \tool_dataflows\helper::YAML_DUMP_INDENT_LEVEL,
+                Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP
+            ), ['id' => $step->id]);
+        }
+    }
+    $steps->close();
 }
 
 /**

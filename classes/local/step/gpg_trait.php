@@ -99,9 +99,19 @@ trait gpg_trait {
             return $input;
         }
 
-        $output = [];
-        $result = null;
-        exec($executable, $output, $result);
+        // The passphrase goes to gpg on stdin (--passphrase-fd 0), never on the command line.
+        $process = proc_open($executable, [0 => ['pipe', 'r'], 1 => ['pipe', 'w']], $pipes);
+        if (!is_resource($process)) {
+            throw new \moodle_exception('gpg:fail', 'tool_dataflows');
+        }
+        $passphrase = $this->get_passphrase();
+        if ($passphrase !== '') {
+            fwrite($pipes[0], $passphrase . PHP_EOL);
+        }
+        fclose($pipes[0]);
+        $output = explode(PHP_EOL, rtrim(stream_get_contents($pipes[1])));
+        fclose($pipes[1]);
+        $result = proc_close($process);
         $success = $result === 0;
         $this->enginestep->log($success
             ? 'Success'
@@ -136,13 +146,9 @@ trait gpg_trait {
             $options[] = '--homedir ' . escapeshellarg($homedir);
         }
 
-        // The passphrase needs to be piped into the stdin of the gpg command.
-        $pipedpassphrase = '';
-        // Because variables use redacted values by default, we evaluate the passphrase explicitly.
-        $passphrase = $this->get_variables()->evaluate($this->stepdef->config->passphrase);
-        if ($passphrase) {
+        // The passphrase is written to the process's stdin by execute().
+        if ($this->get_passphrase() !== '') {
             $options[] = '--pinentry-mode loopback --passphrase-fd 0';
-            $pipedpassphrase = 'echo ' . escapeshellarg($passphrase) . ' | ';
         }
 
         if ($config->userid) {
@@ -171,7 +177,21 @@ trait gpg_trait {
         // Redirect stderr to stdout so it can be displayed in the log if there are any issues.
         $redirectstderrtostdout = ' 2>&1';
 
-        return $pipedpassphrase . $gpgcommand . $redirectstderrtostdout;
+        return $gpgcommand . $redirectstderrtostdout;
+    }
+
+    /**
+     * Get the evaluated passphrase.
+     *
+     * Variables hold redacted secrets, so the stored value is evaluated explicitly.
+     *
+     * @return string empty if none is configured
+     */
+    private function get_passphrase(): string {
+        if (empty($this->stepdef->config->passphrase)) {
+            return '';
+        }
+        return (string) $this->get_variables()->evaluate($this->stepdef->config->passphrase);
     }
 
     /**

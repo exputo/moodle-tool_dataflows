@@ -149,14 +149,14 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
         $this->assertObjectHasProperty('totaltime', $vars);
         $this->assertObjectHasProperty('sizeupload', $vars);
 
-        $expectedbash = "curl -s -X PUT {$testurl} --max-time 30 --data-raw 'data=moodletest'";
+        $expectedbash = "curl -s -X PUT {$testurl} --max-time 30 --data-raw '<15 bytes>'";
         $this->assertEquals($expectedbash, $variables->dbgcommand);
 
         // Tests debug command when dry run.
         $stepdef->config = Yaml::dump([
             'curl' => $testurl,
             'destination' => '',
-            'headers' => "X-One:one\nX-Two: \nX-Three:th'ree",
+            'headers' => "X-One:one\nX-Two: \nX-Three:th'ree\nAuthorization: Bearer s3cr3t",
             'method' => 'post',
             'timeout' => '0',
             'rawpostdata' => '{
@@ -172,13 +172,13 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
         ob_get_clean();
 
         $variables = $engine->get_variables_root()->get('steps.connector');
-        $expected = "curl -s -X POST {$testurl} --max-time 60 -H 'X-One:one' -H 'X-Two;' -H 'X-Three:th'\\''ree' --data-raw '{
-                \"name\": \"morpheus\",
-                \"job\": \"leader\"
-            }'";
-        // Use trim here because it seems that some versions of Yaml put a EOL when dumping, and others don't.
-        $this->assertEquals($expected, trim($variables->vars->curlcmd));
-        $this->assertEquals($expected, trim($variables->dbgcommand)); // Should also exist.
+        // Credentials in headers and the request body are kept out of the debug command.
+        $expected = "~^curl -s -X POST " . preg_quote($testurl, '~')
+            . " --max-time 60 -H 'X-One:one' -H 'X-Two;' -H 'X-Three:th'\\\\''ree' "
+            . "-H 'Authorization:\\*\\*\\*\\*\\*' --data-raw '<\\d+ bytes>'$~";
+        $this->assertMatchesRegularExpression($expected, trim($variables->vars->curlcmd));
+        $this->assertMatchesRegularExpression($expected, trim($variables->dbgcommand)); // Should also exist.
+        $this->assertStringNotContainsString('s3cr3t', $variables->dbgcommand);
 
         // Test file writting.
         $tofile = 'test.html';

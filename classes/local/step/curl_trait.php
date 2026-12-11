@@ -17,6 +17,7 @@
 namespace tool_dataflows\local\step;
 
 use tool_dataflows\helper;
+use tool_dataflows\local\service\secret_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -32,6 +33,9 @@ require_once($CFG->libdir . '/filelib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait curl_trait {
+    /** @var string Header names whose values are redacted from the debug command. */
+    private static $sensitiveheaders = '/(authorization|cookie|token|secret|password|api[-_]?key)/i';
+
     /**
      * Returns whether or not the step configured, has a side effect.
      *
@@ -256,7 +260,10 @@ trait curl_trait {
         // Add headers to bash command. Headers with no value are ended with a ';' in accordance with the man page.
         if (!empty($headers)) {
             foreach ($headers as $name => $value) {
-                if (trim($value) !== '') {
+                if (trim($value) !== '' && preg_match(self::$sensitiveheaders, $name)) {
+                    // Credentials stay out of the debug command, which is logged and kept in the run state.
+                    $header = "$name:" . secret_service::REDACTED_PLACEHOLDER;
+                } else if (trim($value) !== '') {
                     $header = "$name:$value";
                 } else {
                     $header = "$name;";
@@ -268,7 +275,8 @@ trait curl_trait {
         // Sets post data.
         if (!empty($config->rawpostdata)) {
             $options['CURLOPT_POSTFIELDS'] = $config->rawpostdata;
-            $dbgcommand .= ' --data-raw ' . helper::bash_escape($config->rawpostdata);
+            // The body may carry credentials, so the debug command only records its size.
+            $dbgcommand .= ' --data-raw ' . helper::bash_escape('<' . strlen($config->rawpostdata) . ' bytes>');
         }
 
         // Download response to file provided destination is set.

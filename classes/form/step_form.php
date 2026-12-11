@@ -165,6 +165,17 @@ class step_form extends \core\form\persistent {
         if (isset($persistent->steptype) || (isset($type) && class_exists($type))) {
             $steptype = $persistent->steptype ?? new $type();
             $steptype->form_definition_after_data($mform, $data);
+
+            // Stored secrets are not shown; say when one is set and will be kept if left blank.
+            if (!empty($persistent->id)) {
+                foreach ($steptype->get_secret_fields() as $field) {
+                    if ($persistent->has_stored_secret($field) && $mform->elementExists("config_$field")) {
+                        $mform->getElement("config_$field")->updateAttributes([
+                            'placeholder' => get_string('secret_unchanged', 'tool_dataflows'),
+                        ]);
+                    }
+                }
+            }
         }
     }
 

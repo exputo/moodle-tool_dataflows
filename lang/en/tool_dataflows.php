@@ -262,6 +262,7 @@ $string['global_vars_desc'] = "Global variables that can be accessed via express
       def: 12  # Accessed as \${{global.vars.abc.def}}";
 $string['gpg:decrypt'] = 'Decrypt';
 $string['gpg:encrypt'] = 'Encrypt';
+$string['gpg:fail'] = 'Could not start gpg.';
 $string['gpg:output_success'] = 'Whether the operation was successful.';
 $string['gpg:passphrase'] = 'Passphrase';
 $string['gpg:userid'] = 'Key owner (user ID)';
@@ -435,6 +436,7 @@ $string['runningfor'] = 'Running for {$a}';
 $string['runs'] = 'Runs';
 $string['s3_configuration_error'] = 'S3 client creation failed with provided configuration. Check values are valid.';
 $string['s3_copy_failed'] = 'S3 copy failed. {$a}';
+$string['secret_unchanged'] = 'Saved. Leave blank to keep the current value.';
 $string['set_multiple_variables:field'] = 'Field';
 $string['set_multiple_variables:field_help'] = 'Defines the path to the field you would like to set the value(s). For example: <code>dataflow.vars.counter</code>.';
 $string['set_multiple_variables:values'] = 'Values';

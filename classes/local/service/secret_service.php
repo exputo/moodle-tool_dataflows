@@ -30,6 +30,58 @@ class secret_service {
     /** @var string a placeholder value for redacted secrets */
     const REDACTED_PLACEHOLDER = '*****';
 
+    /** @var string marks a stored secret as encrypted with \\core\\encryption */
+    const ENCRYPTED_PREFIX = 'tool_dataflows_encrypted:';
+
+    /**
+     * Whether a submitted secret means "keep the stored value".
+     *
+     * The edit form never shows stored secrets and exports replace them with
+     * the placeholder, so a blank or placeholder value is not a new secret.
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public function is_unchanged($value): bool {
+        return is_null($value) || $value === '' || $value === self::REDACTED_PLACEHOLDER;
+    }
+
+    /**
+     * Encrypt a secret for storage. Values that are already encrypted are returned unchanged.
+     *
+     * @param string $value
+     * @return string
+     */
+    public function encrypt(string $value): string {
+        if ($value === '' || $this->is_encrypted($value)) {
+            return $value;
+        }
+        return self::ENCRYPTED_PREFIX . \core\encryption::encrypt($value);
+    }
+
+    /**
+     * Decrypt a stored secret. Values that are not encrypted are returned unchanged.
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    public function decrypt($value) {
+        if (!$this->is_encrypted($value)) {
+            return $value;
+        }
+        return \core\encryption::decrypt(substr($value, strlen(self::ENCRYPTED_PREFIX)));
+    }
+
+    /**
+     * Whether a stored value is encrypted.
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public function is_encrypted($value): bool {
+        return is_string($value) && strpos($value, self::ENCRYPTED_PREFIX) === 0;
+    }
+
     /**
      * Returns the data provided with some fields redacted.
      *

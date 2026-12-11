@@ -232,7 +232,133 @@ class step extends persistent {
             return new \stdClass();
         }
 
+        // Secrets are stored encrypted; hand them to the step decrypted.
+        $secretservice = new secret_service();
+        foreach ($this->get_secret_field_names() as $field) {
+            if (isset($yaml->$field)) {
+                $yaml->$field = $secretservice->decrypt($yaml->$field);
+            }
+        }
+
         return $yaml;
+    }
+
+    /**
+     * Whether a secret config field has a stored value.
+     *
+     * @param string $field
+     * @return bool
+     */
+    public function has_stored_secret(string $field): bool {
+        return in_array($field, $this->get_secret_field_names(), true) && !empty($this->get_config()->$field);
+    }
+
+    /**
+     * Names of this step's secret config fields.
+     *
+     * @return string[]
+     */
+    private function get_secret_field_names(): array {
+        $steptype = $this->get_steptype();
+        return isset($steptype) ? $steptype->get_secret_fields() : [];
+    }
+
+    /**
+     * Keep stored secrets when the submitted value means "unchanged".
+     *
+     * The edit form leaves secret fields blank and exports replace them with a
+     * placeholder, so neither may overwrite a stored secret. A new step (an
+     * import, say) gets an empty value rather than the placeholder.
+     */
+    protected function before_validate() {
+        $secrets = $this->get_secret_field_names();
+        $rawconfig = $this->raw_get('config');
+        if (empty($secrets) || !is_string($rawconfig) || $rawconfig === '') {
+            return;
+        }
+        $config = Yaml::parse($rawconfig, Yaml::PARSE_OBJECT_FOR_MAP);
+        if (!is_object($config)) {
+            return;
+        }
+
+        $secretservice = new secret_service();
+        $stored = null;
+        $changed = false;
+        foreach ($secrets as $field) {
+            if (!property_exists($config, $field) || !$secretservice->is_unchanged($config->$field)) {
+                continue;
+            }
+            if (is_null($stored)) {
+                $stored = new \stdClass();
+                if ($this->raw_get('id')) {
+                    $record = static::get_record(['id' => $this->raw_get('id')]);
+                    if ($record) {
+                        $stored = Yaml::parse($record->raw_get('config'), Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass();
+                    }
+                }
+            }
+            $config->$field = $stored->$field ?? '';
+            $changed = true;
+        }
+        if ($changed) {
+            $this->raw_set('config', $this->dump_config($config));
+        }
+    }
+
+    /**
+     * Encrypt secrets before a new step is stored.
+     */
+    protected function before_create() {
+        $this->encrypt_secrets();
+    }
+
+    /**
+     * Encrypt secrets before a step is updated.
+     */
+    protected function before_update() {
+        $this->encrypt_secrets();
+    }
+
+    /**
+     * Encrypt any secret config values that are not yet encrypted.
+     */
+    private function encrypt_secrets() {
+        $secrets = $this->get_secret_field_names();
+        $rawconfig = $this->raw_get('config');
+        if (empty($secrets) || !is_string($rawconfig) || $rawconfig === '') {
+            return;
+        }
+        $config = Yaml::parse($rawconfig, Yaml::PARSE_OBJECT_FOR_MAP);
+        if (!is_object($config)) {
+            return;
+        }
+        $secretservice = new secret_service();
+        $changed = false;
+        foreach ($secrets as $field) {
+            $value = $config->$field ?? null;
+            if (is_string($value) && $value !== '' && !$secretservice->is_encrypted($value)) {
+                $config->$field = $secretservice->encrypt($config->$field);
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            $this->raw_set('config', $this->dump_config($config));
+        }
+    }
+
+    /**
+     * Dump a config object in the format steps are stored in.
+     *
+     * @param \stdClass $config
+     * @return string
+     */
+    private function dump_config(\stdClass $config): string {
+        return Yaml::dump(
+            (array) $config,
+            helper::YAML_DUMP_INLINE_LEVEL,
+            helper::YAML_DUMP_INDENT_LEVEL,
+            Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP
+        );
     }
 
     /**

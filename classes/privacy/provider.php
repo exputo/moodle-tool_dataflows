@@ -22,6 +22,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Currently reports no privatge data being kept. This may need to change.
@@ -129,7 +130,7 @@ class provider implements
                         'userid' => $userid,
                         'timecreated' => $row->timecreated,
                         'type' => $row->type,
-                        'config' => $row->config,
+                        'config' => Yaml::dump((array) (new \tool_dataflows\step(0, $row))->get_redacted_config()),
                     ];
                 }
                 // Dataflow steps with a matching usermodified.
@@ -140,7 +141,7 @@ class provider implements
                         'usermodified' => $userid,
                         'timemodified' => $row->timemodified,
                         'type' => $row->type,
-                        'config' => $row->config,
+                        'config' => Yaml::dump((array) (new \tool_dataflows\step(0, $row))->get_redacted_config()),
                     ];
                 }
                 writer::with_context($context)->export_data(

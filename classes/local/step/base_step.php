@@ -360,7 +360,9 @@ abstract class base_step {
     public function form_set_input_rules(\MoodleQuickForm &$mform) {
         $fields = static::form_define_fields();
         foreach ($fields as $fieldname => $config) {
-            if (!empty($config['required'])) {
+            // Secret fields are left blank to keep the stored value, so they cannot be required
+            // in the form. Steps check them when they run.
+            if (!empty($config['required']) && empty($config['secret'])) {
                 $mform->addRule("config_$fieldname", get_string('required'), 'required', null, 'client');
             }
         }
@@ -403,6 +405,11 @@ abstract class base_step {
 
         $yaml = Yaml::parse($data->config, Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass();
         foreach ($yaml as $key => $value) {
+            // Stored secrets are never sent to the browser. A blank field keeps the stored value.
+            if (!empty($fields[$key]['secret'])) {
+                $data->{"config_$key"} = '';
+                continue;
+            }
             $data->{"config_$key"} = $value;
 
             if ($key === 'outputs' || !empty($fields[$key]['yaml'])) {
