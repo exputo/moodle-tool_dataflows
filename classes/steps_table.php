@@ -27,7 +27,6 @@ use Symfony\Component\Yaml\Yaml;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class steps_table extends sql_table {
-
     /** Columns to display. */
     const COLUMNS = [
         'name',
@@ -150,7 +149,7 @@ class steps_table extends sql_table {
                     helper::YAML_DUMP_INDENT_LEVEL,
                     Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | YAML::DUMP_OBJECT_AS_MAP
                 ) : '';
-        return \html_writer::tag('pre', $output, ['style' => 'max-width: 30em;']);
+        return \html_writer::tag('pre', s($output), ['style' => 'max-width: 30em;']);
     }
 
     /**
@@ -226,7 +225,8 @@ class steps_table extends sql_table {
         $icon = $OUTPUT->render(new \pix_icon('i/delete', get_string('remove_step', 'tool_dataflows')));
         $removeurl = new \moodle_url(
             '/admin/tool/dataflows/remove-step.php',
-            ['stepid' => $record->id, 'sesskey' => sesskey()]);
+            ['stepid' => $record->id, 'sesskey' => sesskey()]
+        );
 
         return $OUTPUT->action_link(
             $removeurl,

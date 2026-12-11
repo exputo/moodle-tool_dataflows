@@ -26,14 +26,17 @@
 use tool_dataflows\dataflow;
 
 require_once(__DIR__ . '/../../../config.php');
-require_once($CFG->libdir.'/adminlib.php');
+require_once($CFG->libdir . '/adminlib.php');
 
 // Ensure permissions/roles are correct.
 require_login(null, false);
 require_capability('moodle/site:config', context_system::instance());
 
 $id = required_param('id', PARAM_INT);
-$type = optional_param('type', 'svg', PARAM_TEXT);
+$type = optional_param('type', 'svg', PARAM_ALPHA);
+if (!in_array($type, \tool_dataflows\visualiser::IMAGE_TYPES, true)) {
+    throw new \moodle_exception('invalidparameter', 'debug');
+}
 $hash = optional_param('hash', '', PARAM_TEXT);
 
 // Generate DOT script based on the configured dataflow.
@@ -52,7 +55,7 @@ if (in_array($type, ['gif', 'png', 'jpg', 'jpeg'])) {
 // cache this in the browser forever.
 if ($hash) {
     if ($hash === $dataflow->confighash) {
-        header('Expires: '.gmdate('D, d M Y H:i:s \G\M\T', time() + WEEKSECS));
+        header('Expires: ' . gmdate('D, d M Y H:i:s \G\M\T', time() + WEEKSECS));
         header('Cache-Control: public, max-age=604800, immutable');
         header('Pragma: ');
     }

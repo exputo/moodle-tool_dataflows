@@ -29,21 +29,27 @@ defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
     'tool/dataflows:managedataflows' => [
-        'riskbitmask' => RISK_CONFIG | RISK_PERSONAL | RISK_SPAM,
+        'riskbitmask' => RISK_CONFIG | RISK_PERSONAL | RISK_SPAM | RISK_XSS | RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => ['manager' => CAP_ALLOW],
+        'archetypes' => [],
     ],
     'tool/dataflows:exportdataflowhistory' => [
         'riskbitmask' => RISK_CONFIG | RISK_PERSONAL | RISK_SPAM,
         'captype' => 'read',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => ['manager' => CAP_ALLOW],
+        'archetypes' => [],
     ],
     'tool/dataflows:exportrundetails' => [
         'riskbitmask' => RISK_CONFIG | RISK_PERSONAL | RISK_SPAM,
         'captype' => 'read',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => ['manager' => CAP_ALLOW],
+        'archetypes' => [],
+    ],
+    'tool/dataflows:triggerdataflow' => [
+        'riskbitmask' => RISK_CONFIG,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
     ],
 ];

@@ -44,6 +44,8 @@ $returnurl = optional_param('returnurl', null, PARAM_LOCALURL);
 $context = context_system::instance();
 
 // Check capabilities and setup page.
+// Authoring and inspecting dataflows is equivalent to site administration.
+require_capability('moodle/site:config', $context);
 require_capability('tool/dataflows:managedataflows', $context);
 
 // Set the PAGE URL (and mandatory context). Note the ID being recorded, this is important.

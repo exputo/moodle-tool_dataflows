@@ -43,6 +43,8 @@ $PAGE->set_context($context);
 $PAGE->set_url($url);
 
 // Check for caps.
+// Authoring and inspecting dataflows is equivalent to site administration.
+require_capability('moodle/site:config', $context);
 require_capability('tool/dataflows:managedataflows', $context);
 
 // Configure any table specifics.

@@ -36,7 +36,6 @@ use tool_dataflows\task\process_dataflow_ad_hoc;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class trigger_dataflow extends \external_api {
-
     /**
      * Returns description of method parameters
      * @return external_function_parameters
@@ -70,6 +69,10 @@ class trigger_dataflow extends \external_api {
     public static function execute($dataflow): array {
         $params = self::validate_parameters(self::execute_parameters(), ['dataflow' => $dataflow]);
 
+        $context = \context_system::instance();
+        self::validate_context($context);
+        require_capability('tool/dataflows:triggerdataflow', $context);
+
         $dataflow = new dataflow($params['dataflow']['id']);
 
         // Confirm the dataflow contains a webservice trigger step.
@@ -78,10 +81,6 @@ class trigger_dataflow extends \external_api {
         }
 
         process_dataflow_ad_hoc::queue_adhoctask($dataflow);
-
-        if (empty($dataflow->get('id'))) {
-            throw new \invalid_parameter_exception('Unable to load the dataflow requested.');
-        }
 
         return ['id' => $dataflow->id];
     }

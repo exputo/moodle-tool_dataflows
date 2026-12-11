@@ -39,6 +39,8 @@ $id = required_param('id', PARAM_INT);
 
 // Check for caps.
 $context = context_system::instance();
+// Authoring and inspecting dataflows is equivalent to site administration.
+require_capability('moodle/site:config', $context);
 require_capability('tool/dataflows:managedataflows', $context);
 
 $url = new moodle_url('/admin/tool/dataflows/step-chooser.php', ['id' => $id]);

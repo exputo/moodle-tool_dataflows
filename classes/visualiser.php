@@ -28,6 +28,8 @@ use tool_dataflows\local\step\base_step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class visualiser {
+    /** @var string[] Output formats generate() will pass to dot. */
+    const IMAGE_TYPES = ['svg', 'png', 'gif', 'jpg', 'jpeg'];
 
     /**
      * Constructs the breadcrumb admin navigation to a nested plugin page
@@ -40,12 +42,14 @@ class visualiser {
         // Admin tools.
         $PAGE->navbar->add(
             get_string('tools', 'admin'),
-            new \moodle_url('/admin/category.php?category=tools'));
+            new \moodle_url('/admin/category.php?category=tools')
+        );
 
         // Dataflows (category).
         $PAGE->navbar->add(
             get_string('pluginname', 'tool_dataflows'),
-            new \moodle_url('/admin/category.php?category=tool_dataflows'));
+            new \moodle_url('/admin/category.php?category=tool_dataflows')
+        );
 
         // Provided page(s), going from plugin dir to desired page.
         foreach ($crumbs as [$title, $url]) {
@@ -75,6 +79,11 @@ class visualiser {
     public static function generate(string $dotscript, ?string $type = 'svg') {
         global $CFG, $OUTPUT;
 
+        $type = $type ?? 'svg';
+        if (!in_array($type, self::IMAGE_TYPES, true)) {
+            throw new \moodle_exception('invalidparameter', 'debug');
+        }
+
         $cache = \cache::make('tool_dataflows', 'dot');
         $hash = hash('sha256', $dotscript . $type);
 
@@ -84,8 +93,10 @@ class visualiser {
 
         if (!helper::is_graphviz_dot_installed()) {
             return $OUTPUT->render(
-                new \pix_icon(helper::GRAPHVIZ_ALT_ICON,
-                    get_string('preview_unavailable', 'tool_dataflows'))
+                new \pix_icon(
+                    helper::GRAPHVIZ_ALT_ICON,
+                    get_string('preview_unavailable', 'tool_dataflows')
+                )
             ) . get_string('preview_unavailable', 'tool_dataflows');
         }
 
@@ -98,7 +109,8 @@ class visualiser {
             2 => ['pipe', 'w'],
         ];
 
-        $cmd = (!empty($CFG->pathtodot) ? $CFG->pathtodot : 'dot') . ' -T' . $type;
+        // Pass an argument vector so no shell is involved.
+        $cmd = [!empty($CFG->pathtodot) ? $CFG->pathtodot : 'dot', '-T' . $type];
         $process = proc_open(
             $cmd,
             $descriptorspec,
@@ -116,7 +128,7 @@ class visualiser {
 
             $err = stream_get_contents($stderr);
             if (!empty($err)) {
-                throw new \Exception("failed to execute cmd: \"$cmd\". stderr: `$err`", 1);
+                throw new \Exception("failed to execute dot. stderr: `$err`", 1);
             }
 
             fclose($stderr);
@@ -126,7 +138,7 @@ class visualiser {
             return $output;
         }
 
-        throw new \Exception("failed to execute cmd \"$cmd\"");
+        throw new \Exception("failed to execute dot");
     }
 
     /**
@@ -160,10 +172,10 @@ class visualiser {
                 get_string(
                     'no_dot_installed',
                     'tool_dataflows',
-                     \html_writer::link(
-                         helper::README_DEPENDENCY_LINK,
-                         get_string('here', 'tool_dataflows')
-                     )
+                    \html_writer::link(
+                        helper::README_DEPENDENCY_LINK,
+                        get_string('here', 'tool_dataflows')
+                    )
                 )
             );
         }
@@ -380,7 +392,7 @@ class visualiser {
      */
     protected static function get_link_limit(base_step $steptype, string $inputoutput, string $flowconnector): string {
         $fn = "get_number_of_{$inputoutput}_{$flowconnector}s";
-        list($min, $max) = $steptype->$fn();
+        [$min, $max] = $steptype->$fn();
 
         // Consider output label counts.
         if ($inputoutput === 'output') {

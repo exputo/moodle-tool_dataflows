@@ -26,12 +26,14 @@
 use tool_dataflows\dataflow;
 
 require_once(__DIR__ . '/../../../config.php');
-require_once($CFG->libdir.'/adminlib.php');
+require_once($CFG->libdir . '/adminlib.php');
 
 require_login();
 $context = context_system::instance();
 
 // Check for caps.
+// Authoring and inspecting dataflows is equivalent to site administration.
+require_capability('moodle/site:config', $context);
 require_capability('tool/dataflows:managedataflows', $context);
 
 $dataflowid = required_param('id', PARAM_INT);

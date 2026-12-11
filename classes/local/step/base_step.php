@@ -33,7 +33,6 @@ use tool_dataflows\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class base_step {
-
     /** @var engine_step Engine step made by this class for an execution. */
     protected $enginestep = null;
 
@@ -402,7 +401,7 @@ abstract class base_step {
         // Get the fields configuration array.
         $fields = static::form_define_fields();
 
-        $yaml = Yaml::parse($data->config, Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass;
+        $yaml = Yaml::parse($data->config, Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass();
         foreach ($yaml as $key => $value) {
             $data->{"config_$key"} = $value;
 
@@ -451,7 +450,7 @@ abstract class base_step {
                 // in time from data conversion and so it is a bit disconnected.
                 // We still want the data stored in the expected format though.
                 try {
-                    $config[$fieldname] = Yaml::parse($config[$fieldname], Yaml::PARSE_OBJECT);
+                    $config[$fieldname] = Yaml::parse($config[$fieldname]);
                 } catch (\Exception $e) { // phpcs:ignore
                     $config[$fieldname] = $e->getMessage();
                 }
@@ -691,7 +690,8 @@ abstract class base_step {
                     'bad_parameter',
                     'tool_dataflows',
                     '',
-                    ['parameter' => $parameter, 'classname' => self::class]);
+                    ['parameter' => $parameter, 'classname' => self::class]
+                );
         }
     }
 

@@ -60,6 +60,8 @@ $url = new moodle_url('/admin/tool/dataflows/step.php', ['id' => $id]);
 $context = context_system::instance();
 
 // Check capabilities and setup page.
+// Authoring and inspecting dataflows is equivalent to site administration.
+require_capability('moodle/site:config', $context);
 require_capability('tool/dataflows:managedataflows', $context);
 
 // Ensure the dataflow exists before continuing (you should not be able to create a step without a dataflow).
@@ -166,7 +168,7 @@ $title = implode(': ', array_filter([
     $persistent->name ?? '',
 ]));
 $PAGE->set_title($title);
-$PAGE->set_heading(get_string('pluginname', 'tool_dataflows'). ': ' .$dataflow->name);
+$PAGE->set_heading(get_string('pluginname', 'tool_dataflows') . ': ' . $dataflow->name);
 echo $OUTPUT->header();
 
 // Output headings.
@@ -187,13 +189,17 @@ if (is_null($persistent)) {
 }
 $data = [
     'inputlist' => array_values(array_map(
-            function ($v) {
-                return ['href' => new moodle_url('/admin/tool/dataflows/step.php', ['id' => $v->id]), 'label' => $v->name];
-            }, $dependencies)),
+        function ($v) {
+            return ['href' => new moodle_url('/admin/tool/dataflows/step.php', ['id' => $v->id]), 'label' => $v->name];
+        },
+        $dependencies
+    )),
     'outputlist' => array_values(array_map(
-            function ($v) {
-                return ['href' => new moodle_url('/admin/tool/dataflows/step.php', ['id' => $v->id]), 'label' => $v->name];
-            }, $persistent->dependents())),
+        function ($v) {
+            return ['href' => new moodle_url('/admin/tool/dataflows/step.php', ['id' => $v->id]), 'label' => $v->name];
+        },
+        $persistent->dependents()
+    )),
     'dotimage' => visualiser::generate($persistent->get_dotscript(), 'svg'),
     'typename' => $typename,
 ];

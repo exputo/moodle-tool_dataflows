@@ -45,15 +45,17 @@ $functions = [
 
         // An optional list of services where the function will be included.
         'services' => ['dataflow_service'],
+
+        'capabilities' => 'tool/dataflows:triggerdataflow',
     ],
 ];
 
 // We define the services to install as pre-build services. A pre-build service is not editable by administrator.
 $services = [
     'Dataflow service' => [
-        'enabled' => 1,
+        'enabled' => 0,
         'functions' => ['tool_dataflows_trigger_dataflow'],
-        'restrictedusers' => 0,
+        'restrictedusers' => 1,
         'shortname' => 'dataflow_service',
     ],
 ];
