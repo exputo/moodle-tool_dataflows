@@ -24,8 +24,7 @@ namespace tool_dataflows;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_step_test extends \advanced_testcase {
-
+final class tool_dataflows_step_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -42,9 +41,8 @@ class tool_dataflows_step_test extends \advanced_testcase {
      * @param string $alias
      * @param \lang_string|true $expected
      */
-    public function test_alias_validation(string $alias, $expected) {
+    public function test_alias_validation(string $alias, $expected): void {
         $step = new class extends step {
-
             /**
              * Function to access validate_alias()
              *
@@ -106,7 +104,7 @@ class tool_dataflows_step_test extends \advanced_testcase {
      * @param string $name
      * @param string $expectedalias
      */
-    public function test_set_name_effects_alias(string $name, string $expectedalias) {
+    public function test_set_name_effects_alias(string $name, string $expectedalias): void {
         $step = new step();
         $step->set('name', $name);
         $this->assertEquals($expectedalias, $step->get('alias'));
@@ -133,7 +131,7 @@ class tool_dataflows_step_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\step::set_name
      */
-    public function test_set_name_not_effect_alias() {
+    public function test_set_name_not_effect_alias(): void {
         $alias = 'already_set';
         $step = new step();
         $step->set('alias', $alias);

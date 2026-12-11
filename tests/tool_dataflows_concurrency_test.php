@@ -26,8 +26,7 @@ use Symfony\Component\Yaml\Yaml;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_concurrency_test extends \advanced_testcase {
-
+final class tool_dataflows_concurrency_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -43,7 +42,7 @@ class tool_dataflows_concurrency_test extends \advanced_testcase {
      * @covers \tool_dataflows\dataflow::is_concurrency_supported
      * @covers \tool_dataflows\local\step\reader_sql::is_concurrency_supported
      */
-    public function test_is_concurrency_supported() {
+    public function test_is_concurrency_supported(): void {
         [$dataflow, $reader] = $this->create_dataflow();
 
         $this->assertTrue($dataflow->is_concurrency_supported());
@@ -57,8 +56,10 @@ class tool_dataflows_concurrency_test extends \advanced_testcase {
         $reader->config = Yaml::dump(['sql' => "SELECT 1", 'counterfield' => 'id']);
         $this->assertNotTrue($dataflow->is_concurrency_supported());
         $this->assertFalse($dataflow->is_concurrency_enabled());
-        $this->assertEquals(get_string('reader_sql:counterfield_not_empty', 'tool_dataflows'),
-                $reader->steptype->is_concurrency_supported());
+        $this->assertEquals(
+            get_string('reader_sql:counterfield_not_empty', 'tool_dataflows'),
+            $reader->steptype->is_concurrency_supported()
+        );
     }
 
     /**

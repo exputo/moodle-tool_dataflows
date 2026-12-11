@@ -27,7 +27,6 @@ use tool_dataflows\parser;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_email extends flow_step {
-
     /** @var int[] number of output flows (min, max). */
     protected $outputflows = [0, 1];
 
@@ -60,8 +59,12 @@ class flow_email extends flow_step {
         $mform->addElement('text', 'config_to', get_string('flow_email:to', 'tool_dataflows'));
         $mform->addElement('text', 'config_name', get_string('flow_email:name', 'tool_dataflows'));
         $mform->addElement('text', 'config_subject', get_string('flow_email:subject', 'tool_dataflows'), 'size=50');
-        $mform->addElement('editor', 'config_message',
-                get_string('flow_email:message', 'tool_dataflows'), ['cols' => 50, 'rows' => 10]);
+        $mform->addElement(
+            'editor',
+            'config_message',
+            get_string('flow_email:message', 'tool_dataflows'),
+            ['cols' => 50, 'rows' => 10]
+        );
     }
 
     /**
@@ -124,11 +127,13 @@ class flow_email extends flow_step {
         $errors = [];
 
         // Check mandatory fields.
-        foreach ([
+        foreach (
+            [
             'to',
             'subject',
             'message',
-        ] as $field) {
+            ] as $field
+        ) {
             if (empty($config->$field)) {
                 $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', "$field", true);
             }

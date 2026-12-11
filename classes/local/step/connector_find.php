@@ -25,7 +25,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_find extends connector_step {
-
     /**
      * Returns whether the step has a side effect.
      *
@@ -79,7 +78,7 @@ class connector_find extends connector_step {
 
         foreach ($collection as $item) {
             $variables->set('record', $item);
-            $condition = $variables->evaluate('${{'.$config->condition.'}}');
+            $condition = $variables->evaluate('${{' . $config->condition . '}}');
             if ($condition) {
                 $input = $item;
                 break;

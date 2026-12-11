@@ -79,8 +79,7 @@ class reader_sql extends reader_step {
     public function get_iterator(): iterator {
         [$query, $params] = $this->construct_query();
 
-        return new class($this->enginestep, $query, $params) extends dataflow_iterator {
-
+        return new class ($this->enginestep, $query, $params) extends dataflow_iterator {
             /**
              * Create an instance of this class.
              *
@@ -128,10 +127,11 @@ class reader_sql extends reader_step {
             '\${{(?<expression>.*)}}' .
             ').*' .   // End of expressionwrapper.
             ')\]\]' . // End of fragment.
-            ')/msU',   // End of fragment wrapper.
+            ')/msU', // End of fragment wrapper.
             $rawsql,
             $matches,
-            PREG_SET_ORDER);
+            PREG_SET_ORDER
+        );
 
         // Remove all optional fragments from the raw sql, unless the expressed values are available.
         $parser = parser::get_parser();
@@ -208,8 +208,12 @@ ORDER BY id ASC
    LIMIT 10";
         $sqlexamples = \html_writer::tag('pre', trim($sqlexamples, " \t\r\0\x0B"));
 
-        $mform->addElement('textarea', 'config_sql', get_string('reader_sql:sql', 'tool_dataflows'),
-            ['max_rows' => 40, 'rows' => 5, 'style' => 'font: 87.5% monospace; width: 100%; max-width: 100%']);
+        $mform->addElement(
+            'textarea',
+            'config_sql',
+            get_string('reader_sql:sql', 'tool_dataflows'),
+            ['max_rows' => 40, 'rows' => 5, 'style' => 'font: 87.5% monospace; width: 100%; max-width: 100%']
+        );
         $mform->addElement('static', 'config_sql_help', '', get_string('reader_sql:sql_help', 'tool_dataflows', $sqlexamples));
 
         // Counter field.

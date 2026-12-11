@@ -31,8 +31,7 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_dot_escape_test extends \advanced_testcase {
-
+final class tool_dataflows_dot_escape_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -84,7 +83,7 @@ EXPECTED;
      * @param string $input
      * @param string $expected
      */
-    public function test_escape_dot(string $input, string $expected) {
+    public function test_escape_dot(string $input, string $expected): void {
         $dataflow = new dataflow();
         $this->assertSame($dataflow->escape_dot($input), $expected);
     }
@@ -96,7 +95,7 @@ EXPECTED;
      * @covers ::escape_dot
      * @param string $input
      */
-    public function test_dot_cli(string $input) {
+    public function test_dot_cli(string $input): void {
         $dataflow = new dataflow();
         $dataflow->name = 'dataflow';
         $dataflow->enabled = true;

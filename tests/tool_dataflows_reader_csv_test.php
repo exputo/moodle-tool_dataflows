@@ -34,16 +34,16 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_reader_csv_test extends \advanced_testcase {
+final class tool_dataflows_reader_csv_test extends \advanced_testcase {
     /**
      * Test writer.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $writer;
 
     /**
      * Test reader.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $reader;
 
@@ -59,7 +59,7 @@ class tool_dataflows_reader_csv_test extends \advanced_testcase {
     /**
      * Test csv with headers included in the file contents
      */
-    public function test_csv_with_headers_included_in_the_file_contents() {
+    public function test_csv_with_headers_included_in_the_file_contents(): void {
         [$dataflow, $steps, $inputpath, $outputpath] = $this->create_dataflow();
 
         $reader = $steps[$dataflow->steps->reader->id];
@@ -98,7 +98,7 @@ class tool_dataflows_reader_csv_test extends \advanced_testcase {
     /**
      * Test csv with custom headers configured
      */
-    public function test_csv_with_custom_headers_configured() {
+    public function test_csv_with_custom_headers_configured(): void {
         [$dataflow, $steps, $inputpath, $outputpath] = $this->create_dataflow();
         $headers = ['first', 'second', 'third'];
 
@@ -140,7 +140,7 @@ class tool_dataflows_reader_csv_test extends \advanced_testcase {
     /**
      * Tests for an invalid input stream.
      */
-    public function test_bad_input_stream() {
+    public function test_bad_input_stream(): void {
         [$dataflow, $steps, $inputpath, $outputpath] = $this->create_dataflow();
         $path = 'path/to/nowhere';
 
@@ -156,8 +156,11 @@ class tool_dataflows_reader_csv_test extends \advanced_testcase {
         // Execute.
         ob_start();
         $engine = new engine($dataflow);
-        $this->expectExceptionMessage(get_string('writer_stream:failed_to_open_stream',
-            'tool_dataflows', $engine->resolve_path($path)));
+        $this->expectExceptionMessage(get_string(
+            'writer_stream:failed_to_open_stream',
+            'tool_dataflows',
+            $engine->resolve_path($path)
+        ));
         try {
             $engine->execute();
         } finally {
@@ -168,7 +171,7 @@ class tool_dataflows_reader_csv_test extends \advanced_testcase {
     /**
      * Test csv with custom headers configured
      */
-    public function test_csv_with_overwrite_headers_configured() {
+    public function test_csv_with_overwrite_headers_configured(): void {
         [$dataflow, $steps, $inputpath, $outputpath] = $this->create_dataflow();
         $headers = ['first', 'second', 'third'];
 

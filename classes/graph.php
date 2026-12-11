@@ -25,7 +25,6 @@ namespace tool_dataflows;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class graph {
-
     /**
      * Creates and returns an adjacency list based on the graph provided
      *
@@ -88,7 +87,7 @@ class graph {
      * @param      int $time tracks current departure time
      * @return     int $time tracks current departure time
      */
-    public static function dfs(array $adjacencylist, $node,  &$discovered, &$departure, &$time): int {
+    public static function dfs(array $adjacencylist, $node, &$discovered, &$departure, &$time): int {
         // Mark node as discovered.
         $discovered[$node] = true;
 

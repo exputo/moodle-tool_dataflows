@@ -17,8 +17,7 @@
 namespace tool_dataflows\local\step;
 
 use Aws\Exception\AwsException;
-
-use \core\aws\client_factory;
+use core\aws\client_factory;
 
 /**
  * Amazon SNS event notification step.
@@ -29,7 +28,6 @@ use \core\aws\client_factory;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_sns_notify extends connector_step {
-
     /** @var bool whether or not this step type (potentially) contains a side effect or not */
     protected $hassideeffect = true;
 
@@ -62,8 +60,12 @@ class connector_sns_notify extends connector_step {
         $mform->addElement('text', 'config_key', get_string('connector_s3:key', 'tool_dataflows'));
         $mform->addElement('passwordunmask', 'config_secret', get_string('connector_s3:secret', 'tool_dataflows'));
         $mform->addElement('text', 'config_topic', get_string('connector_sns_notify:topic', 'tool_dataflows'));
-        $mform->addElement('textarea', 'config_message',
-                get_string('connector_sns_notify:message', 'tool_dataflows'), ['cols' => 50, 'rows' => 7]);
+        $mform->addElement(
+            'textarea',
+            'config_message',
+            get_string('connector_sns_notify:message', 'tool_dataflows'),
+            ['cols' => 50, 'rows' => 7]
+        );
     }
 
     /**
@@ -138,13 +140,15 @@ class connector_sns_notify extends connector_step {
         $errors = [];
 
         // Check mandatory fields.
-        foreach ([
+        foreach (
+            [
             'region',
             'key',
             'secret',
             'topic',
             'message',
-        ] as $field) {
+            ] as $field
+        ) {
             if (empty($config->$field)) {
                 $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', "$field", true);
             }

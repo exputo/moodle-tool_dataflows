@@ -27,7 +27,6 @@ use tool_dataflows\local\step\reader_sql;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class reader_sql_variable_setter extends reader_sql {
-
     /** @var string dataflow variable to set */
     public static $dataflowvar;
 

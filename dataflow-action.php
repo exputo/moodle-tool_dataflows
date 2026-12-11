@@ -83,7 +83,11 @@ switch ($action) {
 
 // Redirect to the dataflows details page.
 if ($notifystring !== null) {
-    redirect($returnurl, get_string($action.'_dataflow_successful', 'tool_dataflows', $dataflow->name),
-    0, \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $returnurl,
+        get_string($action . '_dataflow_successful', 'tool_dataflows', $dataflow->name),
+        0,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 redirect($returnurl);

@@ -26,5 +26,4 @@ namespace tool_dataflows\local\step;
  */
 class flow_sql extends flow_step {
     use sql_trait;
-
 }

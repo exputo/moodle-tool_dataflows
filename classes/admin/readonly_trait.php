@@ -29,7 +29,6 @@ use tool_dataflows\manager;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait readonly_trait {
-
     /**
      * Overwrite parent function to add in a readonly check.
      *

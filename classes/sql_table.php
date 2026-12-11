@@ -25,7 +25,6 @@ namespace tool_dataflows;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class sql_table extends \table_sql {
-
     /**
      * Sets up, builds, and outputs the whole table
      *
@@ -69,8 +68,10 @@ class sql_table extends \table_sql {
      * Closes recordset (for use after building the table)
      */
     public function close_recordset() {
-        if ($this->rawdata && ($this->rawdata instanceof \core\dml\recordset_walk ||
-                $this->rawdata instanceof \moodle_recordset)) {
+        if (
+            $this->rawdata && ($this->rawdata instanceof \core\dml\recordset_walk ||
+                $this->rawdata instanceof \moodle_recordset)
+        ) {
             $this->rawdata->close();
             $this->rawdata = null;
         }

@@ -25,7 +25,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class reader_step extends flow_step {
-
     /** @var int[] number of input flows (min, max). */
     protected $inputflows = [0, 0];
 

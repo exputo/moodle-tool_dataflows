@@ -30,7 +30,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait abort_trait {
-
     /**
      * Executes the step, aborting the whole dataflow.
      *

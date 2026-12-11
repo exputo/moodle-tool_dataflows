@@ -29,7 +29,6 @@ use tool_dataflows\helper;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait s3_trait {
-
     /**
      * Returns whether or not the step configured, has a side effect.
      *
@@ -78,12 +77,12 @@ trait s3_trait {
         $mform->addElement('text', 'config_key', get_string('connector_s3:key', 'tool_dataflows'));
         $mform->addElement('passwordunmask', 'config_secret', get_string('connector_s3:secret', 'tool_dataflows'));
         $mform->addElement('text', 'config_source', get_string('connector_s3:source', 'tool_dataflows'), ['size' => '50']);
-        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_s3:source_help', 'tool_dataflows').
-            \html_writer::nonempty_tag('pre', get_string('connector_s3:path_example', 'tool_dataflows').
+        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_s3:source_help', 'tool_dataflows') .
+            \html_writer::nonempty_tag('pre', get_string('connector_s3:path_example', 'tool_dataflows') .
             get_string('path_help_examples', 'tool_dataflows')));
         $mform->addElement('text', 'config_target', get_string('connector_s3:target', 'tool_dataflows'), ['size' => '50']);
-        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_s3:target_help', 'tool_dataflows').
-            \html_writer::nonempty_tag('pre', get_string('connector_s3:path_example', 'tool_dataflows').
+        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_s3:target_help', 'tool_dataflows') .
+            \html_writer::nonempty_tag('pre', get_string('connector_s3:path_example', 'tool_dataflows') .
             get_string('path_help_examples', 'tool_dataflows')));
     }
 
@@ -224,12 +223,14 @@ trait s3_trait {
         $errors = [];
 
         // Check mandatory fields.
-        foreach ([
+        foreach (
+            [
             'bucket',
             'region',
             'source',
             'target',
-        ] as $field) {
+            ] as $field
+        ) {
             if (empty($config->$field)) {
                 $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', "$field", true);
             }

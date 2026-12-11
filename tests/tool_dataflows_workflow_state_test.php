@@ -27,8 +27,7 @@ use tool_dataflows\local\execution\engine;
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_workflow_state_test extends \advanced_testcase {
-
+final class tool_dataflows_workflow_state_test extends \advanced_testcase {
     /**
      * Set up before each test
      */

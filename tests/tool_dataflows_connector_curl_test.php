@@ -33,7 +33,7 @@ require_once(__DIR__ . '/application_trait.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_connector_curl_test extends \advanced_testcase {
+final class tool_dataflows_connector_curl_test extends \advanced_testcase {
     use application_trait;
 
     /**
@@ -49,7 +49,7 @@ class tool_dataflows_connector_curl_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_curl::execute
      */
-    public function test_execute() {
+    public function test_execute(): void {
         $testgeturl = $this->get_mock_url('/h5puuid.json');
 
         $stepdef = new step();
@@ -221,7 +221,7 @@ class tool_dataflows_connector_curl_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\step\connector_curl::validate_config
      * @throws \coding_exception
      */
-    public function test_validate_config() {
+    public function test_validate_config(): void {
         // Test valid configuration.
         $config = (object) [
             'curl' => $this->get_mock_url('/h5puuid.json'),
@@ -250,7 +250,7 @@ class tool_dataflows_connector_curl_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_curl::validate_for_run
      */
-    public function test_validate_for_run() {
+    public function test_validate_for_run(): void {
         $absolutepath = '/var/tmp.json';
         $errormsg = get_string('path_invalid', 'tool_dataflows', $absolutepath, true);
         $config = [
@@ -293,7 +293,7 @@ class tool_dataflows_connector_curl_test extends \advanced_testcase {
      * @param bool $hassideeffects
      * @param bool $expected
      */
-    public function test_has_side_effect(string $destination, string $method, bool $hassideeffects, bool $expected) {
+    public function test_has_side_effect(string $destination, string $method, bool $hassideeffects, bool $expected): void {
         $config = [
             'curl' => 'https://some.dest',
             'destination' => $destination,
@@ -340,7 +340,7 @@ class tool_dataflows_connector_curl_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_curl::has_side_effect
      */
-    public function test_has_side_effect_extra() {
+    public function test_has_side_effect_extra(): void {
         $config = [
             'curl' => 'https://some.dest',
             'destination' => 'my.in.txt',

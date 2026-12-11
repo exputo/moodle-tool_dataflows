@@ -29,14 +29,13 @@ require_once(__DIR__ . '/local/execution/var_object_for_testing.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_variables_new_test extends \advanced_testcase {
-
+final class tool_dataflows_variables_new_test extends \advanced_testcase {
     /**
      * Test for empty (unset) values.
      *
      * @covers \tool_dataflows\local\variables\var_object_visible
      */
-    public function test_empty() {
+    public function test_empty(): void {
         $vars = new var_object_for_testing('one');
 
         $this->assertNull($vars->get('a.b.c.d'));
@@ -51,7 +50,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible::set
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_get_and_set() {
+    public function test_get_and_set(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b.c', 'two');
         $this->assertEquals('two', $vars->get('a.b.c'));
@@ -68,7 +67,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\variables\var_object::fill_tree
      */
-    public function test_object_filling() {
+    public function test_object_filling(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b.c', 'two');
 
@@ -98,7 +97,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible::get_raw
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_expression() {
+    public function test_expression(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b.c', '${{1+2}}');
         $this->assertEquals('${{1+2}}', $vars->get_raw('a.b.c'));
@@ -112,7 +111,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_dependency() {
+    public function test_dependency(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b.c', 'six');
         $vars->set('a.b.x', 'double ${{a.b.c}}');
@@ -128,7 +127,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_dependency_inverse() {
+    public function test_dependency_inverse(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b.x', 'double ${{a.b.c}}');
         $vars->set('a.b.c', 'six');
@@ -144,7 +143,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_multiple_dependencies() {
+    public function test_multiple_dependencies(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b', 'double ${{a.x}} and ${{a.z}}');
         $vars->set('a.x', 'six');
@@ -171,7 +170,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_deep_dependency() {
+    public function test_deep_dependency(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b', 'double ${{a.x}}');
         $vars->set('a.x', 'triple ${{c.z}}');
@@ -188,7 +187,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_unset() {
+    public function test_unset(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b', 'double ${{b.x}}');
         $this->assertEquals('double ${{b.x}}', $vars->get('a.b'));
@@ -201,7 +200,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_object_visible
      * @covers \tool_dataflows\local\variables\var_value
      */
-    public function test_localisation() {
+    public function test_localisation(): void {
         $op1 = 4;
         $op2 = 15;
         $sum = $op1 + $op2;
@@ -233,7 +232,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      * @param var_object_for_testing $vars
      * @param mixed $value
      */
-    public function test_types(var_object_for_testing $vars, $value) {
+    public function test_types(var_object_for_testing $vars, $value): void {
         $vars->set('a', $value);
         $this->assertSame($value, $vars->get('a'));
         $this->assertSame($value, $vars->get('d'));
@@ -258,7 +257,7 @@ class tool_dataflows_variables_new_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\variables\var_object_visible::evaluate
      */
-    public function test_independant_evaluate() {
+    public function test_independant_evaluate(): void {
         $vars = new var_object_for_testing('one');
         $vars->set('a.b', 23);
         $vars->set('b.c', 12);

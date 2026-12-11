@@ -28,7 +28,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_logic_join extends flow_logic_step {
-
     /**
      * For a join step, it should have 2 or more inputs and for now, up to 20
      * possible input flows.

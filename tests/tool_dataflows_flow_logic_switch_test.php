@@ -37,8 +37,7 @@ require_once(__DIR__ . '/local/execution/array_in_type.php');
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
-
+final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -140,7 +139,7 @@ class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_logic_switch
      */
-    public function test_path_is_resolved_as_expected() {
+    public function test_path_is_resolved_as_expected(): void {
         [$dataflow] = $this->create_dataflow();
         $isdryrun = false;
         $this->assertTrue($dataflow->validate_dataflow());
@@ -170,7 +169,7 @@ class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_logic_switch
      */
-    public function test_case_matching_happens_in_order() {
+    public function test_case_matching_happens_in_order(): void {
         [$dataflow] = $this->create_dataflow();
         $isdryrun = false;
         $this->assertTrue($dataflow->validate_dataflow());
@@ -210,7 +209,7 @@ class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\service\step_service
      */
-    public function test_flows_in_same_flow_group() {
+    public function test_flows_in_same_flow_group(): void {
         [$dataflow] = $this->create_dataflow();
 
         $stepsbyalias = $dataflow->get_steps();
@@ -265,7 +264,7 @@ class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
         $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
 
         // Test flow groups.
-        $stepservice = new step_service;
+        $stepservice = new step_service();
         // Odd writer and even writer ARE part of the same flow group.
         $this->assertTrue(
             $stepservice->is_part_of_same_flow_group(
@@ -309,7 +308,7 @@ class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_logic_switch
      */
-    public function test_switch_no_matching_cases() {
+    public function test_switch_no_matching_cases(): void {
         [$dataflow] = $this->create_dataflow();
         $isdryrun = false;
         $this->assertTrue($dataflow->validate_dataflow());
@@ -351,7 +350,7 @@ class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_logic_switch
      */
-    public function test_switch_variables_available_from_full_context() {
+    public function test_switch_variables_available_from_full_context(): void {
         [$dataflow] = $this->create_dataflow();
         $isdryrun = false;
         $this->assertTrue($dataflow->validate_dataflow());

@@ -638,7 +638,6 @@ class step extends persistent {
         if (isset($steptype)) {
             $steptype->on_delete();
         }
-
     }
 
     /**

@@ -31,7 +31,6 @@ use tool_dataflows\local\execution\engine;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class trigger_event extends trigger_step {
-
     /**
      * Executes the reader event by consuming the event from the queue and add the event data to the variables for this step.
      *
@@ -179,8 +178,12 @@ class trigger_event extends trigger_step {
             event_processor::EXECUTE_ADHOCQUEUED => get_string('trigger_event:policy:adhocqueued', 'tool_dataflows'),
         ];
 
-        $mform->addElement('select', 'config_executionpolicy',
-            get_string('trigger_event:form:executionpolicy', 'tool_dataflows'), $executionoptions);
+        $mform->addElement(
+            'select',
+            'config_executionpolicy',
+            get_string('trigger_event:form:executionpolicy', 'tool_dataflows'),
+            $executionoptions
+        );
         $mform->setType('config_executionpolicy', PARAM_TEXT);
         $mform->addHelpButton('config_executionpolicy', 'trigger_event:form:executionpolicy', 'tool_dataflows');
     }

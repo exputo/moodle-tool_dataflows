@@ -27,8 +27,7 @@ use tool_dataflows\local\scheduler;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_scheduler_test extends \advanced_testcase {
-
+final class tool_dataflows_scheduler_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -42,7 +41,7 @@ class tool_dataflows_scheduler_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\scheduler::get_scheduled_times
      */
-    public function test_get_scheduled_time() {
+    public function test_get_scheduled_time(): void {
         global $DB;
 
         $this->assertEquals(false, scheduler::get_scheduled_times(23));
@@ -60,7 +59,7 @@ class tool_dataflows_scheduler_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\scheduler::set_scheduled_times
      */
-    public function test_update_next_scheduled_time() {
+    public function test_update_next_scheduled_time(): void {
         scheduler::set_scheduled_times(33, 11, 160, 120);
         $this->assertEquals((object) ['lastruntime' => 120, 'nextruntime' => 160], scheduler::get_scheduled_times(11));
 
@@ -76,7 +75,7 @@ class tool_dataflows_scheduler_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\scheduler::set_scheduled_retry
      */
-    public function test_set_scheduled_retry_invalid() {
+    public function test_set_scheduled_retry_invalid(): void {
         // Retry cannot be called for a run that hasn't been regularly scheduled.
         $this->expectException(coding_exception::class);
         $this->expectExceptionMessage(
@@ -90,7 +89,7 @@ class tool_dataflows_scheduler_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\scheduler::set_scheduled_retry
      */
-    public function test_set_scheduled_retry() {
+    public function test_set_scheduled_retry(): void {
         global $DB;
 
         // Default 0.
@@ -130,7 +129,7 @@ class tool_dataflows_scheduler_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\scheduler::get_due_dataflows
      */
-    public function test_get_due_dataflows() {
+    public function test_get_due_dataflows(): void {
         global $DB;
 
         $DB->insert_record(

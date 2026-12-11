@@ -27,7 +27,6 @@ namespace tool_dataflows\local\execution\logging;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class log_handler {
-
     /** @var string */
     const BROWSER_CONSOLE = 'browser_console';
 

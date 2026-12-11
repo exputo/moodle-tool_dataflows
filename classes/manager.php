@@ -25,7 +25,6 @@ namespace tool_dataflows;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class manager {
-
     /**
      * Return all dataflow steps available from other plugins and by default
      *

@@ -28,8 +28,7 @@ use tool_dataflows\local\step\connector_sftp_directory_file_list;
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_sftp_test extends \advanced_testcase {
-
+final class tool_dataflows_sftp_test extends \advanced_testcase {
     /** @var array list of realistic file paths to test. */
     private $filelist = [
         'test.txt',
@@ -54,7 +53,7 @@ class tool_dataflows_sftp_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_sftp::has_side_effect()
      */
-    public function test_has_sideeffect_default() {
+    public function test_has_sideeffect_default(): void {
         $steptype = new connector_sftp();
         $this->assertTrue($steptype->has_side_effect());
     }
@@ -67,7 +66,7 @@ class tool_dataflows_sftp_test extends \advanced_testcase {
      * @param string $file
      * @param bool $expected
      */
-    public function test_has_sideeffect(string $file, bool $expected) {
+    public function test_has_sideeffect(string $file, bool $expected): void {
         set_config(
             'global_vars',
             Yaml::dump([
@@ -152,7 +151,7 @@ class tool_dataflows_sftp_test extends \advanced_testcase {
      * @param array $params
      * @param array $expected
      */
-    public function test_list_constraints_on_sftp_files($params, $expected) {
+    public function test_list_constraints_on_sftp_files($params, $expected): void {
         // Sample response from server at some directory.
         $steptype = new connector_sftp_directory_file_list();
         $filelist = $steptype->apply_list_constraints($this->filelist, ...$params);

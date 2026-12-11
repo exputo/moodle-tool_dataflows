@@ -230,4 +230,3 @@ final class tool_dataflows_connector_compression_test extends \advanced_testcase
         $this->assertTrue(!empty($validation['config_method']));
     }
 }
-

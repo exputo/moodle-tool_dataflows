@@ -27,7 +27,6 @@ use tool_dataflows\local\step\flow_step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_callback_step extends flow_step {
-
     /** @var callable The callback. */
     public static $callback;
 

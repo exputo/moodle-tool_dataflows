@@ -34,7 +34,6 @@ namespace tool_dataflows\local\execution\iterators;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 interface iterator {
-
     /**
      * True if the iterator has no more values to provide.
      *

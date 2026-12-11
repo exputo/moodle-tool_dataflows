@@ -29,7 +29,6 @@ use tool_dataflows\helper;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait compression_trait {
-
     /**
      * Returns whether or not the step configured, has a side effect.
      *

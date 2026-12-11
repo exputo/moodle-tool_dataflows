@@ -39,12 +39,16 @@ defined('MOODLE_INTERNAL') || die();
 if ($hassiteconfig) {
     $ADMIN->add('tools', new admin_category('tool_dataflows', get_string('pluginname', 'tool_dataflows')));
 
-    $settings = new admin_settingpage('tool_dataflows_settings',
-        get_string('pluginsettings', 'tool_dataflows'));
+    $settings = new admin_settingpage(
+        'tool_dataflows_settings',
+        get_string('pluginsettings', 'tool_dataflows')
+    );
 
-    $dataflowsettings = new admin_externalpage('tool_dataflows_overview',
+    $dataflowsettings = new admin_externalpage(
+        'tool_dataflows_overview',
         get_string('pluginmanage', 'tool_dataflows'),
-        new moodle_url('/admin/tool/dataflows/index.php'));
+        new moodle_url('/admin/tool/dataflows/index.php')
+    );
 
     if ($ADMIN->fulltree) {
         if (manager::is_dataflows_readonly()) {

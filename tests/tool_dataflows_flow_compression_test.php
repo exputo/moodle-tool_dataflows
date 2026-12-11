@@ -30,7 +30,7 @@ use tool_dataflows\local\step\reader_directory_file_list;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers    \tool_dataflows\local\step\connector_compression
  */
-class tool_dataflows_flow_compression_test extends \advanced_testcase {
+final class tool_dataflows_flow_compression_test extends \advanced_testcase {
     /** @var string directory with files in it to read from for flow step */
     private $readdir;
 
@@ -61,6 +61,7 @@ class tool_dataflows_flow_compression_test extends \advanced_testcase {
     protected function tearDown(): void {
         $this->readdir = null;
         $this->outdir = null;
+        parent::tearDown();
     }
 
     /**
@@ -116,7 +117,7 @@ class tool_dataflows_flow_compression_test extends \advanced_testcase {
     /**
      * Test compression
      */
-    public function test_gzip_compression_decompression() {
+    public function test_gzip_compression_decompression(): void {
         // Ensure gzip is installed, otherwise we should skip the test.
         if (!is_executable(get_config('tool_dataflows', 'gzip_exec_path'))) {
             $this->markTestSkipped('gzip is not installed');
@@ -150,4 +151,3 @@ class tool_dataflows_flow_compression_test extends \advanced_testcase {
         }));
     }
 }
-

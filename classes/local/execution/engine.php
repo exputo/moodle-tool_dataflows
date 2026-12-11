@@ -158,7 +158,7 @@ class engine {
         $status = self::STATUS_NEW;
 
         if (!$this->isdryrun) {
-            $this->run = new run;
+            $this->run = new run();
             $this->run->dataflowid = $this->dataflow->id;
             $this->run->initialise($status, $this->export());
         }
@@ -353,7 +353,7 @@ class engine {
         }
 
         // Register signal handler - if a signal caused the dataflow to stop.
-        \core_shutdown_manager::register_signal_handler(function ($signo){
+        \core_shutdown_manager::register_signal_handler(function ($signo) {
             $error = error_get_last();
             $this->logger->log(Level::Notice, 'Engine: shutdown signal ({signo}) received', [
                 'signo' => $signo,
@@ -363,7 +363,7 @@ class engine {
         });
 
         // Register shutdown handler - if request is ended by client, abort and finalise flow.
-        \core_shutdown_manager::register_function(function (){
+        \core_shutdown_manager::register_function(function () {
             $this->logger->log(Level::Debug, 'Engine: shutdown handler was called');
 
             // If the script has stopped and flow is not finalised then abort.
@@ -408,7 +408,7 @@ class engine {
         // pulling from all the branches within the same flow. The logic for
         // flow caps would be similar to the one for the flow merge step. (just
         // this one is invisible).
-        $stepservice = new step_service;
+        $stepservice = new step_service();
         foreach ($flowcaps as $key => $flowcap) {
             foreach ($flowcaps as $flowcap2) {
                 // Skip matching flow cap.
@@ -639,7 +639,8 @@ class engine {
                     'bad_parameter',
                     'tool_dataflows',
                     '',
-                    ['parameter' => $parameter, 'classname' => self::class]);
+                    ['parameter' => $parameter, 'classname' => self::class]
+                );
         }
     }
 
@@ -682,7 +683,7 @@ class engine {
 
         $context = [
             'isdryrun' => $this->isdryrun,
-            'status' => get_string('engine_status:'.self::STATUS_LABELS[$this->status], 'tool_dataflows'),
+            'status' => get_string('engine_status:' . self::STATUS_LABELS[$this->status], 'tool_dataflows'),
         ];
 
         $level = Level::Info;
@@ -721,10 +722,13 @@ class engine {
      */
     protected function status_check(int $expected) {
         if ($this->status !== $expected) {
-            throw new \moodle_exception('bad_status', 'tool_dataflows', '',
+            throw new \moodle_exception(
+                'bad_status',
+                'tool_dataflows',
+                '',
                 [
-                    'status' => get_string('engine_status:'.self::STATUS_LABELS[$this->status], 'tool_dataflows'),
-                    'expected' => get_string('engine_status:'.self::STATUS_LABELS[$expected], 'tool_dataflows'),
+                    'status' => get_string('engine_status:' . self::STATUS_LABELS[$this->status], 'tool_dataflows'),
+                    'expected' => get_string('engine_status:' . self::STATUS_LABELS[$expected], 'tool_dataflows'),
                 ]
             );
         }

@@ -27,7 +27,6 @@ use Symfony\Bridge\Monolog\Logger;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait log_trait {
-
     /**
      * Logging levels from syslog protocol defined in RFC 5424
      *

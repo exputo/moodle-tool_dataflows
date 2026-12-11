@@ -34,8 +34,7 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_json_reader_test extends \advanced_testcase {
-
+final class tool_dataflows_json_reader_test extends \advanced_testcase {
     /**
      * Test workflow.
      * @var \tool_dataflows\dataflow
@@ -44,13 +43,13 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
 
     /**
      * Test writer.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $writer;
 
     /**
      * Test reader.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $reader;
 
@@ -62,13 +61,13 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
 
     /**
      * Test output path.
-     * @var
+     * @var string|false
      */
     protected $outputpath;
 
     /**
      * Test users.
-     * @var
+     * @var array
      */
     protected $users;
 
@@ -90,7 +89,7 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\reader_json::validate_config
      */
-    public function test_validate_config() {
+    public function test_validate_config(): void {
         // Test valid configuration.
         $tmpfile = tempnam('', 'tmpjsonfile');
         $this->assertFileExists($tmpfile);
@@ -177,7 +176,7 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\reader_json
      */
-    public function test_reader_json_unsorted_array() {
+    public function test_reader_json_unsorted_array(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
 
         // Test unsorted array.
@@ -224,7 +223,7 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\step\reader_json::get_sort_by_config_value
      * @covers \tool_dataflows\local\step\reader_json::get_sort_order_direction
      */
-    public function test_reader_json_sort_function() {
+    public function test_reader_json_sort_function(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
 
         // Test sort function.
@@ -262,7 +261,7 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\reader_json
      */
-    public function test_reader_json_looping_over_object_keys() {
+    public function test_reader_json_looping_over_object_keys(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
 
         // Test looping over object keys.
@@ -302,7 +301,7 @@ class tool_dataflows_json_reader_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\step\reader_json::get_sort_by_config_value
      * @covers \tool_dataflows\local\step\reader_json::get_sort_order_direction
      */
-    public function test_json_sort_order() {
+    public function test_json_sort_order(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
 
         // Test sort function.

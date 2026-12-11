@@ -25,7 +25,6 @@ namespace tool_dataflows;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dataflows_table extends sql_table {
-
     /** Columns to display. */
     const COLUMNS = [
         'name',
@@ -110,8 +109,10 @@ class dataflows_table extends sql_table {
             );
         } else {
             $img = $OUTPUT->render(
-                new \pix_icon(helper::GRAPHVIZ_ALT_ICON,
-                get_string('preview_unavailable', 'tool_dataflows'))
+                new \pix_icon(
+                    helper::GRAPHVIZ_ALT_ICON,
+                    get_string('preview_unavailable', 'tool_dataflows')
+                )
             ) . get_string('preview_unavailable', 'tool_dataflows');
         }
         $dataflowstepsurl = new \moodle_url('/admin/tool/dataflows/view.php', ['id' => $record->id]);
@@ -168,7 +169,11 @@ class dataflows_table extends sql_table {
         $runrecords = $DB->get_records(
             run::TABLE,
             ['dataflowid' => $record->id],
-            'timestarted DESC', 'timestarted', 0, 1);
+            'timestarted DESC',
+            'timestarted',
+            0,
+            1
+        );
 
         if (count($runrecords)) {
             $time = (int) current($runrecords)->timestarted;
@@ -190,7 +195,11 @@ class dataflows_table extends sql_table {
         $runrecords = $DB->get_records(
             run::TABLE,
             ['dataflowid' => $record->id],
-            'timestarted DESC', 'timestarted, timefinished', 0, 1);
+            'timestarted DESC',
+            'timestarted, timefinished',
+            0,
+            1
+        );
 
         if (count($runrecords)) {
             $record = current($runrecords);
@@ -223,21 +232,24 @@ class dataflows_table extends sql_table {
         // Display the run now button, which will link to a confirmation page.
         $runurl = new \moodle_url(
             '/admin/tool/dataflows/run.php',
-            ['dataflowid' => $record->id]);
+            ['dataflowid' => $record->id]
+        );
         $icon = $OUTPUT->render(new \pix_icon('t/go', get_string('run_now', 'tool_dataflows')));
         $content .= \html_writer::link($runurl, $icon, ['class' => 'action-icon']);
 
         // Display the run now button, which will link to a confirmation page.
         $editurl = new \moodle_url(
             '/admin/tool/dataflows/edit.php',
-            ['id' => $record->id]);
+            ['id' => $record->id]
+        );
         $icon = $OUTPUT->render(new \pix_icon('i/settings', get_string('edit')));
         $content .= \html_writer::link($editurl, $icon, ['class' => 'action-icon']);
 
         // Display the run logs button, which will link to runs summary page.
         $runsurl = new \moodle_url(
             '/admin/tool/dataflows/runs.php',
-            ['id' => $record->id]);
+            ['id' => $record->id]
+        );
         $icon = $OUTPUT->render(new \pix_icon('i/log', get_string('alllogs')));
         $content .= \html_writer::link($runsurl, $icon, ['class' => 'action-icon']);
 
@@ -245,7 +257,8 @@ class dataflows_table extends sql_table {
         $icon = $OUTPUT->render(new \pix_icon('t/download', get_string('export', 'tool_dataflows'), 'moodle'));
         $exportactionurl = new \moodle_url(
             '/admin/tool/dataflows/export.php',
-            ['id' => $record->id]);
+            ['id' => $record->id]
+        );
         $content .= \html_writer::link($exportactionurl, $icon, ['class' => 'action-icon']);
 
         // Display the standard enable and disable icon.
@@ -256,16 +269,20 @@ class dataflows_table extends sql_table {
             $icon = $OUTPUT->render(new \pix_icon('t/hide', get_string('enable'), 'moodle'));
             $action = 'enable';
         }
-        $url = new \moodle_url('/admin/tool/dataflows/dataflow-action.php',
-            ['id' => $record->id, 'action' => $action, 'sesskey' => sesskey()]);
+        $url = new \moodle_url(
+            '/admin/tool/dataflows/dataflow-action.php',
+            ['id' => $record->id, 'action' => $action, 'sesskey' => sesskey()]
+        );
         $content .= \html_writer::link($url, $icon, ['class' => 'action-icon']);
 
         // Delete dataflow icon.
-        $deleteurl = new \moodle_url('/admin/tool/dataflows/dataflow-action.php',
-            ['id' => $record->id, 'action' => 'remove', 'sesskey' => sesskey()]);
+        $deleteurl = new \moodle_url(
+            '/admin/tool/dataflows/dataflow-action.php',
+            ['id' => $record->id, 'action' => 'remove', 'sesskey' => sesskey()]
+        );
         $confirmaction = new \confirm_action(get_string('remove_dataflow_confirm', 'tool_dataflows', $record->name));
         $deleteicon = new \pix_icon('t/delete', get_string('remove_dataflow', 'tool_dataflows'));
-        $link = new \action_link($deleteurl, '', $confirmaction, null,  $deleteicon);
+        $link = new \action_link($deleteurl, '', $confirmaction, null, $deleteicon);
         $content .= $OUTPUT->render($link);
 
         $content .= '</nobr>';

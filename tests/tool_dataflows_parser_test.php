@@ -24,8 +24,7 @@ namespace tool_dataflows;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_parser_test extends \advanced_testcase {
-
+final class tool_dataflows_parser_test extends \advanced_testcase {
     /**
      * Tests parser::find_variable_names().
      *
@@ -34,7 +33,7 @@ class tool_dataflows_parser_test extends \advanced_testcase {
      * @param string $expression
      * @param array $expected
      */
-    public function test_find_variable_names(string $expression, array $expected) {
+    public function test_find_variable_names(string $expression, array $expected): void {
         $parser = parser::get_parser();
         $varnames = $parser->find_variable_names($expression);
         $this->assertEquals($expected, $varnames);
@@ -67,7 +66,7 @@ class tool_dataflows_parser_test extends \advanced_testcase {
      * @covers        \tool_dataflows\parser
      * @dataProvider  parser_functions_data_provider
      */
-    public function test_parser_functions(string $expression, array $variables, $expected) {
+    public function test_parser_functions(string $expression, array $variables, $expected): void {
         $parser = parser::get_parser();
         $result = $parser->evaluate('${{' . $expression . '}}', $variables);
         $this->assertEquals($expected, $result);

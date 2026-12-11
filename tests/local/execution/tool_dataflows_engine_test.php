@@ -40,8 +40,7 @@ require_once(__DIR__ . '/test_engine.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_engine_test extends \advanced_testcase {
-
+final class tool_dataflows_engine_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -57,9 +56,9 @@ class tool_dataflows_engine_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\execution\engine::create_flow_caps
      * @covers \tool_dataflows\local\execution\engine::initialise
      */
-    public function test_engine_construction() {
+    public function test_engine_construction(): void {
 
-        list($dataflow, $steps, $expectedsinks, $expectedflowsinks) = $this->dataflow_provider();
+        [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();
 
         // Create the engine.
         ob_start();
@@ -178,7 +177,7 @@ class tool_dataflows_engine_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\execution\engine::__construct
      */
-    public function test_invalid_engine() {
+    public function test_invalid_engine(): void {
         $dataflow = new dataflow();
         $dataflow->name = 'invalid-step';
         $dataflow->enabled = true;
@@ -206,8 +205,8 @@ class tool_dataflows_engine_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\execution\engine::__construct
      */
-    public function test_disabled_engine() {
-        list($dataflow, $steps, $expectedsinks, $expectedflowsinks) = $this->dataflow_provider();
+    public function test_disabled_engine(): void {
+        [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();
         $dataflow->enabled = false;
         $dataflow->save();
         $this->expectException(\moodle_exception::class);
@@ -227,8 +226,8 @@ class tool_dataflows_engine_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\execution\engine::__construct
      * @covers \tool_dataflows\local\execution\engine::set_status
      */
-    public function test_finished_engine() {
-        list($dataflow, $steps, $expectedsinks, $expectedflowsinks) = $this->dataflow_provider();
+    public function test_finished_engine(): void {
+        [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();
 
         ob_start();
         try {
@@ -243,7 +242,8 @@ class tool_dataflows_engine_test extends \advanced_testcase {
                         'to' => engine::STATUS_LABELS[engine::STATUS_INITIALISED],
                         'from' => engine::STATUS_LABELS[engine::STATUS_FINALISED],
                     ]
-                ));
+                )
+            );
             $engine->set_status(engine::STATUS_INITIALISED);
         } finally {
             ob_get_clean();
@@ -256,17 +256,19 @@ class tool_dataflows_engine_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\execution\engine::__construct
      * @covers \tool_dataflows\local\execution\engine::finalise
      */
-    public function test_bad_status() {
-        list($dataflow, $steps, $expectedsinks, $expectedflowsinks) = $this->dataflow_provider();
+    public function test_bad_status(): void {
+        [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();
 
         ob_start();
         try {
             $engine = new engine($dataflow);
             $this->expectException(\moodle_exception::class);
-            $this->expectExceptionMessage(get_string('bad_status', 'tool_dataflows',
+            $this->expectExceptionMessage(get_string(
+                'bad_status',
+                'tool_dataflows',
                 [
-                    'status' => get_string('engine_status:'.engine::STATUS_LABELS[engine::STATUS_NEW], 'tool_dataflows'),
-                    'expected' => get_string('engine_status:'.engine::STATUS_LABELS[engine::STATUS_FINISHED], 'tool_dataflows'),
+                    'status' => get_string('engine_status:' . engine::STATUS_LABELS[engine::STATUS_NEW], 'tool_dataflows'),
+                    'expected' => get_string('engine_status:' . engine::STATUS_LABELS[engine::STATUS_FINISHED], 'tool_dataflows'),
                 ]
             ));
             $engine->finalise();

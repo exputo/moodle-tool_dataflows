@@ -29,7 +29,6 @@ use tool_dataflows\local\step\writer_step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class array_out_type extends writer_step {
-
     /** @var array The output array that the dat is written into. Make sure it is empty before use. */
     public static $dest = [];
 

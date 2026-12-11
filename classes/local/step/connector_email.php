@@ -25,7 +25,6 @@ namespace tool_dataflows\local\step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_email extends connector_step {
-
     /** @var bool whether or not this step type (potentially) contains a side effect or not */
     protected $hassideeffect = true;
 
@@ -52,8 +51,12 @@ class connector_email extends connector_step {
         $mform->addElement('text', 'config_to', get_string('connector_email:to', 'tool_dataflows'));
         $mform->addElement('text', 'config_name', get_string('connector_email:name', 'tool_dataflows'));
         $mform->addElement('text', 'config_subject', get_string('connector_email:subject', 'tool_dataflows'), 'size=50');
-        $mform->addElement('textarea', 'config_message',
-                get_string('connector_email:message', 'tool_dataflows'), ['cols' => 50, 'rows' => 10]);
+        $mform->addElement(
+            'textarea',
+            'config_message',
+            get_string('connector_email:message', 'tool_dataflows'),
+            ['cols' => 50, 'rows' => 10]
+        );
     }
 
     /**
@@ -96,7 +99,7 @@ class connector_email extends connector_step {
         // so we can easily send to users outside of Moodle.
         email_to_user($to, $noreplyuser, $subject, $message, $messagehtml);
 
-        $this->enginestep->log->info(get_string('connector_email:sending_message', 'tool_dataflows', $toemail ));
+        $this->enginestep->log->info(get_string('connector_email:sending_message', 'tool_dataflows', $toemail));
         $this->enginestep->log->info($subject);
         $this->enginestep->log->info($message);
 
@@ -113,11 +116,13 @@ class connector_email extends connector_step {
         $errors = [];
 
         // Check mandatory fields.
-        foreach ([
+        foreach (
+            [
             'to',
             'subject',
             'message',
-        ] as $field) {
+            ] as $field
+        ) {
             if (empty($config->$field)) {
                 $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', "$field", true);
             }

@@ -237,7 +237,6 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
     }
 
     if ($oldversion < 2022111800) {
-
         // Define table tool_dataflows_events to be created.
         $table = new xmldb_table('tool_dataflows_events');
 
@@ -260,7 +259,6 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
     }
 
     if ($oldversion < 2023050100) {
-
         // Define table tool_dataflows_events to be created.
         $table = new xmldb_table('tool_dataflows');
 
@@ -275,7 +273,6 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
     }
 
     if ($oldversion < 2023072100) {
-
         // Define field loghandlers to be added to tool_dataflows.
         $table = new xmldb_table('tool_dataflows');
         $field = new xmldb_field('loghandlers', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'vars');
@@ -342,7 +339,6 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
     }
 
     if ($oldversion < 2024101000) {
-
         // Define field minloglevel to be added to tool_dataflows.
         $table = new xmldb_table('tool_dataflows');
         $field = new xmldb_field('minloglevel', XMLDB_TYPE_INTEGER, '2', null, null, null, '100', 'notifyonabort');

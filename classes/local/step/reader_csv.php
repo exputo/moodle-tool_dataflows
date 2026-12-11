@@ -29,7 +29,6 @@ use tool_dataflows\local\execution\iterators\dataflow_iterator;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class reader_csv extends reader_step {
-
     /** @var string */
     const DEFAULT_DELIMETER = ',';
 
@@ -172,14 +171,22 @@ class reader_csv extends reader_step {
         $mform->addElement('static', 'config_headers_help', '', get_string('reader_csv:headers_help', 'tool_dataflows'));
 
         // Used when we want to replace the headers (or overwrite them) using the ones we supplied instead. Defaults to off.
-        $mform->addElement('checkbox', 'config_overwriteheaders', get_string('reader_csv:overwriteheaders', 'tool_dataflows'),
-                get_string('reader_csv:overwriteheaders_help', 'tool_dataflows'));
+        $mform->addElement(
+            'checkbox',
+            'config_overwriteheaders',
+            get_string('reader_csv:overwriteheaders', 'tool_dataflows'),
+            get_string('reader_csv:overwriteheaders_help', 'tool_dataflows')
+        );
         $mform->hideIf('config_overwriteheaders', 'config_headers', 'eq', '');
         $mform->disabledIf('config_overwriteheaders', 'config_headers', 'eq', '');
 
         // Used when we want to replace the headers (or overwrite them) using the ones we supplied instead. Defaults to off.
-        $mform->addElement('checkbox', 'config_continueonerror', get_string('reader_csv:continueonerror', 'tool_dataflows'),
-                get_string('reader_csv:continueonerror_help', 'tool_dataflows'));
+        $mform->addElement(
+            'checkbox',
+            'config_continueonerror',
+            get_string('reader_csv:continueonerror', 'tool_dataflows'),
+            get_string('reader_csv:continueonerror_help', 'tool_dataflows')
+        );
 
         // Delimiter.
         $mform->addElement(

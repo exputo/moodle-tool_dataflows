@@ -37,8 +37,7 @@ require_once(__DIR__ . '/test_dataflows.php');
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
-
+final class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -57,7 +56,7 @@ class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_set_variable
      */
-    public function test_variable_set_step() {
+    public function test_variable_set_step(): void {
         // Set up the dataflow sequence.
         [$dataflow, $steps] = test_dataflows::sequence([
             'reader' => array_in_type::class,
@@ -135,7 +134,7 @@ class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_set_variable
      */
-    public function test_variable_set_step_with_date_comparisons() {
+    public function test_variable_set_step_with_date_comparisons(): void {
         // Set up the dataflow sequence.
         [$dataflow, $steps] = test_dataflows::sequence([
             'reader' => array_in_type::class,

@@ -28,7 +28,6 @@ use tool_dataflows\parser;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait sql_trait {
-
     /**
      * Evaluates exressions inside the given SQL query.
      * E.g. replaces variables inside the query.
@@ -99,7 +98,8 @@ trait sql_trait {
             '/Variable "(?<expressionpath>.*)" is not valid.*`(?<expression>.*)`.*for expression (?<sql>.*)/ms',
             $message,
             $matches,
-            PREG_SET_ORDER);
+            PREG_SET_ORDER
+        );
 
         if (!empty($matches)) {
             // Modify the SQL, adding a pointer to the first instance of the usage which resulted in the error.
@@ -198,8 +198,12 @@ trait sql_trait {
       ORDER BY id ASC
          LIMIT 10";
         $sqlexamples = \html_writer::tag('pre', trim($sqlexample, " \t\r\0\x0B"));
-        $mform->addElement('textarea', 'config_sql', get_string('flow_sql:sql', 'tool_dataflows'),
-            ['max_rows' => 40, 'rows' => 5, 'style' => 'font: 87.5% monospace; width: 100%; max-width: 100%']);
+        $mform->addElement(
+            'textarea',
+            'config_sql',
+            get_string('flow_sql:sql', 'tool_dataflows'),
+            ['max_rows' => 40, 'rows' => 5, 'style' => 'font: 87.5% monospace; width: 100%; max-width: 100%']
+        );
         $mform->addElement('static', 'config_sql_help', '', get_string('flow_sql:sql_help', 'tool_dataflows', $sqlexamples));
     }
 

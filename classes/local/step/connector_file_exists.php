@@ -25,7 +25,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_file_exists extends connector_step {
-
     /**
      * Return the definition of the fields available in this form.
      *

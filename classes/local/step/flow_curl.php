@@ -25,11 +25,11 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_curl extends flow_step {
+    use curl_trait;
+
     /** Lowest number for HTTP errors. */
     public const HTTP_ERROR = 400;
 
     /** @var int Time after which curl request is aborted */
     public const DEFAULT_TIMEOUT = 60;
-
-    use curl_trait;
 }

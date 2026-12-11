@@ -14,7 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-namespace tool_dataflows\local\execution;;
+namespace tool_dataflows\local\execution;
+;
 
 /**
  * A special test step class that allows storing variables directly.
@@ -28,4 +29,3 @@ class test_step extends \tool_dataflows\step {
     /** @var mixed Some very dodgy variables used in testing. */
     public $dodgyvars;
 }
-

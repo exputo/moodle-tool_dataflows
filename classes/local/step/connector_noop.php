@@ -25,7 +25,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_noop extends connector_step {
-
     /** @var int[] number of output flows (min, max). */
     protected $outputflows = [0, 1];
 

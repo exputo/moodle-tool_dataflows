@@ -29,8 +29,7 @@ use tool_dataflows\task\process_dataflows;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
-
+final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -44,7 +43,7 @@ class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\task\process_dataflow_ad_hoc::execute
      */
-    public function test_task_execute() {
+    public function test_task_execute(): void {
         global $DB;
 
         $dataflowrecord = $this->create_dataflow();
@@ -65,7 +64,7 @@ class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\task\process_dataflows::execute
      */
-    public function test_cron_adhoc_task_creation() {
+    public function test_cron_adhoc_task_creation(): void {
         // Create three CRON triggered dataflows.
         array_map(function ($i) {
             return $this->create_dataflow();

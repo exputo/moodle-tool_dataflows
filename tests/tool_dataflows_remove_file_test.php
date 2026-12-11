@@ -28,8 +28,7 @@ use tool_dataflows\local\step\connector_remove_file;
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_remove_file_test extends \advanced_testcase {
-
+final class tool_dataflows_remove_file_test extends \advanced_testcase {
     /** Name of the file to test with */
     const FILE_NAME = 'test.txt';
 
@@ -46,7 +45,7 @@ class tool_dataflows_remove_file_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_remove_file::has_side_effect()
      */
-    public function test_has_sideeffect_default() {
+    public function test_has_sideeffect_default(): void {
         $steptype = new local\step\connector_remove_file();
         $this->assertTrue($steptype->has_side_effect());
     }
@@ -59,7 +58,7 @@ class tool_dataflows_remove_file_test extends \advanced_testcase {
      * @param string $file
      * @param bool $expected
      */
-    public function test_has_sideeffect(string $file, bool $expected) {
+    public function test_has_sideeffect(string $file, bool $expected): void {
         set_config(
             'global_vars',
             Yaml::dump([
@@ -95,7 +94,7 @@ class tool_dataflows_remove_file_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_remove_file
      */
-    public function test_remove_file() {
+    public function test_remove_file(): void {
         $basedir = sys_get_temp_dir() . DIRECTORY_SEPARATOR;
         $file = $basedir . self::FILE_NAME;
 

@@ -26,7 +26,6 @@ namespace tool_dataflows\local\execution;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class test_engine extends engine {
-
     /**
      * Exposes all private fields for the purpose of testing them
      *
@@ -41,4 +40,3 @@ class test_engine extends engine {
         }
     }
 }
-

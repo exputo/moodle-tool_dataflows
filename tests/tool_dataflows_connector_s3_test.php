@@ -28,8 +28,7 @@ use tool_dataflows\local\step\connector_s3;
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_connector_s3_test extends \advanced_testcase {
-
+final class tool_dataflows_connector_s3_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -46,8 +45,8 @@ class tool_dataflows_connector_s3_test extends \advanced_testcase {
      * @param string $path
      * @param bool $isins3
      */
-    public function test_path_is_in_s3_or_not(string $path, bool $isins3) {
-        $steptype = new connector_s3;
+    public function test_path_is_in_s3_or_not(string $path, bool $isins3): void {
+        $steptype = new connector_s3();
         $this->assertEquals($isins3, $steptype->has_s3_path($path));
     }
 
@@ -103,7 +102,7 @@ class tool_dataflows_connector_s3_test extends \advanced_testcase {
      * @param string $path
      * @param string $expected
      */
-    public function test_path_is_resolved_as_expected(string $path, string $expected) {
+    public function test_path_is_resolved_as_expected(string $path, string $expected): void {
         [$dataflow, $steps] = $this->create_dataflow();
         $isdryrun = true;
 
@@ -150,7 +149,7 @@ class tool_dataflows_connector_s3_test extends \advanced_testcase {
      * @param string $target
      * @param array|true $expected
      */
-    public function test_validate_for_run(string $source, string $target, $expected) {
+    public function test_validate_for_run(string $source, string $target, $expected): void {
         $config = [
             'bucket' => 'bucket',
             'region' => 'region',
@@ -200,7 +199,7 @@ class tool_dataflows_connector_s3_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_curl::validate_for_run
      */
-    public function test_validate_for_run_extra() {
+    public function test_validate_for_run_extra(): void {
         $config = [
             'bucket' => 'bucket',
             'region' => 'region',
@@ -236,7 +235,7 @@ class tool_dataflows_connector_s3_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_s3::has_side_effect()
      */
-    public function test_has_sideeffect_default() {
+    public function test_has_sideeffect_default(): void {
         $steptype = new connector_s3();
         $this->assertTrue($steptype->has_side_effect());
     }
@@ -250,7 +249,7 @@ class tool_dataflows_connector_s3_test extends \advanced_testcase {
      * @param string $target
      * @param bool $expected
      */
-    public function test_has_side_effect(string $source, string $target, bool $expected) {
+    public function test_has_side_effect(string $source, string $target, bool $expected): void {
         set_config(
             'global_vars',
             Yaml::dump([

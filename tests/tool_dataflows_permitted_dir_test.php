@@ -22,7 +22,7 @@ defined('MOODLE_INTERNAL') || die();
 
 // Needed because CI complains.
 global $CFG;
-require_once($CFG->libdir.'/adminlib.php');
+require_once($CFG->libdir . '/adminlib.php');
 
 /**
  * Tests the admin_setting_permitted_directories class.
@@ -32,8 +32,7 @@ require_once($CFG->libdir.'/adminlib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_permitted_dir_test extends \advanced_testcase {
-
+final class tool_dataflows_permitted_dir_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -49,7 +48,7 @@ class tool_dataflows_permitted_dir_test extends \advanced_testcase {
      * @covers \tool_dataflows\admin_setting_permitted_directories::validate
      * @param string $data
      */
-    public function test_validate_valid(string $data) {
+    public function test_validate_valid(string $data): void {
         $setting = new admin_setting_permitted_directories('tool_dataflows/permitted_dirs', '', '', '');
         $this->assertTrue($setting->validate($data));
     }
@@ -80,7 +79,7 @@ class tool_dataflows_permitted_dir_test extends \advanced_testcase {
      * @param string $data
      * @param string $error
      */
-    public function test_validate_invalid(string $data, string $error) {
+    public function test_validate_invalid(string $data, string $error): void {
         $setting = new admin_setting_permitted_directories('tool_dataflows/permitted_dirs', '', '', '');
         $result = $setting->validate($data);
         $this->assertEquals(get_string($error, 'tool_dataflows', $data), $result);

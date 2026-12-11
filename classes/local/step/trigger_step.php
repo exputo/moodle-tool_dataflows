@@ -26,7 +26,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class trigger_step extends connector_step {
-
     /** @var int[] number of input connectors (min, max) */
     protected $inputconnectors = [0, 0];
 

@@ -27,7 +27,6 @@ use tool_dataflows\helper;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait gpg_trait {
-
     /**
      * Returns whether or not the step configured, has a side effect.
      *
@@ -106,8 +105,7 @@ trait gpg_trait {
         $success = $result === 0;
         $this->enginestep->log($success
             ? 'Success'
-            : 'Fail' . PHP_EOL . implode(PHP_EOL, $output)
-        );
+            : 'Fail' . PHP_EOL . implode(PHP_EOL, $output));
 
         // Emit in error logs.
         if (!$success) {

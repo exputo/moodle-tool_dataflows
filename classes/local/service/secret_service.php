@@ -27,7 +27,6 @@ namespace tool_dataflows\local\service;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class secret_service {
-
     /** @var string a placeholder value for redacted secrets */
     const REDACTED_PLACEHOLDER = '*****';
 

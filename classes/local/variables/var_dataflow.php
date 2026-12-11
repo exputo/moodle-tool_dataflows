@@ -28,7 +28,6 @@ use tool_dataflows\local\execution\engine;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class var_dataflow extends var_object_visible {
-
     /** @var dataflow The dataflow persistent object. */
     protected $dataflow;
 

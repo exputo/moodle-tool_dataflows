@@ -27,8 +27,7 @@ use tool_dataflows\local\step\connector_gpg;
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_gpg_test extends \advanced_testcase {
-
+final class tool_dataflows_gpg_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -42,7 +41,7 @@ class tool_dataflows_gpg_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_gpg::has_side_effect()
      */
-    public function test_has_sideeffect_default() {
+    public function test_has_sideeffect_default(): void {
         $steptype = new connector_gpg();
         $this->assertTrue($steptype->has_side_effect());
     }
@@ -55,7 +54,7 @@ class tool_dataflows_gpg_test extends \advanced_testcase {
      * @param string $file
      * @param bool $expected
      */
-    public function test_has_sideeffect(string $file, bool $expected) {
+    public function test_has_sideeffect(string $file, bool $expected): void {
         set_config(
             'global_vars',
             Yaml::dump([

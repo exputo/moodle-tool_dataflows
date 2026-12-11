@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<ruleset name="tool_dataflows">
+    <description>Moodle coding style for tool_dataflows.</description>
+    <rule ref="moodle"/>
+    <!-- TODO comments in this plugin are not tied to Moodle tracker issues. -->
+    <config name="moodleTodoCommentRegex" value=""/>
+    <exclude-pattern>vendor/*</exclude-pattern>
+</ruleset>

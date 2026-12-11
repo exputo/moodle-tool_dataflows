@@ -25,7 +25,6 @@ namespace tool_dataflows;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class helper {
-
     /** The level where you switch to inline YAML. */
     public const YAML_DUMP_INLINE_LEVEL = 5;
 
@@ -334,7 +333,7 @@ class helper {
             if (!isset($pair[1])) {
                 return false;
             }
-            list($header, $value) = $pair;
+            [$header, $value] = $pair;
             // Name must be of the correct syntax.
             if (preg_match(self::HTTP_HEADER_REGEX, $header) !== 1) {
                 return false;

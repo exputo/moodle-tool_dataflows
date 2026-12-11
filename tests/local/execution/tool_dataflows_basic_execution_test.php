@@ -34,8 +34,7 @@ require_once(__DIR__ . '/../../test_dataflows.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_basic_execution_test extends \advanced_testcase {
-
+final class tool_dataflows_basic_execution_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -54,7 +53,7 @@ class tool_dataflows_basic_execution_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\execution\engine::initialise
      * @throws \moodle_exception
      */
-    public function test_in_and_out() {
+    public function test_in_and_out(): void {
         // Create the dataflow.
         [$dataflow, $steps] = test_dataflows::sequence([
             'reader' => array_in_type::class,
@@ -82,7 +81,7 @@ class tool_dataflows_basic_execution_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\execution\direct_in_type
      */
-    public function test_direct_and_out() {
+    public function test_direct_and_out(): void {
         // Create the dataflow.
         [$dataflow, $steps] = test_dataflows::sequence([
             'reader' => direct_in_type::class,

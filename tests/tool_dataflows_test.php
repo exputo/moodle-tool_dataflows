@@ -38,7 +38,7 @@ require_once(__DIR__ . '/local/execution/array_out_type.php');
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_test extends \advanced_testcase {
+final class tool_dataflows_test extends \advanced_testcase {
     use application_trait;
 
     /**
@@ -171,7 +171,7 @@ class tool_dataflows_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\graph::is_dag
      */
-    public function test_dag_check() {
+    public function test_dag_check(): void {
         $edges = [
             [0, 1], [0, 3],
             [1, 2], [1, 3],
@@ -215,7 +215,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\dataflow::import
      * @covers \tool_dataflows\dataflow::steps
      */
-    public function test_dataflows_import() {
+    public function test_dataflows_import(): void {
         // Import the sample dataflow file, containing 3 steps.
         $content = file_get_contents(dirname(__FILE__) . '/fixtures/sample.yml');
         $yaml = \Symfony\Component\Yaml\Yaml::parse($content);
@@ -267,7 +267,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\dataflow::import
      * @covers \tool_dataflows\dataflow::steps
      */
-    public function test_dataflows_import_cron_trigger() {
+    public function test_dataflows_import_cron_trigger(): void {
         // Import the sample dataflow file, containing 3 steps.
         $content = file_get_contents(dirname(__FILE__) . '/fixtures/sample-cron.yml');
         $yaml = \Symfony\Component\Yaml\Yaml::parse($content);
@@ -297,7 +297,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\parser::evaluate
      * @covers \Symfony\Component\ExpressionLanguage\ExpressionLanguage
      */
-    public function test_expressions_parsing() {
+    public function test_expressions_parsing(): void {
         // To register a custom function, we need to first register the provider
         // and pass it when constructing the expression language object.
         // See https://symfony.com/doc/current/components/expression_language/syntax.html#working-with-functions for details.
@@ -330,12 +330,12 @@ class tool_dataflows_test extends \advanced_testcase {
         $dataflow = new dataflow();
         $dataflow->import($yaml);
         $vars = $dataflow->get_variables()->get('vars');
-        $this->assertNotEquals($yaml['vars']['expression'],  $vars->expression);
-        $this->assertEquals($dataflow->id,  $vars->expression_test_id);
-        $this->assertEquals($dataflow->name,  $vars->expression_dataflow_name);
-        $this->assertEquals($dataflow->id + 777,  $vars->expression_math); // Adding an fixed number.
-        $this->assertEquals('notifyread_value',  $vars->expression_concat); // Using the ~ operator.
-        $this->compatible_assertStringContainsString('steps notify and Read a value',  $vars->expression);
+        $this->assertNotEquals($yaml['vars']['expression'], $vars->expression);
+        $this->assertEquals($dataflow->id, $vars->expression_test_id);
+        $this->assertEquals($dataflow->name, $vars->expression_dataflow_name);
+        $this->assertEquals($dataflow->id + 777, $vars->expression_math); // Adding an fixed number.
+        $this->assertEquals('notifyread_value', $vars->expression_concat); // Using the ~ operator.
+        $this->compatible_assertStringContainsString('steps notify and Read a value', $vars->expression);
 
         // TODO: Add tests for parsing during a dataflow run (via the dataflow engine).
     }
@@ -345,7 +345,7 @@ class tool_dataflows_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\dataflow::get_steps
      */
-    public function test_adding_and_listing_steps() {
+    public function test_adding_and_listing_steps(): void {
         // Test multiple steps with one detached node.
         $dataflow = new \tool_dataflows\dataflow();
         $dataflow
@@ -400,7 +400,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\step::get_export_data
      * @covers \tool_dataflows\exportable::export
      */
-    public function test_export_of_dataflow() {
+    public function test_export_of_dataflow(): void {
         $content = file_get_contents(dirname(__FILE__) . '/fixtures/sample-export.yml');
         $yaml = \Symfony\Component\Yaml\Yaml::parse($content);
         $dataflow = new dataflow();
@@ -420,7 +420,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\step::before_delete
      * @covers \tool_dataflows\dataflow::remove_step
      */
-    public function test_step_deletion() {
+    public function test_step_deletion(): void {
         $dataflow = new dataflow();
         $dataflow->enabled = true;
         $dataflow->name = 'dataflow';
@@ -467,7 +467,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\step::has_side_effect
      * @covers \tool_dataflows\local\step\base_step::has_side_effect
      */
-    public function test_side_effect_checks() {
+    public function test_side_effect_checks(): void {
         // Test the step types directly.
         $read = new local\execution\array_in_type();
         $write = new local\execution\array_out_type();
@@ -511,7 +511,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\step::validate_outputs
      * @covers \tool_dataflows\step::validate_links
      */
-    public function test_link_validation() {
+    public function test_link_validation(): void {
         $dataflow = new dataflow();
         $dataflow->enabled = true;
         $dataflow->name = 'dataflow';
@@ -604,7 +604,7 @@ class tool_dataflows_test extends \advanced_testcase {
      * @covers \tool_dataflows\step::dependents
      * @covers \tool_dataflows\step::dependants
      */
-    public function test_dependency_caching() {
+    public function test_dependency_caching(): void {
         global $DB;
 
         $dataflow = new dataflow();

@@ -39,7 +39,7 @@ require_once(__DIR__ . '/local/execution/array_out_type.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
+final class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
     use application_trait;
 
     /**
@@ -57,7 +57,7 @@ class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_dataflow
      * @covers \tool_dataflows\local\variables\var_step
      */
-    public function test_basic_functionality() {
+    public function test_basic_functionality(): void {
         $dataflow = new dataflow();
         $dataflow->name = 'basic';
         $dataflow->enabled = true;
@@ -93,7 +93,7 @@ class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\variables\var_dataflow
      * @covers \tool_dataflows\local\variables\var_step
      */
-    public function test_execution() {
+    public function test_execution(): void {
         $dataflow = new dataflow();
         $dataflow->name = 'basic';
         $dataflow->enabled = true;

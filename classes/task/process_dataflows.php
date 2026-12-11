@@ -30,7 +30,6 @@ use tool_dataflows\local\event_processor;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class process_dataflows extends \core\task\scheduled_task {
-
     /**
      * Get a descriptive name for this task.
      *
@@ -70,7 +69,7 @@ class process_dataflows extends \core\task\scheduled_task {
                 $engine->execute();
                 $metadata = $engine->is_blocked();
                 if ($metadata) {
-                    $str = "Dataflow $dataflow->name locked (ID: $dataflow->id). Lock data, time: ".
+                    $str = "Dataflow $dataflow->name locked (ID: $dataflow->id). Lock data, time: " .
                             userdate($metadata->timestamp) . ", process ID: $metadata->processid.";
 
                     if (isset($dataflow->nextruntime)) {

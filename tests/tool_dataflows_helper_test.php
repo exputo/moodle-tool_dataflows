@@ -24,8 +24,7 @@ namespace tool_dataflows;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_helper_test extends \advanced_testcase {
-
+final class tool_dataflows_helper_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -42,7 +41,7 @@ class tool_dataflows_helper_test extends \advanced_testcase {
      * @param string $path
      * @param bool $expected
      */
-    public function test_is_relative(string $path, bool $expected) {
+    public function test_is_relative(string $path, bool $expected): void {
         $this->assertEquals($expected, helper::path_is_relative($path));
     }
 
@@ -72,7 +71,7 @@ class tool_dataflows_helper_test extends \advanced_testcase {
      * @param string $path
      * @param bool $expected
      */
-    public function test_is_scheme(string $scheme, string $path, bool $expected) {
+    public function test_is_scheme(string $scheme, string $path, bool $expected): void {
         $this->assertEquals($expected, helper::path_is_scheme($path, $scheme));
     }
 
@@ -102,7 +101,7 @@ class tool_dataflows_helper_test extends \advanced_testcase {
      * @param string $data
      * @param array $expected
      */
-    public function test_get_permitted_dirs(string $data, array $expected) {
+    public function test_get_permitted_dirs(string $data, array $expected): void {
         set_config('permitted_dirs', $data, 'tool_dataflows');
         $dirs = helper::get_permitted_dirs();
         $this->assertEquals($expected, $dirs);
@@ -144,7 +143,7 @@ class tool_dataflows_helper_test extends \advanced_testcase {
      * @param string $path
      * @param bool $expected
      */
-    public function test_path_validate(string $path, bool $expected) {
+    public function test_path_validate(string $path, bool $expected): void {
         global $CFG;
         $permittedpaths = '/home/me/tmp ' . PHP_EOL . '  ' . PHP_EOL . $CFG->dataroot . '/tmp ';
         set_config('permitted_dirs', $permittedpaths, 'tool_dataflows');
@@ -176,7 +175,7 @@ class tool_dataflows_helper_test extends \advanced_testcase {
      * @param string $value
      * @param string $expected
      */
-    public function test_bash_escape(string $value, string $expected) {
+    public function test_bash_escape(string $value, string $expected): void {
         $this->assertEquals($expected, helper::bash_escape($value));
     }
 
@@ -201,7 +200,7 @@ class tool_dataflows_helper_test extends \advanced_testcase {
      * @param string $content
      * @param array|bool $expected
      */
-    public function test_extract_http_headers(string $content, $expected) {
+    public function test_extract_http_headers(string $content, $expected): void {
         $this->assertEquals($expected, helper::extract_http_headers($content));
     }
 

@@ -29,7 +29,6 @@ use tool_dataflows\local\step\base_step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dataflow_iterator implements iterator {
-
     /** @var base_step */
     protected $steptype;
 

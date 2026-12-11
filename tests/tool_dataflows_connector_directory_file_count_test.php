@@ -27,8 +27,7 @@ use tool_dataflows\local\step\connector_directory_file_count;
  * @copyright Catalyst IT, 2022
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_connector_directory_file_count_test extends \advanced_testcase {
-
+final class tool_dataflows_connector_directory_file_count_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -60,12 +59,12 @@ class tool_dataflows_connector_directory_file_count_test extends \advanced_testc
      * @param int $expected
      * @dataProvider count_provider
      */
-    public function test_file_counts_for_directory($expected) {
+    public function test_file_counts_for_directory($expected): void {
         $directory = $this->create_temp_directory('tool_dataflows_' . __NAMESPACE__);
         for ($i = 0; $i < $expected; ++$i) {
             tempnam($directory, 'tool_dataflows');
         }
-        $step = new connector_directory_file_count;
+        $step = new connector_directory_file_count();
         $count = $step->run($directory);
         $this->assertEquals($expected, $count);
 
@@ -76,8 +75,8 @@ class tool_dataflows_connector_directory_file_count_test extends \advanced_testc
     /**
      * Test that a directory that does not exist also returns zero.
      */
-    public function test_non_existent_directory_also_returns_zero() {
-        $step = new connector_directory_file_count;
+    public function test_non_existent_directory_also_returns_zero(): void {
+        $step = new connector_directory_file_count();
         $count = $step->run('/this/path/should/not/exist');
         $this->assertEquals(0, $count);
     }

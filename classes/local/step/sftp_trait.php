@@ -32,7 +32,6 @@ use tool_dataflows\helper;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait sftp_trait {
-
     /** @var string Shorthand sftp scheme for use in config. */
     protected static $sftpprefix = 'sftp';
 
@@ -91,7 +90,7 @@ trait sftp_trait {
      */
     public function form_add_core_inputs(\MoodleQuickForm &$mform) {
         $mform->addElement('text', 'config_host', get_string('connector_sftp:host', 'tool_dataflows'));
-        $mform->addElement('static', 'config_host_desc', '',  get_string('connector_sftp:host_desc', 'tool_dataflows'));
+        $mform->addElement('static', 'config_host_desc', '', get_string('connector_sftp:host_desc', 'tool_dataflows'));
         $mform->addElement('text', 'config_port', get_string('connector_sftp:port', 'tool_dataflows'));
         $mform->setDefault('config_port', self::$defaultport);
         $mform->addElement('text', 'config_hostpubkey', get_string('connector_sftp:hostpubkey', 'tool_dataflows'));
@@ -116,20 +115,18 @@ trait sftp_trait {
 
         if ($behaviour === 'copy') {
             $mform->addElement('text', 'config_source', get_string('connector_sftp:source', 'tool_dataflows'));
-            $mform->addElement('static', 'config_source_desc', '',  get_string('connector_sftp:source_desc', 'tool_dataflows').
+            $mform->addElement('static', 'config_source_desc', '', get_string('connector_sftp:source_desc', 'tool_dataflows') .
                 \html_writer::nonempty_tag(
                     'pre',
-                    get_string('connector_sftp:path_example', 'tool_dataflows'). get_string('path_help_examples', 'tool_dataflows')
-                )
-            );
+                    get_string('connector_sftp:path_example', 'tool_dataflows') . get_string('path_help_examples', 'tool_dataflows')
+                ));
 
             $mform->addElement('text', 'config_target', get_string('connector_sftp:target', 'tool_dataflows'));
-            $mform->addElement('static', 'config_target_desc', '',  get_string('connector_sftp:target_desc', 'tool_dataflows').
+            $mform->addElement('static', 'config_target_desc', '', get_string('connector_sftp:target_desc', 'tool_dataflows') .
                 \html_writer::nonempty_tag(
                     'pre',
-                    get_string('connector_sftp:path_example', 'tool_dataflows'). get_string('path_help_examples', 'tool_dataflows')
-                )
-            );
+                    get_string('connector_sftp:path_example', 'tool_dataflows') . get_string('path_help_examples', 'tool_dataflows')
+                ));
         }
     }
 

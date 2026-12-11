@@ -18,7 +18,7 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 
 defined('MOODLE_INTERNAL') || die();
-require_once(__DIR__.'/../db/upgrade.php');
+require_once(__DIR__ . '/../db/upgrade.php');
 
 /**
  * Unit test for the dataflows upgrade steps.
@@ -28,14 +28,13 @@ require_once(__DIR__.'/../db/upgrade.php');
  * @copyright 2024, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_upgrade_test extends \advanced_testcase {
-
+final class tool_dataflows_upgrade_test extends \advanced_testcase {
     /**
      * Test config upgrade helper.
      *
      * @covers \tool_dataflows\local\step\trigger_event::validate_config
      */
-    public function test_step_config_helper() {
+    public function test_step_config_helper(): void {
         global $DB;
         $this->resetAfterTest();
 

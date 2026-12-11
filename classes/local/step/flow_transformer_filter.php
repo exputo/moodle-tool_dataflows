@@ -25,7 +25,6 @@ namespace tool_dataflows\local\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_transformer_filter extends flow_transformer_step {
-
     /** @var int[] number of input flows (min, max). */
     protected $inputflows = [1, 1];
 

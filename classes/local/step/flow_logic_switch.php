@@ -38,7 +38,6 @@ use tool_dataflows\local\execution\iterators\iterator;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_logic_switch extends flow_logic_step {
-
     /**
      * For this step, it should have a maximum of 1 input flow.
      *
@@ -136,8 +135,7 @@ class flow_logic_switch extends flow_logic_step {
         /*
          * Iterator class to handle when to pull from upstream based on the condition of the current value.
          */
-        return new class($this->enginestep, $upstream->iterator) extends dataflow_iterator {
-
+        return new class ($this->enginestep, $upstream->iterator) extends dataflow_iterator {
             /** @var array of different cases */
             private $cases = [];
 

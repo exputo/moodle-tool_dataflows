@@ -27,7 +27,6 @@ namespace tool_dataflows;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait application_trait {
-
     /**
      * Returns the path to the mock url to use
      *
@@ -35,7 +34,7 @@ trait application_trait {
      * @return  string mock url to use
      */
     public function get_mock_url(string $path): string {
-        return 'https://download.moodle.org/unittest'.$path;
+        return 'https://download.moodle.org/unittest' . $path;
     }
 
     // @codingStandardsIgnoreStart

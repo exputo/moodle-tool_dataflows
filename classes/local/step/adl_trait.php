@@ -96,14 +96,14 @@ trait adl_trait {
 
         // Source path and help.
         $mform->addElement('text', 'config_source', get_string('connector_adl:source', 'tool_dataflows'), ['size' => '50']);
-        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_adl:source_help', 'tool_dataflows').
-            \html_writer::nonempty_tag('pre', get_string('connector_adl:path_example', 'tool_dataflows').
+        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_adl:source_help', 'tool_dataflows') .
+            \html_writer::nonempty_tag('pre', get_string('connector_adl:path_example', 'tool_dataflows') .
                 get_string('path_help_examples', 'tool_dataflows')));
 
         // Target path and help.
         $mform->addElement('text', 'config_target', get_string('connector_adl:target', 'tool_dataflows'), ['size' => '50']);
-        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_adl:target_help', 'tool_dataflows').
-            \html_writer::nonempty_tag('pre', get_string('connector_adl:path_example', 'tool_dataflows').
+        $mform->addElement('static', 'config_json_path_help', '', get_string('connector_adl:target_help', 'tool_dataflows') .
+            \html_writer::nonempty_tag('pre', get_string('connector_adl:path_example', 'tool_dataflows') .
                 get_string('path_help_examples', 'tool_dataflows')));
     }
 
@@ -155,7 +155,8 @@ trait adl_trait {
         string $date,
         string $path,
         string $querystring = '',
-        array $additionalheaders = []): string {
+        array $additionalheaders = []
+    ): string {
         if ($contentlength === '0') {
             $contentlength = '';
         }
@@ -177,20 +178,20 @@ trait adl_trait {
 
         // Build string to sign according to Azure specs.
         $stringtosign = implode("\n", [
-            strtoupper($method),                    // VERB.
-            "",                                     // Content-Encoding.
-            "",                                     // Content-Language.
-            $contentlength,                         // Content-Length.
-            "",                                     // Content-MD5.
-            $contenttype,                           // Content-Type.
-            "",                                     // Date (empty because we use x-ms-date).
-            "",                                     // If-Modified-Since.
-            "",                                     // If-Match.
-            "",                                     // If-None-Match.
-            "",                                     // If-Unmodified-Since.
-            "",                                     // Range.
-            implode("\n", $canonicalizedheaders),   // Canonicalized headers.
-            $this->get_canonicalized_resource($path, $querystring),  // Canonicalized resource.
+            strtoupper($method), // VERB.
+            "", // Content-Encoding.
+            "", // Content-Language.
+            $contentlength, // Content-Length.
+            "", // Content-MD5.
+            $contenttype, // Content-Type.
+            "", // Date (empty because we use x-ms-date).
+            "", // If-Modified-Since.
+            "", // If-Match.
+            "", // If-None-Match.
+            "", // If-Unmodified-Since.
+            "", // Range.
+            implode("\n", $canonicalizedheaders), // Canonicalized headers.
+            $this->get_canonicalized_resource($path, $querystring), // Canonicalized resource.
         ]);
 
         $signature = base64_encode(hash_hmac('sha256', $stringtosign, base64_decode($this->accesskey), true));

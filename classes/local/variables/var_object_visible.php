@@ -51,7 +51,6 @@ namespace tool_dataflows\local\variables;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class var_object_visible extends var_object {
-
     /** The separator used in fully qualified variable names. */
     public const LEVEL_SEPARATER = '.';
 

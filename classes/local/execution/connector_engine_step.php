@@ -25,7 +25,6 @@ namespace tool_dataflows\local\execution;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_engine_step extends engine_step {
-
     /**
      * True for flow steps, false for connector steps.
      *
@@ -45,7 +44,7 @@ class connector_engine_step extends engine_step {
         switch ($this->proceed_status()) {
             case self::PROCEED_GO:
                 try {
-                    $result = $this->steptype->execute(new \stdClass);
+                    $result = $this->steptype->execute(new \stdClass());
                     $this->steptype->log_vars();
                     if (!in_array($this->status, engine::STATUS_TERMINATORS)) {
                         if ($result !== false) {

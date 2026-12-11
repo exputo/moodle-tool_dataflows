@@ -35,7 +35,6 @@ use tool_dataflows\local\provider\expression_provider;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class parser {
-
     /** @var parser Signelton instance. */
     private static $instance = null;
 
@@ -173,8 +172,8 @@ class parser {
      * @return  \stdClass $yaml
      */
     public function evaluate_recursive($yaml, $variables) {
-        $resolvedvalues = new \stdClass;
-        $unresolvedvalues = new \stdClass;
+        $resolvedvalues = new \stdClass();
+        $unresolvedvalues = new \stdClass();
         foreach ($yaml as $key => &$string) {
             // If the field was NULL, then it should be skipped.
             if (is_null($string)) {

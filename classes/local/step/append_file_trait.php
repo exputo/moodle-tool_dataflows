@@ -28,7 +28,6 @@ use tool_dataflows\helper;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait append_file_trait {
-
     /**
      * Returns whether or not the step configured, has a side effect.
      *
@@ -126,7 +125,7 @@ trait append_file_trait {
         // If not chopping lines, then we can simply copy.
         if (empty($config->chopfirstline) || !file_exists($to) || !filesize($to) === 0) {
             $handle = fopen($from, 'r');
-            if (file_put_contents($to, $handle,  FILE_APPEND) === false) {
+            if (file_put_contents($to, $handle, FILE_APPEND) === false) {
                 throw new \moodle_exception('flow_copy_file:copy_failed', 'tool_dataflows', (object) [
                     'from' => $from,
                     'to' => $to,
@@ -139,7 +138,7 @@ trait append_file_trait {
         $contents = file_get_contents($from);
         $contents = preg_split('/\R/', $contents, 2);
         if (isset($contents[1])) {
-            if (file_put_contents($to, $contents[1],  FILE_APPEND) === false) {
+            if (file_put_contents($to, $contents[1], FILE_APPEND) === false) {
                 throw new \moodle_exception('flow_copy_file:copy_failed', 'tool_dataflows', (object) [
                     'from' => $from,
                     'to' => $to,

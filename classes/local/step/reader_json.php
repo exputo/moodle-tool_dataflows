@@ -31,7 +31,6 @@ use tool_dataflows\local\execution\iterators\dataflow_iterator;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class reader_json extends reader_step {
-
     /** @var string sort order descending key */
     const DESC = 'desc';
 
@@ -80,13 +79,16 @@ class reader_json extends reader_step {
         $arrayexpression = $config->arrayexpression;
         $expressionlanguage = new ExpressionLanguage();
         $returnarray = $expressionlanguage->evaluate(
-            $arrayexpression != '' ? 'data.'.$arrayexpression : 'data',
+            $arrayexpression != '' ? 'data.' . $arrayexpression : 'data',
             ['data' => $decodedjson]
         );
 
         if (is_null($returnarray)) {
-            throw new \moodle_exception(get_string('reader_json:failed_to_fetch_array',
-                'tool_dataflows', $config->arrayexpression));
+            throw new \moodle_exception(get_string(
+                'reader_json:failed_to_fetch_array',
+                'tool_dataflows',
+                $config->arrayexpression
+            ));
         }
 
         $sortbyexpression = $config->arraysortexpression;
@@ -126,11 +128,11 @@ class reader_json extends reader_step {
         $expressionlanguage = new ExpressionLanguage();
         usort($array, function ($a, $b) use ($sortbyexpression, $expressionlanguage) {
             $a = $expressionlanguage->evaluate(
-                'data.'.$sortbyexpression,
+                'data.' . $sortbyexpression,
                 ['data' => $a]
             );
             $b = $expressionlanguage->evaluate(
-                'data.'.$sortbyexpression,
+                'data.' . $sortbyexpression,
                 ['data' => $b]
             );
             return strnatcasecmp($a, $b) * $this->get_sort_order_direction();
@@ -185,7 +187,7 @@ class reader_json extends reader_step {
     public function form_add_custom_inputs(\MoodleQuickForm &$mform) {
         // JSON array source.
         $mform->addElement('text', 'config_pathtojson', get_string('reader_json:pathtojson', 'tool_dataflows'));
-        $mform->addElement('static', 'config_json_path_help', '',  get_string('path_help', 'tool_dataflows').
+        $mform->addElement('static', 'config_json_path_help', '', get_string('path_help', 'tool_dataflows') .
             \html_writer::nonempty_tag('pre', get_string('path_help_examples', 'tool_dataflows')));
 
         // Array iterator value.
@@ -200,24 +202,42 @@ class reader_json extends reader_step {
             'modified' => [1654058940],
             'errors' => [],
         ];
-        $jsonexample = html_writer::empty_tag('br').
+        $jsonexample = html_writer::empty_tag('br') .
             html_writer::nonempty_tag('pre', json_encode($arrayexample, JSON_PRETTY_PRINT));
         $expression = html_writer::nonempty_tag('code', 'data.list.users');
 
         $mform->addElement('text', 'config_arrayexpression', get_string('reader_json:arrayexpression', 'tool_dataflows'));
-        $mform->addElement('static', 'config_arrayexpression_help', '',
-            get_string('reader_json:arrayexpression_help', 'tool_dataflows',
-                ['jsonexample' => $jsonexample, 'expression' => $expression]));
+        $mform->addElement(
+            'static',
+            'config_arrayexpression_help',
+            '',
+            get_string(
+                'reader_json:arrayexpression_help',
+                'tool_dataflows',
+                ['jsonexample' => $jsonexample, 'expression' => $expression]
+            )
+        );
 
         // JSON array sort by.
         $mform->addElement('text', 'config_arraysortexpression', get_string('reader_json:arraysortexpression', 'tool_dataflows'));
-        $mform->addElement('static', 'config_arraysortexpression_help', '',
-            get_string('reader_json:arraysortexpression_help', 'tool_dataflows',
-                html_writer::nonempty_tag('code', 'userdetails.firstname')));
+        $mform->addElement(
+            'static',
+            'config_arraysortexpression_help',
+            '',
+            get_string(
+                'reader_json:arraysortexpression_help',
+                'tool_dataflows',
+                html_writer::nonempty_tag('code', 'userdetails.firstname')
+            )
+        );
 
         // JSON array sort order (ASC, DESC).
-        $mform->addElement('select', 'config_sortorder', get_string('reader_json:sortorder', 'tool_dataflows'),
-            ['asc' => get_string(self::ASC), 'desc' => get_string(self::DESC)]);
+        $mform->addElement(
+            'select',
+            'config_sortorder',
+            get_string('reader_json:sortorder', 'tool_dataflows'),
+            ['asc' => get_string(self::ASC), 'desc' => get_string(self::DESC)]
+        );
         $mform->addElement('static', 'config_sortorder_help', '', get_string('reader_json:sortorder_help', 'tool_dataflows'));
     }
 }

@@ -32,7 +32,6 @@ use tool_dataflows\step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class engine_step {
-
     /** @var int Cannot go forward. Must cancel. */
     const PROCEED_STOP = 0;
 

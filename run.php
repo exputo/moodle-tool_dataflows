@@ -84,7 +84,8 @@ echo $OUTPUT->header();
 
 $runnowurl = new moodle_url(
     '/admin/tool/dataflows/run.php',
-    ['dataflowid' => $dataflowid, 'confirm' => 1, 'sesskey' => sesskey(), 'dryrun' => $dryrun]);
+    ['dataflowid' => $dataflowid, 'confirm' => 1, 'sesskey' => sesskey(), 'dryrun' => $dryrun]
+);
 
 // The initial request just shows the confirmation page; doing nothing until confirmation.
 if (!$confirm) {
@@ -94,7 +95,8 @@ if (!$confirm) {
         // Confirm.
         new single_button($runnowurl, get_string('run_now', 'tool_dataflows')),
         // Cancel.
-        new single_button(new moodle_url($returnurl), get_string('cancel'), false));
+        new single_button(new moodle_url($returnurl), get_string('cancel'), false)
+    );
 
     echo $OUTPUT->footer();
     exit;
@@ -119,12 +121,14 @@ echo $OUTPUT->single_button($runnowurl, get_string('run_again', 'tool_dataflows'
 
 echo html_writer::link(
     new moodle_url('/admin/tool/dataflows/index.php'),
-    get_string('pluginmanage', 'tool_dataflows'));
+    get_string('pluginmanage', 'tool_dataflows')
+);
 
 echo html_writer::link(
     new moodle_url('/admin/tool/dataflows/view.php', ['id' => $dataflow->id]),
     get_string('back_to', 'tool_dataflows'),
-    ['class' => 'ml-2']);
+    ['class' => 'ml-2']
+);
 
 echo $OUTPUT->footer();
 

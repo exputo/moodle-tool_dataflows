@@ -33,8 +33,7 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_sql_reader_test extends \advanced_testcase {
-
+final class tool_dataflows_sql_reader_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -51,7 +50,7 @@ class tool_dataflows_sql_reader_test extends \advanced_testcase {
      * @throws \coding_exception
      * @throws \dml_exception
      */
-    public function test_reader() {
+    public function test_reader(): void {
         global $DB;
 
         $input = [
@@ -101,7 +100,7 @@ class tool_dataflows_sql_reader_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\step\reader_sql::validate_config
      * @throws \coding_exception
      */
-    public function test_validate_config() {
+    public function test_validate_config(): void {
         // Test valid configuration.
         $config = (object) ['sql' => 'SELECT * FROM {config}'];
         $reader = new reader_sql();
@@ -120,7 +119,7 @@ class tool_dataflows_sql_reader_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\reader_sql
      */
-    public function test_expressions_within_a_run() {
+    public function test_expressions_within_a_run(): void {
         global $DB;
 
         // Insert test records.
@@ -221,7 +220,7 @@ class tool_dataflows_sql_reader_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\reader_sql::construct_query
      */
-    public function test_sql_bad_type() {
+    public function test_sql_bad_type(): void {
         $dataflow = new dataflow();
         $dataflow->name = 'sql-bad';
         $dataflow->enabled = true;

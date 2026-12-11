@@ -36,7 +36,6 @@ use tool_dataflows\parser;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class flow_web_service extends flow_step {
-
     /** @var int[] number of output flows (min, max). */
     protected $outputflows = [0, 1];
 
@@ -77,11 +76,17 @@ class flow_web_service extends flow_step {
         ];
 
         $class = ['class' => 'badge badge-dark rounded-0'];
-        $outputexample['somekey'] = \html_writer::nonempty_tag('span', 'steps.' . ($this->stepdef->alias ?? 'alias') . '.somekey',
-            $class);
+        $outputexample['somekey'] = \html_writer::nonempty_tag(
+            'span',
+            'steps.' . ($this->stepdef->alias ?? 'alias') . '.somekey',
+            $class
+        );
         $outputexample['id'] = \html_writer::nonempty_tag('span', 'steps.' . ($this->stepdef->alias ?? 'alias') . '.id', $class);
-        $outputexample['username'] = \html_writer::nonempty_tag('span', 'steps.' . ($this->stepdef->alias ?? 'alias') . '.username',
-            $class);
+        $outputexample['username'] = \html_writer::nonempty_tag(
+            'span',
+            'steps.' . ($this->stepdef->alias ?? 'alias') . '.username',
+            $class
+        );
 
         $yaml = <<<EOF
 users:
@@ -113,19 +118,34 @@ EOF;
         }
         $mform->addElement('searchableselector', 'config_webservice', get_string('webservice', 'webservice'), $options, ['']);
 
-        $mform->addElement('static', 'config_webservice_help', '',
-            get_string('flow_web_service:webservice_help', 'tool_dataflows'));
+        $mform->addElement(
+            'static',
+            'config_webservice_help',
+            '',
+            get_string('flow_web_service:webservice_help', 'tool_dataflows')
+        );
 
         $mform->addElement('text', 'config_user', get_string('flow_web_service:user', 'tool_dataflows'));
         $mform->addHelpButton('config_user', 'flow_web_service:user', 'tool_dataflows');
 
-        $mform->addElement('textarea', 'config_parameters', get_string('flow_web_service:parameters', 'tool_dataflows'),
-            ['cols' => 50, 'rows' => 7]);
+        $mform->addElement(
+            'textarea',
+            'config_parameters',
+            get_string('flow_web_service:parameters', 'tool_dataflows'),
+            ['cols' => 50, 'rows' => 7]
+        );
         $mform->addHelpButton('config_parameters', 'flow_web_service:parameters', 'tool_dataflows');
-        $mform->addElement('static', 'parameters_help', '',
-            get_string('flow_web_service:field_parameters_help', 'tool_dataflows', $examples));
+        $mform->addElement(
+            'static',
+            'parameters_help',
+            '',
+            get_string('flow_web_service:field_parameters_help', 'tool_dataflows', $examples)
+        );
 
-        $mform->addElement('select', 'config_failure', get_string('flow_web_service:failure', 'tool_dataflows'),
+        $mform->addElement(
+            'select',
+            'config_failure',
+            get_string('flow_web_service:failure', 'tool_dataflows'),
             [
                 'abortflow' => get_string('flow_web_service:abortflow', 'tool_dataflows'),
                 'skiprecord' => get_string('flow_web_service:skiprecord', 'tool_dataflows'),
@@ -133,7 +153,7 @@ EOF;
         );
         $mform->addHelpButton('config_failure', 'flow_web_service:failure', 'tool_dataflows');
 
-        $mform->addElement('text' , 'config_path', get_string('flow_web_service:path', 'tool_dataflows'));
+        $mform->addElement('text', 'config_path', get_string('flow_web_service:path', 'tool_dataflows'));
         $mform->hideIf('config_path', 'config_failure', 'neq', 'skiprecord');
         $mform->disabledIf('config_path', 'config_failure', 'neq', 'skiprecord');
     }
@@ -154,8 +174,20 @@ EOF;
         }
         if ($config->user) {
             // Gets user count and checks whether deleted and confirmed.
-            $user = get_users(false, '', true, null, 'firstname ASC', '', '', '', '', '*', 'username = :username',
-                ['username' => $config->user]);
+            $user = get_users(
+                false,
+                '',
+                true,
+                null,
+                'firstname ASC',
+                '',
+                '',
+                '',
+                '',
+                '*',
+                'username = :username',
+                ['username' => $config->user]
+            );
             if (!$user) {
                 $errors['config_user'] = get_string('config_user_invalid', 'tool_dataflows', $config->user, true);
             }
@@ -289,9 +321,11 @@ EOF;
             }
             // Validate params, this also sorts the params properly, we need the correct order in the next part.
             $callable = [$externalfunctioninfo->classname, 'validate_parameters'];
-            $params = call_user_func($callable,
-                                     $externalfunctioninfo->parameters_desc,
-                                     $args);
+            $params = call_user_func(
+                $callable,
+                $externalfunctioninfo->parameters_desc,
+                $args
+            );
             $params = array_values($params);
 
             // Allow any Moodle plugin a chance to override this call. This is a convenient spot to

@@ -30,7 +30,6 @@ use tool_dataflows\local\execution\engine_step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class connector_step extends base_step {
-
     /** @var int[] number of input connectors (min, max) */
     protected $inputconnectors = [0, 1];
 

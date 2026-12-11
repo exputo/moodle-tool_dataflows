@@ -33,7 +33,7 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_flow_sql_test extends \advanced_testcase {
+final class tool_dataflows_flow_sql_test extends \advanced_testcase {
     /**
      * Test workflow.
      * @var \tool_dataflows\dataflow
@@ -42,13 +42,13 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
 
     /**
      * Test writer.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $writer;
 
     /**
      * Test reader.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $reader;
 
@@ -60,7 +60,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
 
     /**
      * Test output path.
-     * @var
+     * @var string|false
      */
     protected $outputpath;
 
@@ -146,7 +146,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_sql::execute
      */
-    public function test_execute() {
+    public function test_execute(): void {
         global $DB;
 
         // By default 1 course always exists.
@@ -177,7 +177,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_sql::execute
      */
-    public function test_execute_with_expressions() {
+    public function test_execute_with_expressions(): void {
         // Create a course and set its ID as a config variable to use in a query.
         $course = $this->getDataGenerator()->create_course();
         $iteratorcount = 5;
@@ -212,7 +212,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_sql::execute
      */
-    public function test_execute_bad_sql() {
+    public function test_execute_bad_sql(): void {
         $this->create_iterator_data(1);
 
         // Execute a query where the sql is not well formed.
@@ -237,7 +237,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_sql::execute
      */
-    public function test_execute_no_records() {
+    public function test_execute_no_records(): void {
         $this->create_iterator_data(1);
 
         // Execute a query where no records are returned.
@@ -262,7 +262,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_sql::execute
      */
-    public function test_execute_multiple_records() {
+    public function test_execute_multiple_records(): void {
         global $DB;
         $this->create_iterator_data(1);
 
@@ -288,7 +288,7 @@ class tool_dataflows_flow_sql_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_sql::validate_config
      */
-    public function test_validate_config() {
+    public function test_validate_config(): void {
         // Test valid configuration.
         $config = (object) ['sql' => 'SELECT * FROM {course}'];
         $flow = new flow_sql();

@@ -32,10 +32,9 @@ use tool_dataflows\local\execution\iterators\dataflow_iterator;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class flow_cap extends flow_step {
-
     /**
-     * Upstream interator.
-     * @var
+     * Upstream iterator.
+     * @var \tool_dataflows\local\execution\iterators\iterator
      */
     protected $upstream;
 

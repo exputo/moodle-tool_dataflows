@@ -31,7 +31,6 @@ use tool_dataflows\step;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class step_service {
-
     /**
      * Returns a list of upstream step ids part of the same flow given an engine step
      *

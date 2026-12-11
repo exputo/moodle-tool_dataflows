@@ -27,7 +27,7 @@ use tool_dataflows\local\execution\engine;
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_flow_transformer_filter_test extends \advanced_testcase {
+final class tool_dataflows_flow_transformer_filter_test extends \advanced_testcase {
     /** Test data. */
     const TEST_DATA = [
         ['a' => '1', 'b' => 'a_1_b'],
@@ -68,6 +68,7 @@ class tool_dataflows_flow_transformer_filter_test extends \advanced_testcase {
      */
     protected function tearDown(): void {
         $this->basedir = null;
+        parent::tearDown();
     }
 
     /**
@@ -78,7 +79,7 @@ class tool_dataflows_flow_transformer_filter_test extends \advanced_testcase {
      * @param string $expr
      * @param array $expected
      */
-    public function test_filter(string $expr, array $expected) {
+    public function test_filter(string $expr, array $expected): void {
 
         // Perform the test.
         set_config('permitted_dirs', $this->basedir, 'tool_dataflows');

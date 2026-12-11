@@ -24,7 +24,6 @@ namespace tool_dataflows\local\hooks;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class after_config {
-
     /**
      * Hook to be run after initial site config.
      *
@@ -39,6 +38,6 @@ class after_config {
     public static function callback(\core\hook\after_config $hook): void {
         global $CFG;
 
-        require_once($CFG->dirroot. '/admin/tool/dataflows/lib.php');
+        require_once($CFG->dirroot . '/admin/tool/dataflows/lib.php');
     }
 }

@@ -223,7 +223,7 @@ class dataflow extends persistent {
                 ++$numtriggers;
             }
             $stepvalidation = $step->validate_step();
-            $prefix = \html_writer::tag('b', $step->name). ': ';
+            $prefix = \html_writer::tag('b', $step->name) . ': ';
             if ($stepvalidation !== true) {
                 // Additionally, prefix all step validation with something to
                 // make it easier to identify from the dataflow details page.
@@ -233,7 +233,8 @@ class dataflow extends persistent {
                     array_map(function ($k) use ($step) {
                         return $step->id . $k;
                     }, array_keys($prefixed)),
-                    $prefixed);
+                    $prefixed
+                );
 
                 $errors = array_merge($errors, $prefixed);
 
@@ -352,7 +353,7 @@ class dataflow extends persistent {
 
         // Fetch any step ids that weren't listed as part of an edge.
         $stepstoexclude = !empty($attachednodes) ? $attachednodes : [0]; // Assumption steps will NOT have an id of zero.
-        list($stepidin, $inparams) = $DB->get_in_or_equal($stepstoexclude, SQL_PARAMS_NAMED);
+        [$stepidin, $inparams] = $DB->get_in_or_equal($stepstoexclude, SQL_PARAMS_NAMED);
         $params = array_merge(['dataflowid' => $this->id], $inparams);
         $sql = "SELECT id
                   FROM {tool_dataflows_steps}
@@ -682,8 +683,10 @@ class dataflow extends persistent {
 
             // Inserts the stored config if it is a new config.
             if (!$DB->record_exists('tool_dataflows_versions', ['dataflowid' => $this->id, 'confighash' => $newconfighash])) {
-                $DB->insert_record('tool_dataflows_versions',
-                    (object) ['dataflowid' => $this->id, 'confighash' => $newconfighash, 'configyaml' => $configyaml]);
+                $DB->insert_record(
+                    'tool_dataflows_versions',
+                    (object) ['dataflowid' => $this->id, 'confighash' => $newconfighash, 'configyaml' => $configyaml]
+                );
             }
             // Set the config hash in dataflows table.
             $DB->update_record('tool_dataflows', (object) ['id' => $this->id, 'confighash' => $newconfighash]);

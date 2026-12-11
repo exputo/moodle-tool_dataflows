@@ -32,10 +32,10 @@ use core_privacy\local\request\writer;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class provider implements \core_privacy\local\metadata\provider,
-                          \core_privacy\local\request\plugin\provider,
-                          \core_privacy\local\request\core_userlist_provider {
-
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Returns meta data about this system.
      *
@@ -213,7 +213,7 @@ class provider implements \core_privacy\local\metadata\provider,
         $dataflowids = array_merge($dataflowids, array_column($records, 'id'));
 
         // Step ids from dataflowid.
-        list($insql, $inparams) = $DB->get_in_or_equal($dataflowids);
+        [$insql, $inparams] = $DB->get_in_or_equal($dataflowids);
         $sql = "SELECT * FROM {tool_dataflows_steps} WHERE dataflowid $insql";
         $records = $DB->get_records_sql($sql, $inparams);
         $stepids = array_merge($stepids, array_column($records, 'id'));
@@ -230,7 +230,7 @@ class provider implements \core_privacy\local\metadata\provider,
         $DB->delete_records('tool_dataflows_runs', ['userid' => $userid]);
 
         // Delete any related step_depends records.
-        list($insql, $inparams) = $DB->get_in_or_equal($stepids);
+        [$insql, $inparams] = $DB->get_in_or_equal($stepids);
         $sql = "stepid $insql";
         $DB->delete_records_select('tool_dataflows_step_depends', $sql, $inparams);
         $sql = "dependson $insql";
@@ -241,7 +241,7 @@ class provider implements \core_privacy\local\metadata\provider,
         $DB->delete_records_select('tool_dataflows_steps', $sql, $inparams);
 
         // Delete any related dataflow records.
-        list($insql, $inparams) = $DB->get_in_or_equal($dataflowids);
+        [$insql, $inparams] = $DB->get_in_or_equal($dataflowids);
         $sql = "id $insql";
         $DB->delete_records_select('tool_dataflows', $sql, $inparams);
     }

@@ -27,7 +27,6 @@ use tool_dataflows\helper;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait file_put_content_trait {
-
     /**
      * Return the definition of the fields available in this form.
      *
@@ -48,8 +47,11 @@ trait file_put_content_trait {
     public function form_add_custom_inputs(\MoodleQuickForm &$mform) {
         $mform->addElement('text', 'config_path', get_string('out_path', 'tool_dataflows'));
 
-        $mform->addElement('static', 'config_source_desc', '',
-            get_string('out_path_help', 'tool_dataflows').
+        $mform->addElement(
+            'static',
+            'config_source_desc',
+            '',
+            get_string('out_path_help', 'tool_dataflows') .
             \html_writer::nonempty_tag('pre', get_string('path_help_examples', 'tool_dataflows'))
         );
 

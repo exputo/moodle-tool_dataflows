@@ -29,7 +29,6 @@ use tool_dataflows\task\process_dataflows;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class trigger_cron extends trigger_step {
-
     /**
      * Return the definition of the fields available in this form.
      *

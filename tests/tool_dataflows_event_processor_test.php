@@ -33,8 +33,7 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_event_processor_test extends \advanced_testcase {
-
+final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Test workflow.
      * @var \tool_dataflows\dataflow
@@ -43,13 +42,13 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Test writer.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $writer;
 
     /**
      * Test reader.
-     * @var
+     * @var \tool_dataflows\step
      */
     protected $reader;
 
@@ -62,7 +61,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Test output path.
-     * @var
+     * @var string|false
      */
     protected $outputpath;
 
@@ -82,7 +81,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_add_and_consume_event() {
+    public function test_add_and_consume_event(): void {
         global $DB;
         event_processor::add_triggered_event(1, 1, 'data');
         $events = $DB->get_records(event_processor::TABLE);
@@ -99,7 +98,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_getting_events() {
+    public function test_getting_events(): void {
         event_processor::add_triggered_event(1, 1, 'data');
         event_processor::add_triggered_event(1, 1, 'data');
         event_processor::add_triggered_event(2, 1, 'data');
@@ -127,7 +126,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_process_event_adhocqueued() {
+    public function test_process_event_adhocqueued(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
@@ -169,7 +168,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_process_event_adhoc() {
+    public function test_process_event_adhoc(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOC);
@@ -215,7 +214,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_process_event_immediate() {
+    public function test_process_event_immediate(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_IMMEDIATELY);
@@ -245,7 +244,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_process_event_immediate_dryrun() {
+    public function test_process_event_immediate_dryrun(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
@@ -277,7 +276,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_process_event_disabled() {
+    public function test_process_event_disabled(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         // Create a dataflow and disable it.
@@ -301,7 +300,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_event_reader_deleted() {
+    public function test_event_reader_deleted(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         // Create a dataflow and record an event for it.
@@ -332,7 +331,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_event_trigger_event_changed() {
+    public function test_event_trigger_event_changed(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         // Create a dataflow and record an event for it.
@@ -380,7 +379,7 @@ class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\event_processor::add_triggered_event
      * @covers \tool_dataflows\local\event_processor::consume_event
      */
-    public function test_non_concurrent_adhoc_dataflow() {
+    public function test_non_concurrent_adhoc_dataflow(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
 
         // Create a dataflow with adhoc processing, but concurrency disabled.

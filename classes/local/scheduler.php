@@ -25,7 +25,6 @@ namespace tool_dataflows\local;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class scheduler {
-
     /** The table name. */
     public const TABLE = 'tool_dataflows_schedule';
 
@@ -81,7 +80,8 @@ class scheduler {
         int $stepid,
         int $retrytime,
         int $scheduledtime,
-        int $retriesallowed) {
+        int $retriesallowed
+    ) {
 
         global $DB;
         $schedule = $DB->get_record(self::TABLE, ['dataflowid' => $dataflowid, 'stepid' => $stepid]);

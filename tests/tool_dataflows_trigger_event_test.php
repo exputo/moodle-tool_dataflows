@@ -27,8 +27,7 @@ use tool_dataflows\local\event_processor;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_trigger_event_test extends \advanced_testcase {
-
+final class tool_dataflows_trigger_event_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -43,7 +42,7 @@ class tool_dataflows_trigger_event_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\trigger_event::validate_config
      */
-    public function test_validate_config() {
+    public function test_validate_config(): void {
         $reader = new trigger_event();
 
         // Test a valid configuration.

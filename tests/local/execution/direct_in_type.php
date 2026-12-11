@@ -29,7 +29,6 @@ use tool_dataflows\local\step\reader_step;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class direct_in_type extends reader_step {
-
     /** @var int[] number of input flows (min, max), zero for readers. */
     protected $inputflows = [0, 0];
 

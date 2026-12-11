@@ -34,8 +34,7 @@ require_once(__DIR__ . '/local/execution/direct_in_type.php');
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_abort_test extends \advanced_testcase {
-
+final class tool_dataflows_abort_test extends \advanced_testcase {
     /**
      * Set up before each test
      */
@@ -49,8 +48,8 @@ class tool_dataflows_abort_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_abort
      */
-    public function test_abort_call() {
-        list($dataflow, $steps) = test_dataflows::sequence([
+    public function test_abort_call(): void {
+        [$dataflow, $steps] = test_dataflows::sequence([
             'reader' => direct_in_type::class,
             'abort' => flow_abort::class,
         ]);

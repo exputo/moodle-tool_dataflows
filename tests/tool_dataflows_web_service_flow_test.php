@@ -32,7 +32,7 @@ use tool_dataflows\local\step\flow_web_service;
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_web_service_flow_test extends \advanced_testcase {
+final class tool_dataflows_web_service_flow_test extends \advanced_testcase {
     use application_trait;
 
     /**
@@ -50,9 +50,9 @@ class tool_dataflows_web_service_flow_test extends \advanced_testcase {
      * @runInSeparateProcess
      * @covers \tool_dataflows\local\step\flow_web_service::execute
      */
-    public function test_execute() {
+    public function test_execute(): void {
         global $DB, $CFG;
-        require_once($CFG->libdir.'/externallib.php');
+        require_once($CFG->libdir . '/externallib.php');
         $originalusercount = $DB->count_records('user');
 
         $dataflow = new dataflow();
@@ -201,9 +201,9 @@ EOF;
      * @covers \tool_dataflows\local\step\flow_web_service::validate_config
      * @throws \coding_exception
      */
-    public function test_validate_config() {
+    public function test_validate_config(): void {
         global $CFG;
-        require_once($CFG->libdir.'/externallib.php');
+        require_once($CFG->libdir . '/externallib.php');
         $user = $this->getDataGenerator()->create_user(['deleted' => 1]);
         $this->setUser($user);
 

@@ -32,7 +32,6 @@ require_once($CFG->libdir . '/filelib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait curl_trait {
-
     /**
      * Returns whether or not the step configured, has a side effect.
      *
@@ -135,20 +134,32 @@ trait curl_trait {
         $mform->addGroup($urlarray, 'buttonar', get_string('connector_curl:curl', 'tool_dataflows'), [' '], false);
         $mform->addRule('buttonar', get_string('required'), 'required', null, 'server');
 
-        $mform->addElement('textarea', 'config_headers', get_string('connector_curl:headers', 'tool_dataflows'),
-                ['cols' => 50, 'rows' => 7]);
+        $mform->addElement(
+            'textarea',
+            'config_headers',
+            get_string('connector_curl:headers', 'tool_dataflows'),
+            ['cols' => 50, 'rows' => 7]
+        );
         $mform->addElement('static', 'headers_help', '', get_string('connector_curl:field_headers_help', 'tool_dataflows', $ex));
 
-        $mform->addElement('textarea' , 'config_rawpostdata', get_string('connector_curl:rawpostdata', 'tool_dataflows'),
-                ['cols' => 50, 'rows' => 7]);
+        $mform->addElement(
+            'textarea',
+            'config_rawpostdata',
+            get_string('connector_curl:rawpostdata', 'tool_dataflows'),
+            ['cols' => 50, 'rows' => 7]
+        );
 
         $mform->addElement('text', 'config_destination', get_string('connector_curl:destination', 'tool_dataflows'));
         $mform->addHelpButton('config_destination', 'connector_curl:destination', 'tool_dataflows');
-        $mform->addElement('static', 'config_path_help', '',  get_string('path_help', 'tool_dataflows').
+        $mform->addElement('static', 'config_path_help', '', get_string('path_help', 'tool_dataflows') .
             \html_writer::nonempty_tag('pre', get_string('path_help_examples', 'tool_dataflows')));
 
-        $mform->addElement('checkbox', 'config_sideeffects', get_string('connector_curl:sideeffects', 'tool_dataflows'),
-                get_string('yes'));
+        $mform->addElement(
+            'checkbox',
+            'config_sideeffects',
+            get_string('connector_curl:sideeffects', 'tool_dataflows'),
+            get_string('yes')
+        );
         $mform->addHelpButton('config_sideeffects', 'connector_curl:sideeffects', 'tool_dataflows');
 
         $mform->hideIf('config_rawpostdata', 'config_method', 'eq', 'get');

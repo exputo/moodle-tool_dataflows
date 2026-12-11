@@ -28,7 +28,6 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\service\secret_service;
-use tool_dataflows\local\step\connector_s3;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -36,54 +35,8 @@ global $CFG;
 
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(__DIR__ . '/application_trait.php');
-require_once($CFG->libdir.'/tablelib.php');
-
-/**
- * Child class of connector_s3 with enforced secrets used for testing
- *
- * @package    tool_dataflows
- * @author     Kevin Pham <kevinpham@catalyst-au.net>
- * @copyright  Catalyst IT, 2022
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-class tiny_connector_s3 extends connector_s3 {
-
-    /**
-     * Returns the name of this step.
-     *
-     * @return string
-     */
-    public function get_name(): string {
-        return 'stepname';
-    }
-
-    /**
-     * Return the definition of the fields available in this form.
-     *
-     * @return array
-     */
-    public static function form_define_fields(): array {
-        return [
-            'bucket'            => ['type' => PARAM_TEXT],
-            'region'            => ['type' => PARAM_TEXT],
-            'key'               => ['type' => PARAM_TEXT],
-            'secret'            => ['type' => PARAM_TEXT, 'secret' => true],
-            'source'            => ['type' => PARAM_TEXT],
-            'target'            => ['type' => PARAM_TEXT],
-            'sourceremote'      => ['type' => PARAM_BOOL],
-        ];
-    }
-
-    /**
-     * This will not perform s3 operations and will do effectively nothing.
-     *
-     * @param  mixed|null $input
-     * @return mixed
-     */
-    public function execute($input = null) {
-        return true;
-    }
-}
+require_once($CFG->libdir . '/tablelib.php');
+require_once(__DIR__ . '/fixtures/tiny_connector_s3.php');
 
 /**
  * Secret service tests for tool_dataflows
@@ -93,7 +46,7 @@ class tiny_connector_s3 extends connector_s3 {
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_secret_service_test extends \advanced_testcase {
+final class tool_dataflows_secret_service_test extends \advanced_testcase {
     use application_trait;
 
     /** A secret that shouldn't be known */
@@ -142,8 +95,8 @@ class tool_dataflows_secret_service_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
-    public function test_secrets_redaction_for_some_fields() {
-        $secretservice = new secret_service;
+    public function test_secrets_redaction_for_some_fields(): void {
+        $secretservice = new secret_service();
         $fields = (object) [
             'name' => 'Bruce Banner',
             'secretkey' => 'iamalwaysangry',
@@ -160,7 +113,7 @@ class tool_dataflows_secret_service_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
-    public function test_secret_redaction_in_logs_and_during_run() {
+    public function test_secret_redaction_in_logs_and_during_run(): void {
         global $DB;
 
         [$dataflow] = $this->create_dataflow();
@@ -198,7 +151,7 @@ class tool_dataflows_secret_service_test extends \advanced_testcase {
      * @covers \tool_dataflows\step::get_export_data
      * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
-    public function test_secret_redaction_for_exports() {
+    public function test_secret_redaction_for_exports(): void {
         [$dataflow, $steps] = $this->create_dataflow();
         $exportdata = $dataflow->get_export_data();
         $this->assertNotEquals(self::SECRET, $exportdata['steps']['s3copy']['config']['secret']);
@@ -215,7 +168,7 @@ class tool_dataflows_secret_service_test extends \advanced_testcase {
      * @covers \tool_dataflows\steps_table::col_config
      * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
-    public function test_secret_redaction_for_table_display() {
+    public function test_secret_redaction_for_table_display(): void {
         [$dataflow, $steps] = $this->create_dataflow();
 
         // Set up table.

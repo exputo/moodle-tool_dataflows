@@ -29,8 +29,7 @@ use tool_dataflows\local\step\flow_append_file;
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_append_file_step_test extends \advanced_testcase {
-
+final class tool_dataflows_append_file_step_test extends \advanced_testcase {
     /** Test file data. */
     const TEST_FILE_DATA = [
         'a.txt' => 'blah! vlah',
@@ -84,6 +83,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      */
     protected function tearDown(): void {
         $this->basedir = null;
+        parent::tearDown();
     }
 
     /**
@@ -91,7 +91,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\connector_remove_file::has_side_effect()
      */
-    public function test_has_sideeffect_default() {
+    public function test_has_sideeffect_default(): void {
         $steptype = new local\step\connector_remove_file();
         $this->assertTrue($steptype->has_side_effect());
     }
@@ -104,7 +104,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      * @param string $file
      * @param bool $expected
      */
-    public function test_has_sideeffect(string $file, bool $expected) {
+    public function test_has_sideeffect(string $file, bool $expected): void {
         set_config('permitted_dirs', $this->basedir, 'tool_dataflows');
         set_config(
             'global_vars',
@@ -141,7 +141,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_append_file
      */
-    public function test_append_one_file() {
+    public function test_append_one_file(): void {
         // Remove the destination file.
         if (file_exists($this->basedir . self::OUT_FILE_NAME)) {
             unlink($this->basedir . self::OUT_FILE_NAME);
@@ -166,7 +166,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_append_file
      */
-    public function test_append_many_files() {
+    public function test_append_many_files(): void {
         // Set up files that will be appended to.
         foreach (self::EXISTING_FILE_DATA as $filename => $filecontent) {
             $path = $this->basedir . '_' . $filename;
@@ -199,7 +199,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_append_file
      */
-    public function test_append_dir() {
+    public function test_append_dir(): void {
         global $CFG;
         require_once($CFG->dirroot . '/backup/cc/cc_lib/gral_lib/pathutils.php');
 
@@ -246,7 +246,7 @@ class tool_dataflows_append_file_step_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\local\step\flow_append_file
      */
-    public function test_strip_first_line() {
+    public function test_strip_first_line(): void {
         // Remove the destination file.
         if (file_exists($this->basedir . self::OUT_FILE_NAME)) {
             unlink($this->basedir . self::OUT_FILE_NAME);

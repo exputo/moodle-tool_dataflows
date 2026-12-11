@@ -27,26 +27,25 @@ use tool_dataflows\helper;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait directory_file_list_trait {
-
     /**
      * @var string The default pattern for matching files.
      */
-    static protected $patterndefault = '*';
+    protected static $patterndefault = '*';
 
     /**
      * @var int The default offset.
      */
-    static protected $offsetdefault = 0;
+    protected static $offsetdefault = 0;
 
     /**
      * @var int The default limit (effectively infinity).
      */
-    static protected $lmiitdefault = 0;
+    protected static $lmiitdefault = 0;
 
     /**
      * @var string The format of the return value
      */
-    static protected $returnvaluedefault = 'basename';
+    protected static $returnvaluedefault = 'basename';
 
     /**
      * Return the definition of the fields available in this form.
@@ -87,7 +86,10 @@ trait directory_file_list_trait {
 
         // Return value.
         $mform->addElement(
-            'select', 'config_returnvalue', get_string('directory_file_list:returnvalue', 'tool_dataflows'), [
+            'select',
+            'config_returnvalue',
+            get_string('directory_file_list:returnvalue', 'tool_dataflows'),
+            [
                 'basename' => get_string('directory_file_list:basename', 'tool_dataflows'),
                 'relativepath' => get_string('directory_file_list:relativepath', 'tool_dataflows'),
                 'absolutepath' => get_string('directory_file_list:absolutepath', 'tool_dataflows'),
@@ -96,7 +98,10 @@ trait directory_file_list_trait {
 
         // Sort.
         $mform->addElement(
-            'select', 'config_sort', get_string('directory_file_list:sort', 'tool_dataflows'), [
+            'select',
+            'config_sort',
+            get_string('directory_file_list:sort', 'tool_dataflows'),
+            [
                 'alpha' => get_string('directory_file_list:alpha', 'tool_dataflows'),
                 'alpha_reverse' => get_string('directory_file_list:alpha_reverse', 'tool_dataflows'),
                 'natural' => get_string('directory_file_list:natural', 'tool_dataflows'),
@@ -199,7 +204,8 @@ trait directory_file_list_trait {
         // Apply filter for excluding directories/folders.
         // This is not related to recursive lookups in any way.
         $filelist = array_filter(
-            $filelist, function ($pathname) use ($includedir, $pattern) {
+            $filelist,
+            function ($pathname) use ($includedir, $pattern) {
                 $filename = basename($pathname);
                 if ($filename === '.' || $filename === '..') {
                     return false;
@@ -223,7 +229,8 @@ trait directory_file_list_trait {
             $filelist = array_map(
                 function ($filename) {
                     return basename($filename);
-                }, $filelist
+                },
+                $filelist
             );
         }
 
@@ -233,7 +240,8 @@ trait directory_file_list_trait {
             $filelist = array_map(
                 function ($filename) use ($basepath) {
                     return str_replace($basepath . DIRECTORY_SEPARATOR, '', $filename);
-                }, $filelist
+                },
+                $filelist
             );
         }
 

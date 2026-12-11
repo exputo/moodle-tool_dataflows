@@ -25,7 +25,6 @@ namespace tool_dataflows\local;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class event_processor {
-
     /**
      * Executes the event's linked dataflow immediately within the same thread.
      *

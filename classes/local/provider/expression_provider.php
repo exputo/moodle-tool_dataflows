@@ -30,7 +30,6 @@ use Symfony\Component\ExpressionLanguage\ExpressionFunctionProviderInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class expression_provider implements ExpressionFunctionProviderInterface {
-
     /**
      * Returns the functions made available as helpers to expressions
      *
@@ -47,20 +46,16 @@ class expression_provider implements ExpressionFunctionProviderInterface {
         });
 
         // Isset as a function.
-        $isset = new ExpressionFunction('isset', function ($str)
-        {
+        $isset = new ExpressionFunction('isset', function ($str) {
             return sprintf('isset(%1$s)', $str);
-        }, function ($arguments, $var)
-        {
+        }, function ($arguments, $var) {
             return isset($var);
         });
 
         // Get variable (to handle dynamic variable names).
-        $getvar = new ExpressionFunction('get_var', function ($str)
-        {
+        $getvar = new ExpressionFunction('get_var', function ($str) {
             return sprintf('get_var(%1$s)', $str);
-        }, function ($arguments, $var)
-        {
+        }, function ($arguments, $var) {
             if (isset($arguments['root'])) {
                 $result = $arguments['root']->get($var);
                 return $result;

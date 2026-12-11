@@ -32,5 +32,4 @@ class flow_log extends flow_step {
 
     /** @var int[] number of output connectors (min, max) */
     protected $outputconnectors = [0, 1];
-
 }

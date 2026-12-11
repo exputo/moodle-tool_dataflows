@@ -30,7 +30,6 @@ use tool_dataflows\local\execution\engine;
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dataflow_runs extends check {
-
     /**
      * Get the short check name
      *
@@ -66,14 +65,16 @@ class dataflow_runs extends check {
 
         foreach ($enableddataflows as $flow) {
             $dataflow = new dataflow($flow->id);
-            $dataflowlink = \html_writer::link(new \moodle_url('/admin/tool/dataflows/view.php',
-                ['id' => $dataflow->id]), $dataflow->name);
+            $dataflowlink = \html_writer::link(new \moodle_url(
+                '/admin/tool/dataflows/view.php',
+                ['id' => $dataflow->id]
+            ), $dataflow->name);
 
             // Get array of runs limited to 1, the most recent run.
             $lastrunarray = $dataflow->get_runs(1);
             if (empty($lastrunarray)) {
                 // No runs exist for this dataflow, add info to details.
-                $details .= $dataflowlink.': '.get_string('check:dataflows_no_runs', 'tool_dataflows');
+                $details .= $dataflowlink . ': ' . get_string('check:dataflows_no_runs', 'tool_dataflows');
                 $details .= \html_writer::empty_tag('br');
                 continue;
             }
@@ -81,17 +82,22 @@ class dataflow_runs extends check {
             $lastrun = $lastrunarray[0];
             $runs = true;
             $runstate = engine::STATUS_LABELS[$lastrun->status];
-            $runresultlink = \html_writer::link(new \moodle_url('/admin/tool/dataflows/view-run.php',
-                ['id' => $lastrun->id]), get_string('check:dataflows_run_status', 'tool_dataflows',
-                ['name' => $lastrun->name, 'state' => $runstate]));
+            $runresultlink = \html_writer::link(new \moodle_url(
+                '/admin/tool/dataflows/view-run.php',
+                ['id' => $lastrun->id]
+            ), get_string(
+                'check:dataflows_run_status',
+                'tool_dataflows',
+                ['name' => $lastrun->name, 'state' => $runstate]
+            ));
 
             if ($runstate === 'aborted') {
                 // Last run aborted, return error and add run info to summary.
-                $summary .= $dataflowlink.': '.$runresultlink.\html_writer::empty_tag('br');
+                $summary .= $dataflowlink . ': ' . $runresultlink . \html_writer::empty_tag('br');
                 $status = result::ERROR;
             }
             // Add run info to details.
-            $details .= $dataflowlink.': '.$runresultlink;
+            $details .= $dataflowlink . ': ' . $runresultlink;
             $details .= \html_writer::empty_tag('br');
         }
 

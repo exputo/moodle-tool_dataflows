@@ -35,7 +35,6 @@ use tool_dataflows\local\variables\var_object_visible;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait set_variable_trait {
-
     /**
      * Returns whether or not the step configured, has a side effect
      *
@@ -116,7 +115,7 @@ trait set_variable_trait {
         $currentlevel = $vars;
         for ($i = 2; $i < count($levels); $i++) {
             if ($lastlevel !== $levels[$i]) {
-                $currentlevel->{$levels[$i]} = new \stdClass;
+                $currentlevel->{$levels[$i]} = new \stdClass();
                 $currentlevel = $currentlevel->{$levels[$i]};
             } else {
                 $currentlevel->{$levels[$i]} = $value;

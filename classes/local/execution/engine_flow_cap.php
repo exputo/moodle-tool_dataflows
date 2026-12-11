@@ -26,7 +26,6 @@ namespace tool_dataflows\local\execution;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class engine_flow_cap extends flow_engine_step {
-
     /**
      * Attempt to execute the step. If flowing, will run the iterator.
      *

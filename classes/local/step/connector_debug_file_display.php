@@ -26,7 +26,6 @@ use tool_dataflows\helper;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector_debug_file_display extends connector_step {
-
     /**
      * Executes the step
      *
@@ -88,8 +87,7 @@ class connector_debug_file_display extends connector_step {
     public function form_add_custom_inputs(\MoodleQuickForm &$mform) {
         // Stream name.
         $mform->addElement('text', 'config_streamname', get_string('writer_stream:streamname', 'tool_dataflows'), ['size' => '50']);
-        $mform->addElement('static', 'config_streamname_help', '', get_string('path_help', 'tool_dataflows').
+        $mform->addElement('static', 'config_streamname_help', '', get_string('path_help', 'tool_dataflows') .
             \html_writer::nonempty_tag('pre', get_string('path_help_examples', 'tool_dataflows')));
     }
 }
-

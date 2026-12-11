@@ -27,7 +27,6 @@ use tool_dataflows\dataflow;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class process_dataflow_ad_hoc extends \core\task\adhoc_task {
-
     /**
      * Run the dataflow.
      */

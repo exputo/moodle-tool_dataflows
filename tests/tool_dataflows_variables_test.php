@@ -36,7 +36,7 @@ require_once(__DIR__ . '/application_trait.php');
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class tool_dataflows_variables_test extends \advanced_testcase {
+final class tool_dataflows_variables_test extends \advanced_testcase {
     use application_trait;
 
     /**
@@ -53,7 +53,7 @@ class tool_dataflows_variables_test extends \advanced_testcase {
      * @covers \tool_dataflows\dataflow::get_variables
      * @covers \tool_dataflows\local\execution\engine::get_variables
      */
-    public function test_variable_parsing_involving_self_recursion() {
+    public function test_variable_parsing_involving_self_recursion(): void {
         // Create the dataflow.
         $dataflow = new dataflow();
         $dataflow->name = 'readwrite';
@@ -102,7 +102,7 @@ class tool_dataflows_variables_test extends \advanced_testcase {
      * @covers \tool_dataflows\dataflow::get_variables
      * @covers \tool_dataflows\local\execution\engine::get_variables
      */
-    public function test_variable_parsing_involving_indirect_self_recursion() {
+    public function test_variable_parsing_involving_indirect_self_recursion(): void {
         // Create the dataflow.
         $dataflow = new dataflow();
         $dataflow->name = 'selfinflicted';
@@ -157,7 +157,7 @@ class tool_dataflows_variables_test extends \advanced_testcase {
      * @covers \tool_dataflows\local\execution\engine::set_global_var
      * @covers \tool_dataflows\local\execution\engine::set_dataflow_var
      */
-    public function test_variables_set_at_different_scopes() {
+    public function test_variables_set_at_different_scopes(): void {
         global $DB;
 
         // Insert test records.
@@ -212,8 +212,8 @@ class tool_dataflows_variables_test extends \advanced_testcase {
         // Check before state.
         $variables = (array) $engine->get_variables_root()->get();
 
-        $this->assertEquals(new \stdClass, $variables['global']->vars);
-        $this->assertEquals(new \stdClass, $variables['dataflow']->vars);
+        $this->assertEquals(new \stdClass(), $variables['global']->vars);
+        $this->assertEquals(new \stdClass(), $variables['dataflow']->vars);
         $reader->read();
         $this->assertEmpty($reader->config->countervalue ?? null);
 
@@ -293,7 +293,7 @@ class tool_dataflows_variables_test extends \advanced_testcase {
      * @covers  \tool_dataflows\parser
      * @covers  \tool_dataflows\parser::evaluate_recursive
      */
-    public function test_output_variables() {
+    public function test_output_variables(): void {
         // Create curl step.
         $testgeturl = $this->get_mock_url('/h5pcontenttypes.json');
 
@@ -336,7 +336,7 @@ class tool_dataflows_variables_test extends \advanced_testcase {
      *
      * @covers \tool_dataflows\dataflow::get_variables
      */
-    public function test_var_arrays() {
+    public function test_var_arrays(): void {
         $dataflow = new dataflow();
         $dataflow->name = 'connector-step';
         $dataflow->enabled = true;

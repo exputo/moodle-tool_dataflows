@@ -27,7 +27,6 @@ use tool_dataflows\local\formats\encoder_base;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class json extends encoder_base {
-
     /**
      * @var string Indent space used for pretty printing. As far as can be determined, 4 spaces for
      * indenting is hardwired in json_encode() for pretty printing.

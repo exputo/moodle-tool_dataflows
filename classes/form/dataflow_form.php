@@ -32,7 +32,6 @@ use tool_dataflows\manager;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dataflow_form extends \core\form\persistent {
-
     /** @var string Persistent class name. */
     protected static $persistentclass = 'tool_dataflows\dataflow';
 
@@ -84,8 +83,12 @@ class dataflow_form extends \core\form\persistent {
             }
             $reasons = \html_writer::tag('ul', $reasons);
 
-            $mform->addElement('static', 'concurrencyenableddisabled', '',
-                    get_string('concurrency_enabled_disabled_desc', 'tool_dataflows') . $reasons);
+            $mform->addElement(
+                'static',
+                'concurrencyenableddisabled',
+                '',
+                get_string('concurrency_enabled_disabled_desc', 'tool_dataflows') . $reasons
+            );
         }
 
         // Configuration - YAML format.
@@ -95,7 +98,7 @@ class dataflow_form extends \core\form\persistent {
             get_string('field_vars', 'tool_dataflows'),
             ['cols' => 50, 'rows' => 7]
         );
-        $outputsexample['reference'] = \html_writer::tag('code',  htmlentities('${{dataflow.vars.<name>}}'));
+        $outputsexample['reference'] = \html_writer::tag('code', htmlentities('${{dataflow.vars.<name>}}'));
         $examplestring = <<<'EOT'
 data:
   something: 12     # Accessed as ${{dataflow.vars.data.something}}
