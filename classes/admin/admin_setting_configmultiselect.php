@@ -16,7 +16,6 @@
 
 namespace tool_dataflows\admin;
 
-
 /**
  * A custom class applying extra readonly checks to the base implementation.
  *

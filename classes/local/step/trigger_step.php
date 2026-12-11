@@ -16,7 +16,6 @@
 
 namespace tool_dataflows\local\step;
 
-
 /**
  * Base class for trigger step types.
  *

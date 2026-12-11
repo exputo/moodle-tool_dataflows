@@ -16,7 +16,6 @@
 
 namespace tool_dataflows\local\step;
 
-
 /**
  * Copy file flow step
  *

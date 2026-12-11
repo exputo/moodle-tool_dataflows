@@ -114,12 +114,12 @@ final class tool_dataflows_test extends \advanced_testcase {
 
         $dotscript = $dataflow->get_dotscript();
         // PHPUnit backwards compatibility check.
-        $this->compatible_assertStringContainsString($steptwo->name, $dotscript);
-        $this->compatible_assertStringContainsString($stepone->name, $dotscript);
+        $this->assertStringContainsString($steptwo->name, $dotscript);
+        $this->assertStringContainsString($stepone->name, $dotscript);
 
         // Ensure dependency chain exists.
-        $this->compatible_assertMatchesRegularExpression("/{$stepone->name}.*->.*{$steptwo->name}/", $dotscript);
-        $this->compatible_assertDoesNotMatchRegularExpression("/{$steptwo->name}.*->.*{$stepone->name}/", $dotscript);
+        $this->assertMatchesRegularExpression("/{$stepone->name}.*->.*{$steptwo->name}/", $dotscript);
+        $this->assertDoesNotMatchRegularExpression("/{$steptwo->name}.*->.*{$stepone->name}/", $dotscript);
 
         // Confirm that dataflow is valid.
         $validation = $dataflow->validate_dataflow();
@@ -335,7 +335,7 @@ final class tool_dataflows_test extends \advanced_testcase {
         $this->assertEquals($dataflow->name, $vars->expression_dataflow_name);
         $this->assertEquals($dataflow->id + 777, $vars->expression_math); // Adding an fixed number.
         $this->assertEquals('notifyread_value', $vars->expression_concat); // Using the ~ operator.
-        $this->compatible_assertStringContainsString('steps notify and Read a value', $vars->expression);
+        $this->assertStringContainsString('steps notify and Read a value', $vars->expression);
 
         // TODO: Add tests for parsing during a dataflow run (via the dataflow engine).
     }
@@ -446,19 +446,19 @@ final class tool_dataflows_test extends \advanced_testcase {
         // Check current step count.
         $this->assertCount(3, (array) $dataflow->steps);
         // Ensure the linked dependencies are present.
-        $this->assertSeeInDatabase('tool_dataflows_step_depends', ['stepid' => $step2->id, 'dependson' => $step1->id]);
+        $this->assert_in_database('tool_dataflows_step_depends', ['stepid' => $step2->id, 'dependson' => $step1->id]);
 
         // Remove step1, the count should be one less.
         $step1->delete();
         $this->assertCount(2, (array) $dataflow->steps);
         // Ensure the linked dependencies are no longer present, since the dependency has been removed.
-        $this->assertNotSeeInDatabase('tool_dataflows_step_depends', ['dependson' => $step1->id]);
+        $this->assert_not_in_database('tool_dataflows_step_depends', ['dependson' => $step1->id]);
 
         // Remove step3, the count should be one less.
         $dataflow->remove_step($step3);
         $this->assertCount(1, (array) $dataflow->steps);
         // Confirm the dependency no longer exists, since this step is removed.
-        $this->assertNotSeeInDatabase('tool_dataflows_step_depends', ['stepid' => $step3->id]);
+        $this->assert_not_in_database('tool_dataflows_step_depends', ['stepid' => $step3->id]);
     }
 
     /**

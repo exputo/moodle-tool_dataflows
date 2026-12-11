@@ -1036,7 +1036,8 @@ class step extends persistent {
     public function get_dotscript($contentonly = false): string {
         $localstyles = ['tooltip' => $this->description ?: $this->name];
         $stepid = $this->id;
-        if (!empty($stepid)) { // If ID is zero, then there is nothing to link to.
+        // If ID is zero, then there is nothing to link to.
+        if (!empty($stepid)) {
             $localstyles['URL'] = (new \moodle_url('/admin/tool/dataflows/step.php', ['id' => $stepid]))->out();
         }
 
@@ -1056,7 +1057,8 @@ class step extends persistent {
         }
 
         // TODO. Have a valid/not-valid state so this does not have to be repeated.
-        if (!empty($stepid)) { // Do no try to validate a step that has not yet been created.
+        // Do not try to validate a step that has not yet been created.
+        if (!empty($stepid)) {
             if ($this->validate_step() !== true || $this->validate_inputs() !== true || $this->validate_outputs() !== true) {
                 $stepstyles['color'] = '#ca3120';
                 $stepstyles['class'] = 'dataflow_invalid_step';

@@ -97,7 +97,8 @@ class var_object_visible extends var_object {
         } else {
             $obj = $this->find(self::name_to_levels($name));
             if (is_null($obj)) {
-                return null; // TODO: throw exception?
+                // An unknown name resolves to null, as a missing key does in an expression.
+                return null;
             }
         }
         return $obj->get_resolved();
@@ -116,7 +117,8 @@ class var_object_visible extends var_object {
         } else {
             $obj = $this->find(self::name_to_levels($name));
             if (is_null($obj)) {
-                return null; // TODO: throw exception?
+                // An unknown name resolves to null, as a missing key does in an expression.
+                return null;
             }
         }
         return $obj->get_source();

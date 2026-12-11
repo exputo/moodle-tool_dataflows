@@ -37,8 +37,6 @@ trait application_trait {
         return 'https://download.moodle.org/unittest' . $path;
     }
 
-    // @codingStandardsIgnoreStart
-
     /**
      * Asserts the record was found in the database
      *
@@ -46,12 +44,14 @@ trait application_trait {
      * @param   array $conditions
      * @return  $this
      */
-    public function assertSeeInDatabase(string $table, array $conditions) {
+    public function assert_in_database(string $table, array $conditions) {
         global $DB;
         $count = $DB->count_records($table, $conditions);
 
         $this->assertGreaterThan(0, $count, sprintf(
-            'Unable to find row in database table [%s] that matched attributes [%s].', $table, json_encode($conditions)
+            'Unable to find row in database table [%s] that matched attributes [%s].',
+            $table,
+            json_encode($conditions)
         ));
 
         return $this;
@@ -64,62 +64,16 @@ trait application_trait {
      * @param   array $conditions
      * @return  $this
      */
-    public function assertNotSeeInDatabase(string $table, array $conditions) {
+    public function assert_not_in_database(string $table, array $conditions) {
         global $DB;
         $count = $DB->count_records($table, $conditions);
 
         $this->assertEquals(0, $count, sprintf(
-            'Found unexpected records in database table [%s] that matched attributes [%s].', $table, json_encode($conditions)
+            'Found unexpected records in database table [%s] that matched attributes [%s].',
+            $table,
+            json_encode($conditions)
         ));
 
         return $this;
     }
-
-    // PHPUnit backwards compatible methods which handles the fallback to previous version calls.
-
-    /**
-     * Asserts whether the needle was found in the given haystack
-     *
-     * @param  string $needle
-     * @param  string $haystack
-     * @param  string $message
-     */
-    public function compatible_assertStringContainsString(string $needle, string $haystack, string $message = ''): void {
-        if (method_exists($this, 'assertStringContainsString')) {
-            $this->assertStringContainsString($needle, $haystack, $message);
-        } else {
-            $this->assertContains($needle, $haystack, $message);
-        }
-    }
-
-    /**
-     * Asserts that a string matches a given regular expression
-     *
-     * @param  string $pattern
-     * @param  string $string
-     * @param  string $message
-     */
-    public function compatible_assertMatchesRegularExpression(string $pattern, string $string, string $message = ''): void {
-        if (method_exists($this, 'assertMatchesRegularExpression')) {
-            $this->assertMatchesRegularExpression($pattern, $string, $message);
-        } else {
-            $this->assertDoesNotMatchRegularExpression($pattern, $string, $message);
-        }
-    }
-
-    /**
-     * Asserts that a string does not match a given regular expression.
-     *
-     * @param  string $pattern
-     * @param  string $string
-     * @param  string $message
-     */
-    public function compatible_assertDoesNotMatchRegularExpression(string $pattern, string $string, string $message = ''): void {
-        if (method_exists($this, 'assertDoesNotMatchRegularExpression')) {
-            $this->assertDoesNotMatchRegularExpression($pattern, $string, $message);
-        } else {
-            $this->assertDoesNotMatchRegularExpression($pattern, $string, $message);
-        }
-    }
-    // @codingStandardsIgnoreEnd
 }

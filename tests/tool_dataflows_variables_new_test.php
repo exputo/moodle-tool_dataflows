@@ -16,7 +16,6 @@
 
 namespace tool_dataflows;
 
-
 defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/local/execution/var_object_for_testing.php');

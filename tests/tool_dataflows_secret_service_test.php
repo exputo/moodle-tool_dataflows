@@ -129,19 +129,19 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
         $regex = '/' . self::SECRET . '/';
 
         // Check run output.
-        $this->compatible_assertDoesNotMatchRegularExpression($regex, $output);
-        $this->compatible_assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $output);
+        $this->assertDoesNotMatchRegularExpression($regex, $output);
+        $this->assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $output);
 
         // Check recorded states.
         $records = $DB->get_records(run::TABLE, ['dataflowid' => $dataflow->id]);
         $this->assertCount(1, $records);
         $record = reset($records);
-        $this->compatible_assertDoesNotMatchRegularExpression($regex, $record->startstate);
-        $this->compatible_assertDoesNotMatchRegularExpression($regex, $record->currentstate);
-        $this->compatible_assertDoesNotMatchRegularExpression($regex, $record->endstate);
-        $this->compatible_assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $record->startstate);
-        $this->compatible_assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $record->currentstate);
-        $this->compatible_assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $record->endstate);
+        $this->assertDoesNotMatchRegularExpression($regex, $record->startstate);
+        $this->assertDoesNotMatchRegularExpression($regex, $record->currentstate);
+        $this->assertDoesNotMatchRegularExpression($regex, $record->endstate);
+        $this->assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $record->startstate);
+        $this->assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $record->currentstate);
+        $this->assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $record->endstate);
     }
 
     /**
@@ -199,12 +199,12 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
         // Ensure the table output contained the relevant step information
         // (which reassures the step data was indeed outputted).
         foreach ($steps as $step) {
-            $this->compatible_assertStringContainsString('s3://test/source.csv', $output);
-            $this->compatible_assertStringContainsString($step->alias, $output);
+            $this->assertStringContainsString('s3://test/source.csv', $output);
+            $this->assertStringContainsString($step->alias, $output);
         }
 
         // Check if the output contains the secrets or not.
-        $this->compatible_assertDoesNotMatchRegularExpression($regex, $output);
-        $this->compatible_assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $output);
+        $this->assertDoesNotMatchRegularExpression($regex, $output);
+        $this->assertStringContainsString(secret_service::REDACTED_PLACEHOLDER, $output);
     }
 }

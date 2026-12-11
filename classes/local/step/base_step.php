@@ -458,7 +458,7 @@ abstract class base_step {
                 // We still want the data stored in the expected format though.
                 try {
                     $config[$fieldname] = Yaml::parse($config[$fieldname]);
-                } catch (\Exception $e) { // phpcs:ignore
+                } catch (\Exception $e) {
                     $config[$fieldname] = $e->getMessage();
                 }
 
