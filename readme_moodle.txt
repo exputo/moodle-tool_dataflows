@@ -5,6 +5,11 @@ The libraries in vendor/ are managed with Composer and committed. composer.json 
 platform to the plugin's lowest supported PHP (8.1), so the resolved versions work on every
 supported PHP whatever PHP runs Composer.
 
+Symfony stays on the 6.4 LTS line (security fixes until November 2027) while the plugin
+supports PHP 8.1. Symfony 7.4 LTS needs PHP 8.2: moving to it means raising the plugin's
+PHP minimum (composer.json platform and require, environment.xml, the CI matrix and the
+README) in the same release.
+
 To update them, from the plugin directory:
 
     composer update --no-dev --prefer-dist --no-plugins --no-scripts
