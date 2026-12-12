@@ -84,6 +84,30 @@ class flow_transformer_regex extends flow_transformer_step {
     }
 
     /**
+     * Validates the config: the pattern must be a valid regular expression.
+     *
+     * @param \stdClass $config
+     * @return true|\lang_string[] true if valid, an array of errors otherwise
+     */
+    public function validate_config($config) {
+        $errors = [];
+        foreach (['pattern', 'field'] as $name) {
+            if (!isset($config->$name) || $config->$name === '') {
+                $errors["config_$name"] = get_string(
+                    'config_field_missing',
+                    'tool_dataflows',
+                    get_string("flow_transformer_regex:$name", 'tool_dataflows'),
+                    true
+                );
+            }
+        }
+        if (!isset($errors['config_pattern']) && @preg_match($config->pattern, '') === false) {
+            $errors['config_pattern'] = get_string('flow_transformer_regex:pattern_invalid', 'tool_dataflows', null, true);
+        }
+        return empty($errors) ? true : $errors;
+    }
+
+    /**
      * Apply the filter based on configuration
      *
      * @param  mixed $input
@@ -94,8 +118,17 @@ class flow_transformer_regex extends flow_transformer_step {
         $pattern = $this->stepdef->config->pattern;
         $field = $this->stepdef->config->field;
         $haystack = $variables->evaluate($field);
+        if (is_null($haystack) || is_bool($haystack)) {
+            $haystack = (string) $haystack;
+        }
+        if (!is_scalar($haystack)) {
+            throw new \moodle_exception('flow_transformer_regex:field_not_string', 'tool_dataflows', '', gettype($haystack));
+        }
         $matches = [];
-        preg_match($pattern, $haystack, $matches);
+        if (@preg_match($pattern, (string) $haystack, $matches) === false) {
+            // An invalid pattern, or one that hit the backtracking or recursion limits.
+            throw new \moodle_exception('flow_transformer_regex:match_failed', 'tool_dataflows', '', preg_last_error_msg());
+        }
 
         // Support named capture groups.
         $hasnamedcapturegroups = false;

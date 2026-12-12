@@ -128,6 +128,58 @@ final class tool_dataflows_flow_transformer_regex_test extends \advanced_testcas
     }
 
     /**
+     * The pattern must be a valid regular expression, and both fields are required.
+     */
+    public function test_validate_config(): void {
+        $step = new \tool_dataflows\local\step\flow_transformer_regex();
+        $this->assertTrue($step->validate_config((object) self::CONFIG));
+
+        $errors = $step->validate_config((object) ['field' => 'x', 'pattern' => 'world']);
+        $this->assertEquals(
+            get_string('flow_transformer_regex:pattern_invalid', 'tool_dataflows'),
+            (string) $errors['config_pattern']
+        );
+        $this->assertArrayNotHasKey('config_field', $errors);
+
+        $errors = $step->validate_config((object) ['field' => '', 'pattern' => '']);
+        $this->assertArrayHasKey('config_field', $errors);
+        $this->assertArrayHasKey('config_pattern', $errors);
+    }
+
+    /**
+     * A pattern that fails to run aborts the flow instead of being treated as no match.
+     */
+    public function test_failed_match_aborts(): void {
+        set_config('permitted_dirs', $this->basedir, 'tool_dataflows');
+        // The limit only applies without the JIT. Set it before the pattern is first compiled, when the
+        // config is validated, as compiled patterns are cached.
+        $backtracklimit = ini_get('pcre.backtrack_limit');
+        $jit = ini_get('pcre.jit');
+        ini_set('pcre.backtrack_limit', '1000');
+        ini_set('pcre.jit', '0');
+
+        // Catastrophic backtracking: preg_match() returns false once the backtrack limit is hit.
+        $dataflow = $this->make_dataflow(
+            [['test' => 'foobar foobar foobar']],
+            ['field' => '${{steps.reader.record.test}}', 'pattern' => '/(?:\\D+|<\\d+>)*[!?]/']
+        );
+
+        ob_start();
+        try {
+            $engine = new engine($dataflow);
+            $engine->execute();
+            $this->fail('The run should have failed');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('flow_transformer_regex:match_failed', $e->errorcode);
+        } finally {
+            ob_get_clean();
+            ini_set('pcre.backtrack_limit', $backtracklimit);
+            ini_set('pcre.jit', $jit);
+        }
+        $this->assertEquals(engine::STATUS_ABORTED, $engine->status);
+    }
+
+    /**
      * Creates a dataflow to test.
      *
      * @param array $data
