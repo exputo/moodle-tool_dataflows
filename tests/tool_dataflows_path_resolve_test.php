@@ -118,6 +118,27 @@ final class tool_dataflows_path_resolve_test extends \advanced_testcase {
     }
 
     /**
+     * On a Windows server, paths with a backslash or a drive letter are refused.
+     */
+    public function test_windows_paths_refused(): void {
+        $normalise = new \ReflectionMethod(helper::class, 'path_normalise_local');
+        $normalise->setAccessible(true);
+
+        foreach (['..\\..\\outside.txt', 'sub\\..\\..\\x', 'C:/Windows/x', 'C:x', 'file:///C:/x'] as $path) {
+            try {
+                $normalise->invoke(null, $path, true);
+                $this->fail("'$path' should be refused on Windows");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('path_invalid', $e->errorcode);
+            }
+        }
+        $this->assertSame('sub/file.txt', $normalise->invoke(null, 'sub/file.txt', true));
+
+        // Elsewhere they are ordinary file names.
+        $this->assertSame('a\\b:c', $normalise->invoke(null, 'a\\b:c', false));
+    }
+
+    /**
      * Save-time validation defers expressions and remote paths, and refuses the rest.
      */
     public function test_path_validate(): void {

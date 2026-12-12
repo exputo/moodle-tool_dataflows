@@ -34,6 +34,10 @@ schedule, from a Moodle event, from a web service, or by hand.
 The `MOODLE_405_STABLE` branch supports all of them. Older Moodle versions and Totara are not
 supported.
 
+The plugin is developed and tested on Linux. On a Windows server, local file paths that use `\`
+or a drive letter are refused, which includes `[dataroot]` paths, so file steps can only use
+relative paths there.
+
 ## Installation
 
 From the Moodle code directory (`public/` from Moodle 5.1):

@@ -132,10 +132,8 @@ class helper {
             return false;
         }
 
-        // Unix absolute path.
+        // Unix absolute path. Windows paths are refused by path_normalise_local().
         return substr($path, 0, 1) !== '/';
-
-        // TODO: Windows support.
     }
 
     /**
@@ -209,13 +207,21 @@ class helper {
      * Normalise a local path: expand [dataroot], strip file://, collapse
      * empty and "." segments, and refuse anything that could escape.
      *
+     * Only "/" separates segments. On a Windows server "\" does too and a drive letter makes a
+     * path absolute, which these checks do not handle, so paths with either are refused there.
+     *
      * @param  string $path
+     * @param  bool|null $windows whether the server is Windows; null to detect it
      * @return string
      * @throws \moodle_exception
      */
-    private static function path_normalise_local(string $path): string {
+    private static function path_normalise_local(string $path, ?bool $windows = null): string {
         $original = $path;
         $path = self::replace_dataroot_in_path($path);
+        $windows = $windows ?? DIRECTORY_SEPARATOR === '\\';
+        if ($windows && strpbrk($path, '\\:') !== false) {
+            throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
+        }
         if (self::path_has_scheme($path)) {
             if (self::path_get_scheme($path) !== 'file') {
                 throw new \moodle_exception('path_invalid', 'tool_dataflows', '', $original);
