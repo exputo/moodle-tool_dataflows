@@ -33,6 +33,7 @@ class manager {
      * @return array of step objects
      */
     public static function get_steps_types(): array {
+        self::require_lib();
         $steps = tool_dataflows_step_types();
         $moresteps = get_plugins_with_function('dataflow_step_types', 'lib.php');
         foreach ($moresteps as $plugintype => $plugins) {
@@ -54,10 +55,27 @@ class manager {
      * @return array of step objects
      */
     public static function get_encoders(): array {
+        self::require_lib();
         $encoders = tool_dataflows_encoders();
         $moreencoders = get_plugins_with_function('dataflows_encoders', 'lib.php');
-        array_merge($encoders, $moreencoders);
+        foreach ($moreencoders as $plugins) {
+            foreach ($plugins as $pluginfunction) {
+                foreach ($pluginfunction() as $encoder) {
+                    $encoders[] = $encoder;
+                }
+            }
+        }
         return $encoders;
+    }
+
+    /**
+     * Load this plugin's lib.php, which defines the built-in step types and encoders.
+     *
+     * Nothing else is guaranteed to have loaded it, for example on a page that only shows a step form.
+     */
+    private static function require_lib(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/admin/tool/dataflows/lib.php');
     }
 
     /**
