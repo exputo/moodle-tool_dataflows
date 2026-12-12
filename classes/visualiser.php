@@ -196,7 +196,7 @@ class visualiser {
         $importbutton = \html_writer::tag(
             'button',
             $icon . get_string('import_dataflow', 'tool_dataflows'),
-            ['class' => 'btn btn-secondary ml-2']
+            ['class' => 'btn btn-secondary ml-2 ms-2']
         );
         $importurl = new \moodle_url('/admin/tool/dataflows/import.php');
         $importdataflow = \html_writer::link($importurl, $importbutton);

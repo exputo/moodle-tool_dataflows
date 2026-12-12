@@ -116,7 +116,7 @@ class steps_table extends sql_table {
         // Example: writer_debugging (tool_dataflows\local\step\writer_debugging).
         $str = '';
         if (count($icons)) {
-            $str .= \html_writer::tag('span', implode(' ', $icons), ['class' => 'text-muted small mr-1']);
+            $str .= \html_writer::tag('span', implode(' ', $icons), ['class' => 'text-muted small mr-1 me-1']);
         }
         $str .= \html_writer::tag('code', '${{steps.' . $record->alias . '}}') . '<br>';
         $str .= "$basename<br>";

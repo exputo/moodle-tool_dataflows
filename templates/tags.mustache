@@ -24,7 +24,7 @@
     * none
 
     Data attributes required for JS:
-    * none
+    * data-action="copytoclipboard" and data-clipboard-target, for core/copy_to_clipboard
 
     Context variables required for this template:
 
@@ -35,22 +35,26 @@
         "fields": [
             {
                 "text": "level2a",
+                "id": "tool_dataflows_field1",
                 "expression": "env.level2a",
                 "fields": [],
                 "leaf": 1
             },
             {
                 "text": "level2b",
+                "id": "tool_dataflows_field2",
                 "expression": "env.level2b",
                 "fields": [
                     {
                         "text": "level3a",
+                        "id": "tool_dataflows_field3",
                         "expression": "env.level2b.level3a",
                         "fields": [],
                         "leaf": 1
                     },
                     {
                         "text": "level3b",
+                        "id": "tool_dataflows_field4",
                         "expression": "env.level2b.level3b",
                         "fields": [],
                         "leaf": 1
@@ -73,8 +77,9 @@
 {{#leaf}}
     <div class="leaf">
         <span class="leaf-text">{{name}}</span>
-        <textarea>{{expression}}</textarea>
-        <code class="leaf-expression">{{expression}}</code>
+        <textarea id="{{id}}" class="sr-only visually-hidden" readonly tabindex="-1" aria-hidden="true">{{expression}}</textarea>
+        <button type="button" class="btn btn-link p-0 leaf-expression" data-action="copytoclipboard" data-clipboard-target="#{{id}}"
+            title="{{#str}}copytoclipboard, core{{/str}}"><code>{{expression}}</code></button>
         <span class="leaf-value">{{value}}</span>
     </div>
 {{/leaf}}

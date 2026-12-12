@@ -382,6 +382,7 @@ class step_form extends \core\form\persistent {
                 unset($allfields[$key]);
                 // Only inner fields have expression.
                 $allfields[] = [
+                    'id'         => \html_writer::random_id('tool_dataflows_field'),
                     'name'       => $tmp,
                     'expression' => '${{' . $key . '}}',
                     'value'      => $values[$key],

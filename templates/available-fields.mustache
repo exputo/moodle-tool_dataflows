@@ -23,7 +23,7 @@
     * none
 
     Data attributes required for JS:
-    * none
+    * data-action="copytoclipboard" and data-clipboard-target, for core/copy_to_clipboard
 
     Context variables required for this template:
     * none
@@ -37,22 +37,26 @@
                 "fields": [
                     {
                         "text": "level2a",
+                        "id": "tool_dataflows_field1",
                         "expression": "env.level2a",
                         "fields": [],
                         "leaf": 1
                     },
                     {
                         "text": "level2b",
+                        "id": "tool_dataflows_field2",
                         "expression": "env.level2b",
                         "fields": [
                             {
                                 "text": "level3a",
+                                "id": "tool_dataflows_field3",
                                 "expression": "env.level2b.level3a",
                                 "fields": [],
                                 "leaf": 1
                             },
                             {
                                 "text": "level3b",
+                                "id": "tool_dataflows_field4",
                                 "expression": "env.level2b.level3b",
                                 "fields": [],
                                 "leaf": 1
@@ -72,21 +76,5 @@
     {{/groups}}
 </div>
 {{#js}}
-    require(['core/toast', 'core/str'], function(addToast, getString) {
-        var expression = document.querySelectorAll('.leaf-expression');
-        for (var i = 0; i < expression.length; i++) {
-            expression[i].addEventListener('click', function(e) {
-                var exp = e.target.closest('.leaf');
-                var text = exp.getElementsByTagName('textarea')[0];
-                text.select();
-                document.execCommand("copy");
-
-                addToast.add(getString.get_string('successfullycopiedtoclipboard', 'tool_dataflows', text.value), {
-                    type: 'info',
-                    autohide: true,
-                    closeButton: true,
-                });
-            });
-        }
-    });
+    require(['core/copy_to_clipboard']);
 {{/js}}

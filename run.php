@@ -127,7 +127,7 @@ echo html_writer::link(
 echo html_writer::link(
     new moodle_url('/admin/tool/dataflows/view.php', ['id' => $dataflow->id]),
     get_string('back_to', 'tool_dataflows'),
-    ['class' => 'ml-2']
+    ['class' => 'ml-2 ms-2']
 );
 
 echo $OUTPUT->footer();

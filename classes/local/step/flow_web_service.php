@@ -71,7 +71,7 @@ class flow_web_service extends flow_step {
             'placeholder' => get_string('flow_web_service:selectuser', 'tool_dataflows'),
         ];
 
-        $class = ['class' => 'badge badge-dark rounded-0'];
+        $class = ['class' => 'badge badge-dark text-bg-dark rounded-0'];
         $outputexample['somekey'] = \html_writer::nonempty_tag(
             'span',
             'steps.' . ($this->stepdef->alias ?? 'alias') . '.somekey',

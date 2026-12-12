@@ -12,7 +12,7 @@
     --dataflow-state-finalised: #64d796;
 }
 
-.dataflow_invalid_step polygon {
+.path-admin-tool-dataflows .dataflow_invalid_step polygon {
     animation: dataflow_invalid_step 1s ease-out infinite alternate;
 }
 
@@ -25,7 +25,7 @@
     }
 }
 
-.dataflow_running_step polygon {
+.path-admin-tool-dataflows .dataflow_running_step polygon {
     stroke-dasharray: 7;
     animation: dataflow_running_step 100s linear infinite;
 }
@@ -37,21 +37,21 @@
 }
 
 /* Dataflow Run buttons */
-.tool_dataflow-top-bar {
+.path-admin-tool-dataflows .tool_dataflow-top-bar {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
 }
-.tool_dataflow-actions-bar {
+.path-admin-tool-dataflows .tool_dataflow-actions-bar {
     margin-bottom: 15px;
     float: left;
 }
-.tool_dataflow-runs-bar {
+.path-admin-tool-dataflows .tool_dataflow-runs-bar {
     margin-bottom: 15px;
     float: right;
 }
 
-:where(.tool_dataflow-runs-bar, [id^="dataflow_runs_table"]) a.btn-run-default {
+.path-admin-tool-dataflows :where(.tool_dataflow-runs-bar, [id^="dataflow_runs_table"]) a.btn-run-default {
     font-family: monospace;
     background-color: var(--dataflow-state-new);
     color: black;
@@ -59,50 +59,50 @@
 }
 
 /* Dataflow 'run' table */
-.table-run td {
+.path-admin-tool-dataflows .table-run td {
     padding: 4px 6px;
 }
 
-tr:where(.field_timestarted, .field_timefinished) {
+.path-admin-tool-dataflows tr:where(.field_timestarted, .field_timefinished) {
     text-align: right;
 }
 
 /* Dataflow run button color based on states */
-.btn-run-default.run-state-new {
+.path-admin-tool-dataflows .btn-run-default.run-state-new {
     background-color: var(--dataflow-state-new);
 }
-.btn-run-default.run-state-initialised {
+.path-admin-tool-dataflows .btn-run-default.run-state-initialised {
     background-color: var(--dataflow-state-initialised);
 }
-.btn-run-default.run-state-blocked {
+.path-admin-tool-dataflows .btn-run-default.run-state-blocked {
     background-color: var(--dataflow-state-blocked);
 }
-.btn-run-default.run-state-waiting {
+.path-admin-tool-dataflows .btn-run-default.run-state-waiting {
     background-color: var(--dataflow-state-waiting);
 }
-.btn-run-default.run-state-processing {
+.path-admin-tool-dataflows .btn-run-default.run-state-processing {
     background-color: var(--dataflow-state-processing);
 }
-.btn-run-default.run-state-flowing {
+.path-admin-tool-dataflows .btn-run-default.run-state-flowing {
     background-color: var(--dataflow-state-flowing);
 }
-.btn-run-default.run-state-finished {
+.path-admin-tool-dataflows .btn-run-default.run-state-finished {
     background-color: var(--dataflow-state-finished);
 }
-.btn-run-default.run-state-cancelled {
+.path-admin-tool-dataflows .btn-run-default.run-state-cancelled {
     color: var(--dataflow-state-cancelled);
     background-color: var(--dataflow-state-new);
 }
-.btn-run-default.run-state-aborted {
+.path-admin-tool-dataflows .btn-run-default.run-state-aborted {
     background-color: var(--dataflow-state-aborted);
 }
-.btn-run-default.run-state-finalised {
+.path-admin-tool-dataflows .btn-run-default.run-state-finalised {
     background-color: var(--dataflow-state-finalised);
 }
 
 /* Group of run statuses considered to be 'running' */
 /* Animation adapted from concourse-ci */
-:where(.btn-run-default.run-state-processing, .btn-run-default.run-state-flowing) {
+.path-admin-tool-dataflows :where(.btn-run-default.run-state-processing, .btn-run-default.run-state-flowing) {
     --color-stripe-1: rgb(247, 216, 89);
     --color-stripe-2: rgb(242, 198, 21);
     position: relative;
@@ -128,46 +128,42 @@ tr:where(.field_timestarted, .field_timefinished) {
     }
 }
 
-.tool_dataflow-tags details {
+.path-admin-tool-dataflows .tool_dataflow-tags details {
     padding: 0;
     margin: 0 0 0 1em;
     font-family: monospace;
 }
-.tool_dataflow-tags summary {
+.path-admin-tool-dataflows .tool_dataflow-tags summary {
     margin: 0;
     padding: 0;
 }
-.tool_dataflow-tags .leaf {
+.path-admin-tool-dataflows .tool_dataflow-tags .leaf {
     margin-left: 2em;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-.tool_dataflow-tags .leaf textarea {
-    width: 1px;
-    height: 1px;
-    opacity: 1%;
-}
-.tool_dataflow-tags .leaf-text {
+.path-admin-tool-dataflows .tool_dataflow-tags .leaf-text {
     display: inline-block;
     min-width: 12em;
-    border-bottom: 1px dashed #ddd;
+    border-bottom: 1px dashed var(--bs-border-color, #ddd);
 }
-.tool_dataflow-tags .leaf-expression {
+.path-admin-tool-dataflows .tool_dataflow-tags .leaf-expression {
     cursor: copy;
+    vertical-align: baseline;
 }
-.tool_dataflow-tags .leaf-value {
-    color: #999;
+.path-admin-tool-dataflows .tool_dataflow-tags .leaf-value {
+    color: var(--bs-secondary-color, #6a737b);
     white-space: nowrap;
     font-size: 87.5%;
 }
-.tool_dataflow-output {
+.path-admin-tool-dataflows .tool_dataflow-output {
     background: #111;
     color: #eee;
 }
-.tool_dataflow-output :hover {
+.path-admin-tool-dataflows .tool_dataflow-output :hover {
     background: #333;
 }
-.tool_dataflow-output > * {
+.path-admin-tool-dataflows .tool_dataflow-output > * {
     background: #111;
     color: #eee;
     font-size: 1em;

@@ -44,12 +44,12 @@
     <div class="card">
         <div class="card-header" id="currentstate">
             <h2 class="mb-0">
-                <button class="btn btn-link btn-block text-left collapsed" type="button" data-toggle="collapse" data-target="#collapse-currentstate" aria-expanded="false" aria-controls="collapse-currentstate">
+                <button class="btn btn-link w-100 text-left text-start collapsed" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#collapse-currentstate" data-bs-target="#collapse-currentstate" aria-expanded="false" aria-controls="collapse-currentstate">
                     {{#str}} currentstate, tool_dataflows {{/str}}
                 </button>
             </h2>
         </div>
-        <div id="collapse-currentstate" class="collapse show" aria-labelledby="currentstate" data-parent="#dataflowRunStates">
+        <div id="collapse-currentstate" class="collapse show" aria-labelledby="currentstate" data-parent="#dataflowRunStates" data-bs-parent="#dataflowRunStates">
             <pre class="card-body">{{currentstate}}</pre>
         </div>
     </div>
@@ -60,12 +60,12 @@
     <div class="card">
         <div class="card-header" id="endstate">
             <h2 class="mb-0">
-                <button class="btn btn-link btn-block text-left collapsed" type="button" data-toggle="collapse" data-target="#collapse-endstate" aria-expanded="false" aria-controls="collapse-endstate">
+                <button class="btn btn-link w-100 text-left text-start collapsed" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#collapse-endstate" data-bs-target="#collapse-endstate" aria-expanded="false" aria-controls="collapse-endstate">
                     {{#str}} endstate, tool_dataflows {{/str}}
                 </button>
             </h2>
         </div>
-        <div id="collapse-endstate" class="collapse show" aria-labelledby="endstate" data-parent="#dataflowRunStates">
+        <div id="collapse-endstate" class="collapse show" aria-labelledby="endstate" data-parent="#dataflowRunStates" data-bs-parent="#dataflowRunStates">
             <pre class="card-body">{{endstate}}</pre>
         </div>
     </div>
@@ -74,12 +74,12 @@
     <!-- Starting state -->
     <div class="card">
         <div class="card-header" id="startstate">
-            <button class="btn btn-link btn-block text-left" type="button" data-toggle="collapse" data-target="#collapse-startstate" aria-expanded="true" aria-controls="collapse-startstate">
+            <button class="btn btn-link w-100 text-left text-start" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#collapse-startstate" data-bs-target="#collapse-startstate" aria-expanded="true" aria-controls="collapse-startstate">
                 {{#str}} startstate, tool_dataflows {{/str}}
             </button>
         </div>
 
-        <div id="collapse-startstate" class="collapse" aria-labelledby="startstate" data-parent="#dataflowRunStates">
+        <div id="collapse-startstate" class="collapse" aria-labelledby="startstate" data-parent="#dataflowRunStates" data-bs-parent="#dataflowRunStates">
             <pre class="card-body">{{startstate}}</pre>
         </div>
     </div>
