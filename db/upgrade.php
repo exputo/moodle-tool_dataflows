@@ -123,9 +123,9 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
             $table->add_key('dataflowid', XMLDB_KEY_FOREIGN, ['dataflowid'], 'tool_dataflows', ['id']);
 
             $dbman->create_table($table);
-
-            upgrade_plugin_savepoint(true, 2022080101, 'tool', 'dataflows');
         }
+
+        upgrade_plugin_savepoint(true, 2022080101, 'tool', 'dataflows');
     }
 
     if ($oldversion < 2022080801) {
@@ -386,6 +386,47 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121105, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026121106) {
+        // Sites upgraded from before 2022080101 got a nullable concurrencyenabled; install.xml has NOT NULL DEFAULT 0.
+        $table = new xmldb_table('tool_dataflows');
+        $field = new xmldb_field('concurrencyenabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'enabled');
+        $DB->set_field_select('tool_dataflows', 'concurrencyenabled', 0, 'concurrencyenabled IS NULL');
+        $dbman->change_field_default($table, $field);
+        $dbman->change_field_notnull($table, $field);
+
+        // Give step dependencies a primary key (required by MySQL with sql_require_primary_key).
+        xmldb_tool_dataflows_add_step_depends_id();
+
+        // Steps are looked up by type when events fire.
+        $table = new xmldb_table('tool_dataflows_steps');
+        $index = new xmldb_index('type', XMLDB_INDEX_NOTUNIQUE, ['type']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Captured events are read per dataflow.
+        $table = new xmldb_table('tool_dataflows_events');
+        $index = new xmldb_index('dataflowid', XMLDB_INDEX_NOTUNIQUE, ['dataflowid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // The scheduler selects the dataflows that are due.
+        $table = new xmldb_table('tool_dataflows_schedule');
+        $index = new xmldb_index('nextruntime', XMLDB_INDEX_NOTUNIQUE, ['nextruntime']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Nothing has written to the logs table; run logs go to files.
+        $table = new xmldb_table('tool_dataflows_logs');
+        if ($dbman->table_exists($table)) {
+            $dbman->drop_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121106, 'tool', 'dataflows');
+    }
+
     return true;
 }
 
@@ -522,4 +563,53 @@ function xmldb_tool_dataflows_step_config_helper(string $type, array $newfields)
         $DB->update_record('tool_dataflows_steps', $step);
     }
     $transaction->allow_commit();
+}
+
+/**
+ * Upgrade step helper. Rebuilds tool_dataflows_step_depends with an id primary key.
+ *
+ * A sequence field cannot be added to an existing table, and on PostgreSQL a table without an id
+ * cannot be renamed (the rename also renames the id sequence). So the new table is built under a
+ * temporary name, the rows are copied across in one statement, the old table is dropped, and the
+ * new one is renamed into place. A run that stopped part way is picked up where it stopped.
+ */
+function xmldb_tool_dataflows_add_step_depends_id(): void {
+    global $DB;
+    $dbman = $DB->get_manager();
+
+    $name = 'tool_dataflows_step_depends';
+    $tempname = 'tool_dataflows_stepdeps_new';
+    $table = new xmldb_table($name);
+    $temptable = new xmldb_table($tempname);
+
+    if (!$dbman->table_exists($table) && $dbman->table_exists($temptable)) {
+        // Stopped after the old table was dropped: the new one holds every row.
+        $dbman->rename_table($temptable, $name);
+        return;
+    }
+    if ($dbman->field_exists($table, 'id')) {
+        return;
+    }
+    if ($dbman->table_exists($temptable)) {
+        // Stopped during the copy: the old table is intact, so build the new one again.
+        $dbman->drop_table($temptable);
+    }
+
+    $temptable->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+    $temptable->add_field('stepid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+    $temptable->add_field('dependson', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+    $temptable->add_field('position', XMLDB_TYPE_INTEGER, '4', null, null, null, null);
+    $temptable->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+    $temptable->add_key('stepid_dependson', XMLDB_KEY_UNIQUE, ['stepid', 'dependson']);
+    $temptable->add_key('stepid', XMLDB_KEY_FOREIGN, ['stepid'], 'tool_dataflows_steps', ['id']);
+    $temptable->add_key('dependson', XMLDB_KEY_FOREIGN, ['dependson'], 'tool_dataflows_steps', ['id']);
+    $dbman->create_table($temptable);
+
+    $DB->execute("INSERT INTO {" . $tempname . "} (stepid, dependson, position)
+                  SELECT stepid, dependson, position
+                    FROM {" . $name . "}
+                ORDER BY stepid, dependson");
+
+    $dbman->drop_table($table);
+    $dbman->rename_table($temptable, $name);
 }

@@ -93,11 +93,11 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             'tool_dataflows_runs',
             'tool_dataflows_events',
             'tool_dataflows_versions',
-            'tool_dataflows_logs',
         ];
         foreach ($expected as $table) {
             $this->assertContains($table, $tables);
         }
+        $this->assertNotContains('tool_dataflows_logs', $tables);
     }
 
     public function test_get_contexts_for_userid(): void {

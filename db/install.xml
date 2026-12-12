@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="admin/tool/dataflows/db" VERSION="20241010" COMMENT="XMLDB file for Moodle admin/tool/dataflows"
+<XMLDB PATH="admin/tool/dataflows/db" VERSION="20261212" COMMENT="XMLDB file for Moodle admin/tool/dataflows"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
 >
@@ -49,14 +49,19 @@
         <KEY NAME="dataflowid" TYPE="foreign" FIELDS="dataflowid" REFTABLE="tool_dataflows" REFFIELDS="id"/>
         <KEY NAME="stepalias_dataflowid" TYPE="unique" FIELDS="alias, dataflowid" COMMENT="To ensure the text based id is unique for each dataflow"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="type" UNIQUE="false" FIELDS="type" COMMENT="Event observers look steps up by type"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="tool_dataflows_step_depends" COMMENT="Step dependencies, mapped out.">
       <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="stepid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="dependson" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="References the step that the stepid depends on"/>
         <FIELD NAME="position" TYPE="int" LENGTH="4" NOTNULL="false" SEQUENCE="false" COMMENT="The order of the dependencies, which only apply for those with varying number of outputs"/>
       </FIELDS>
       <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="stepid_dependson" TYPE="unique" FIELDS="stepid, dependson"/>
         <KEY NAME="stepid" TYPE="foreign" FIELDS="stepid" REFTABLE="tool_dataflows_steps" REFFIELDS="id"/>
         <KEY NAME="dependson" TYPE="foreign" FIELDS="dependson" REFTABLE="tool_dataflows_steps" REFFIELDS="id"/>
@@ -75,6 +80,9 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="dataflow" TYPE="unique" FIELDS="dataflowid, stepid"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="nextruntime" UNIQUE="false" FIELDS="nextruntime" COMMENT="The scheduler selects dataflows that are due"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="tool_dataflows_events" COMMENT="Captured Moodle events to be read by dataflows">
       <FIELDS>
@@ -86,6 +94,9 @@
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="dataflowid" UNIQUE="false" FIELDS="dataflowid"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="tool_dataflows_runs" COMMENT="Stores the dataflow runs, point in time configuration, state and other fields used for reporting">
       <FIELDS>
@@ -110,20 +121,6 @@
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
         <INDEX NAME="dataflowid_name" UNIQUE="true" FIELDS="dataflowid, name" COMMENT="Each dataflow should have a run with a unique name"/>
       </INDEXES>
-    </TABLE>
-    <TABLE NAME="tool_dataflows_logs" COMMENT="Stores the logs for the dataflow execution">
-      <FIELDS>
-        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="runid" TYPE="int" LENGTH="11" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="level" TYPE="char" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="The logging level (e.g. DEBUG, INFO, WARN, ERROR, FATAL, TRACE)"/>
-        <FIELD NAME="loggroup" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Grouping for logs. Can be used to filter logs for different steps (e.g. by their alias or similar) using something such as step.alias"/>
-        <FIELD NAME="message" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Content of the logged entry"/>
-        <FIELD NAME="timecreated" TYPE="int" LENGTH="11" NOTNULL="false" SEQUENCE="false" COMMENT="Timestamp of the log entry"/>
-      </FIELDS>
-      <KEYS>
-        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="runid" TYPE="foreign" FIELDS="runid" REFTABLE="tool_dataflows_runs" REFFIELDS="id"/>
-      </KEYS>
     </TABLE>
     <TABLE NAME="tool_dataflows_versions" COMMENT="Stores the version history of the dataflow config">
       <FIELDS>

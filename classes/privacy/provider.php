@@ -78,10 +78,6 @@ class provider implements
         $collection->add_database_table('tool_dataflows_versions', [
             'configyaml' => 'privacy:metadata:versions:configyaml',
         ], 'privacy:metadata:versions');
-        $collection->add_database_table('tool_dataflows_logs', [
-            'message' => 'privacy:metadata:logs:message',
-            'timecreated' => 'privacy:metadata:logs:timecreated',
-        ], 'privacy:metadata:logs');
         return $collection;
     }
 
