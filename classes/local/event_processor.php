@@ -91,14 +91,19 @@ class event_processor {
     }
 
     /**
-     * Gets dataflows that have events queued for running.
+     * Gets enabled dataflows that have events queued for running.
+     *
+     * Events queued for a disabled dataflow stay queued until it is enabled again.
      *
      * @return array of dataflow records, each containing the id of the dataflow.
      */
     public static function get_flows_awaiting_run(): array {
         global $DB;
-        $uniquedataflows = $DB->get_records_select(self::TABLE, '', null, '', "DISTINCT(dataflowid)");
-        return $uniquedataflows;
+        $sql = "SELECT DISTINCT e.dataflowid
+                  FROM {" . self::TABLE . "} e
+                  JOIN {tool_dataflows} d ON d.id = e.dataflowid
+                 WHERE d.enabled = 1";
+        return $DB->get_records_sql($sql);
     }
 
     /**

@@ -32,6 +32,9 @@ use tool_dataflows\local\execution\engine;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class trigger_event extends trigger_step {
+    /** @var \stdClass[] events taken off the queue that have not been handed to the flow yet, by id */
+    private $pendingevents = [];
+
     /**
      * Executes the reader event by consuming the event from the queue and add the event data to the variables for this step.
      *
@@ -54,9 +57,11 @@ class trigger_event extends trigger_step {
     }
 
     /**
-     * Returns the event iterator. Reads events from the database queue table and returns them as an array iterator.
+     * Returns the event iterator. Takes the queued events off the queue and hands them to the flow one at a time.
      *
-     * @return iterator Array iterator containing the events queued for this dataflow.
+     * If the run aborts, the events the flow never started are put back on the queue (see requeue_pending_events()).
+     *
+     * @return iterator Iterator over the events queued for this dataflow.
      */
     public function get_iterator(): iterator {
         // First get a lock to ensure no other parallel running task is reading the queue.
@@ -73,6 +78,7 @@ class trigger_event extends trigger_step {
                 foreach ($eventarray as $event) {
                     event_processor::consume_event($event->id);
                 }
+                $this->pendingevents = $eventarray;
             }
 
             $queuelock->release();
@@ -82,13 +88,49 @@ class trigger_event extends trigger_step {
             throw $e;
         }
 
-        // Re-parse the stringified JSON event data for each.
-        $eventarray = array_map(function ($e) {
-            $e->eventdata = json_decode($e->eventdata);
-            return $e;
-        }, $eventarray);
+        return new dataflow_iterator($this->enginestep, $this->yield_events($eventarray));
+    }
 
-        return new dataflow_iterator($this->enginestep, new \ArrayIterator($eventarray));
+    /**
+     * Yields the events, decoding their data, and marks each one as started as it is handed out.
+     *
+     * @param \stdClass[] $events
+     * @return \Generator
+     */
+    private function yield_events(array $events): \Generator {
+        foreach ($events as $event) {
+            unset($this->pendingevents[$event->id]);
+            $started = clone($event);
+            $started->eventdata = json_decode($event->eventdata);
+            yield $started;
+        }
+    }
+
+    /**
+     * Puts the events the flow never started back on the queue, so an aborted run does not lose them.
+     *
+     * The event being processed when the run failed is not put back: it would fail again on every
+     * run, repeating whatever side effects it had before failing.
+     */
+    private function requeue_pending_events() {
+        foreach ($this->pendingevents as $event) {
+            event_processor::add_triggered_event($event->dataflowid, $event->stepid, $event->eventdata);
+        }
+        $this->pendingevents = [];
+    }
+
+    /**
+     * On abort, put the events not yet started back on the queue.
+     */
+    public function on_abort() {
+        $this->requeue_pending_events();
+    }
+
+    /**
+     * On dataflow abort, put the events not yet started back on the queue.
+     */
+    public function on_dataflow_abort() {
+        $this->requeue_pending_events();
     }
 
     /**

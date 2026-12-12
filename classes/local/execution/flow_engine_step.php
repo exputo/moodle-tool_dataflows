@@ -45,6 +45,7 @@ class flow_engine_step extends engine_step {
             $this->iterator->stop();
         }
         $this->set_status(engine::STATUS_ABORTED);
+        $this->steptype->on_abort();
     }
 
     /**

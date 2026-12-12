@@ -20,14 +20,19 @@ use tool_dataflows\local\event_processor;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\task\process_dataflow_ad_hoc;
+use tool_dataflows\local\execution\flow_callback_step;
+use tool_dataflows\local\execution\test_step;
 
 defined('MOODLE_INTERNAL') || die();
 
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
+require_once(__DIR__ . '/local/execution/test_step.php');
+require_once(__DIR__ . '/local/execution/flow_callback_step.php');
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\event_processor::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\trigger_event::class)]
 /**
  * Unit tests for event processor class.
  *
@@ -38,6 +43,7 @@ require_once(dirname(__FILE__) . '/../lib.php');
  *
  * @covers \tool_dataflows\local\event_processor
  * @covers \tool_dataflows\local\execution\engine
+ * @covers \tool_dataflows\local\step\trigger_event
  */
 final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
@@ -102,20 +108,32 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      * Tests event getter functions
      */
     public function test_getting_events(): void {
-        event_processor::add_triggered_event(1, 1, 'data');
-        event_processor::add_triggered_event(1, 1, 'data');
-        event_processor::add_triggered_event(2, 1, 'data');
+        $first = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
+        $second = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
+        $disabled = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
+        $disabled->set('enabled', false);
+        $disabled->save();
 
-        // There are only 2 unique dataflows (1 & 2) queued.
+        event_processor::add_triggered_event($first->id, 1, 'data');
+        event_processor::add_triggered_event($first->id, 1, 'data');
+        event_processor::add_triggered_event($second->id, 1, 'data');
+        event_processor::add_triggered_event($disabled->id, 1, 'data');
+
+        // Only 2 enabled dataflows are queued: events for a disabled one wait until it is enabled.
         $uniquedataflows = event_processor::get_flows_awaiting_run();
-        $this->assertCount(2, $uniquedataflows);
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], array_column($uniquedataflows, 'dataflowid'));
 
         // But getting the events for each specifically should return all the events.
-        $firstdataflowevents = event_processor::get_events_for_dataflow(1);
+        $firstdataflowevents = event_processor::get_events_for_dataflow($first->id);
         $this->assertCount(2, $firstdataflowevents);
 
-        $seconddataflowevents = event_processor::get_events_for_dataflow(2);
+        $seconddataflowevents = event_processor::get_events_for_dataflow($second->id);
         $this->assertCount(1, $seconddataflowevents);
+        $this->assertCount(1, event_processor::get_events_for_dataflow($disabled->id));
+
+        $disabled->set('enabled', true);
+        $disabled->save();
+        $this->assertCount(3, event_processor::get_flows_awaiting_run());
 
         $nodataflowevents = event_processor::get_events_for_dataflow(99);
         $this->assertCount(0, $nodataflowevents);
@@ -297,6 +315,60 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     }
 
     /**
+     * When a run fails part way, the events it never started go back on the queue.
+     * The event being processed when it failed does not, so it cannot fail forever.
+     */
+    public function test_failed_run_requeues_unstarted_events(): void {
+        set_config('permitted_dirs', '/tmp', 'tool_dataflows');
+
+        $seen = 0;
+        $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED, true, function () use (&$seen) {
+            $seen++;
+            if ($seen === 2) {
+                throw new \moodle_exception('invalidparameter', 'debug');
+            }
+        });
+
+        $events = [];
+        for ($i = 0; $i < 4; $i++) {
+            $events[] = $this->trigger_event();
+        }
+        $queued = array_values(event_processor::get_events_for_dataflow($dataflow->id));
+        $this->assertCount(4, $queued);
+
+        ob_start();
+        $engine = new engine($dataflow);
+        try {
+            $engine->execute();
+            $this->fail('The run should have failed');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('invalidparameter', $e->errorcode);
+        } finally {
+            ob_get_clean();
+        }
+        $this->assertEquals(engine::STATUS_ABORTED, $engine->status);
+        $this->assertSame(2, $seen);
+
+        // Events 3 and 4 were never started, so they are queued again, unchanged and in order.
+        $requeued = array_values(event_processor::get_events_for_dataflow($dataflow->id));
+        $this->assertCount(2, $requeued);
+        foreach ([2, 3] as $n => $index) {
+            $this->assertSame($queued[$index]->eventdata, $requeued[$n]->eventdata);
+            $this->assertEquals($queued[$index]->stepid, $requeued[$n]->stepid);
+            $this->assertEquals((object) $events[$index]->get_data(), json_decode($requeued[$n]->eventdata));
+        }
+
+        // The next run picks them up.
+        ob_start();
+        $engine = new engine($dataflow);
+        $engine->execute();
+        ob_get_clean();
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+        $this->assertSame(4, $seen);
+        $this->assertCount(0, event_processor::get_events_for_dataflow($dataflow->id));
+    }
+
+    /**
      * Tests event observer function where the event reader is disabled.
      * When it is disabled, it should NOT capture events.
      */
@@ -430,9 +502,10 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      *
      * @param string $policy the reader event's execution policy.
      * @param bool $concurrent if the dataflow should have concurrency enabled.
+     * @param callable|null $callback if given, a step calling it for each event runs between the reader and writer.
      * @return dataflow dataflow
      */
-    private function create_dataflow(string $policy, bool $concurrent = true) {
+    private function create_dataflow(string $policy, bool $concurrent = true, ?callable $callback = null) {
         // Create the dataflow.
         $dataflow = new dataflow();
         $dataflow->name = 'testflow';
@@ -453,6 +526,17 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
         $dataflow->add_step($reader);
         $steps[$reader->id] = $reader;
 
+        $previous = $reader;
+        if ($callback) {
+            $callbackstep = new test_step();
+            $callbackstep->name = 'callback';
+            $callbackstep->type = flow_callback_step::class;
+            $callbackstep->dodgyvars['callback'] = $callback;
+            $callbackstep->depends_on([$reader]);
+            $dataflow->add_step($callbackstep);
+            $previous = $callbackstep;
+        }
+
         $this->outputpath = tempnam('', 'tool_dataflows');
         $writer = new step();
         $writer->name = 'stream-writer';
@@ -461,7 +545,7 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
             'format' => 'json',
             'streamname' => $this->outputpath,
         ]);
-        $writer->depends_on([$reader]);
+        $writer->depends_on([$previous]);
         $dataflow->add_step($writer);
 
         $this->reader = $reader;
