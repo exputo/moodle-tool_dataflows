@@ -281,9 +281,7 @@ trait curl_trait {
 
         // Download response to file provided destination is set.
         if (!empty($config->destination)) {
-            if ($config->destination[0] === '/') {
-                $config->destination = ltrim($config->destination, '/');
-            }
+            // Relative paths go in the run's scratch directory; absolute ones must be in a permitted directory.
             $config->destination = $this->enginestep->engine->resolve_path($config->destination);
             $file = fopen($config->destination, 'w');
             $options['CURLOPT_FILE'] = $file;

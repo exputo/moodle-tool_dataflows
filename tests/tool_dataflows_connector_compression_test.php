@@ -133,6 +133,7 @@ final class tool_dataflows_connector_compression_test extends \advanced_testcase
             'same filenames for compress' => ['input.txt', 'input.txt.gz', 'output_data.txt'],
             'same filenames for decompress' => ['input.txt', 'output.txt.gz', 'output.txt'],
             'same filenames' => ['input.txt', 'input.txt.gz', 'input.txt'],
+            'name ending in g before .gz' => ['input.txt', 'output.log.gz', 'output_data.txt'],
         ];
     }
 

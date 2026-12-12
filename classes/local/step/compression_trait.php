@@ -236,7 +236,7 @@ trait compression_trait {
 
         $compressionmode = $config->command == 'decompress' ? '-d' : '';
         // File that gzip outputs to.
-        $gzipoutfile = $config->command == 'compress' ? $config->from . '.gz' : rtrim($config->from, '.gz');
+        $gzipoutfile = $config->command == 'compress' ? $config->from . '.gz' : preg_replace('/\.gz$/', '', $config->from);
 
         // See https://www.gnu.org/software/gzip/manual/html_node/Invoking-gzip.html.
         // -f: force override destination file if it exists

@@ -282,7 +282,7 @@ trait sftp_trait {
             if (isset($sftp)) {
                 $sftp->disconnect();
             }
-            throw new \moodle_exception($e->getMessage(), 'tool_dataflows');
+            throw $e;
         }
 
         return $input;

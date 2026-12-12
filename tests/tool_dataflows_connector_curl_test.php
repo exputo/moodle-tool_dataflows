@@ -214,6 +214,26 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
         $this->assertEquals($destination, $expressedvalue);
         $expressedvalue = $expressionlanguage->evaluate('steps.connector.vars.httpcode', $variables);
         $this->assertEquals($httpcode, $expressedvalue);
+
+        // An absolute destination in a permitted directory is used as given.
+        $dir = make_unique_writable_directory(make_temp_directory('tool_dataflows'));
+        set_config('permitted_dirs', $dir, 'tool_dataflows');
+        $absolute = $dir . '/absolute.html';
+        $stepdef->config = Yaml::dump([
+            'curl' => $testgeturl,
+            'destination' => $absolute,
+            'headers' => '',
+            'timeout' => '0',
+            'method' => 'get',
+        ]);
+        $dataflow->add_step($stepdef);
+        ob_start();
+        $absoluteengine = new engine($dataflow, false, false);
+        $absoluteengine->execute();
+        ob_get_clean();
+        $this->assertEquals($absolute, $absoluteengine->get_variables_root()->get('steps.connector.vars.destination'));
+        $this->assertFileExists($absolute);
+        unlink($absolute);
     }
 
     /**

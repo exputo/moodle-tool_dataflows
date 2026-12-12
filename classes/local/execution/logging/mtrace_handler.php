@@ -40,7 +40,7 @@ class mtrace_handler extends AbstractProcessingHandler {
             $this->write($record);
             return true;
         }
-        return $this->handle($record);
+        return false;
     }
 
     /**

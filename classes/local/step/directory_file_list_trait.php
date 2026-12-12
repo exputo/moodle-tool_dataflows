@@ -269,9 +269,14 @@ trait directory_file_list_trait {
             case 'natural':
                 $func = 'natsort';
                 break;
+            default:
+                // Anything else keeps the order the files were listed in.
+                $func = null;
         }
 
-        $func($filelist);
+        if ($func) {
+            $func($filelist);
+        }
 
         $limit = empty($limit) ? null : $limit;
         // Apply the offset and limit.
