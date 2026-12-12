@@ -91,12 +91,13 @@ class writer_stream extends writer_step {
      * @return  string empty string if the class is not found
      */
     public static function resolve_encoder(string $classname): string {
-        if (class_exists($classname)) {
-            return $classname;
+        // Only registered encoders: the class is instantiated.
+        if (manager::is_encoder($classname)) {
+            return ltrim($classname, '\\');
         }
 
         $localencoderpath = self::LOCAL_ENCODER_PATH;
-        if (class_exists("{$localencoderpath}\\{$classname}")) {
+        if (manager::is_encoder("{$localencoderpath}\\{$classname}")) {
             return "{$localencoderpath}\\{$classname}";
         }
 

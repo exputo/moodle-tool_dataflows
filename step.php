@@ -26,6 +26,7 @@
 use tool_dataflows\dataflow;
 use tool_dataflows\step;
 use tool_dataflows\form\step_form;
+use tool_dataflows\manager;
 use tool_dataflows\visualiser;
 
 require_once(dirname(__FILE__) . '/../../../config.php');
@@ -42,6 +43,13 @@ if (empty($id)) {
     $dataflowid = required_param('dataflowid', PARAM_INT);
 }
 
+// Check access before loading anything.
+// Authoring and inspecting dataflows is equivalent to site administration.
+require_login();
+$context = context_system::instance();
+require_capability('moodle/site:config', $context);
+require_capability('tool/dataflows:managedataflows', $context);
+
 // If a step id is provided, then the dataflowid should be from the stored step.
 $persistent = null;
 $dependencies = [];
@@ -52,17 +60,14 @@ if (!empty($id)) {
     $type = $persistent->type;
 }
 
-require_login();
+// The type is instantiated, so it must be a registered step type.
+if (!manager::is_step_type($type)) {
+    throw new moodle_exception('steptypedoesnotexist', 'tool_dataflows', '', s($type));
+}
 
 $overviewurl = new moodle_url('/admin/tool/dataflows/index.php');
 $dataflowstepsurl = new moodle_url('/admin/tool/dataflows/view.php', ['id' => $dataflowid]);
 $url = new moodle_url('/admin/tool/dataflows/step.php', ['id' => $id]);
-$context = context_system::instance();
-
-// Check capabilities and setup page.
-// Authoring and inspecting dataflows is equivalent to site administration.
-require_capability('moodle/site:config', $context);
-require_capability('tool/dataflows:managedataflows', $context);
 
 // Ensure the dataflow exists before continuing (you should not be able to create a step without a dataflow).
 try {
@@ -88,6 +93,11 @@ $customdata = [
 $form = new step_form($PAGE->url->out(false), $customdata);
 if ($form->is_cancelled()) {
     redirect($dataflowstepsurl);
+}
+
+// Refuse changes in read-only mode before the submitted data is processed at all.
+if (manager::is_dataflows_readonly() && $form->is_submitted()) {
+    redirect($dataflowstepsurl, get_string('readonly_active', 'tool_dataflows'), 0, \core\output\notification::NOTIFY_ERROR);
 }
 
 // Populate the foreign dependencies data if there was any.
@@ -177,11 +187,8 @@ echo $OUTPUT->heading($heading);
 $output = $PAGE->get_renderer('tool_dataflows');
 
 // Step summary including existing links and link requirements.
-$typename = $type;
-if (class_exists($type)) {
-    $steptype = new $type();
-    $typename = $steptype->get_name();
-}
+$steptype = new $type();
+$typename = $steptype->get_name();
 if (is_null($persistent)) {
     $persistent = new step();
     $persistent->name = get_string('new_step', 'tool_dataflows');

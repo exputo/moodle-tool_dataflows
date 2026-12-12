@@ -426,7 +426,7 @@ class dataflow extends persistent {
             $deststep = $steparray[$destid];
 
             $localstyles = [];
-            $typesvalid = class_exists($srcstep->type) && class_exists($deststep->type);
+            $typesvalid = manager::is_step_type((string) $srcstep->type) && manager::is_step_type((string) $deststep->type);
             if (!$typesvalid) {
                 // If any dependency's type does NOT properly exist, draw a red
                 // connection line, probably with an X between the connection if

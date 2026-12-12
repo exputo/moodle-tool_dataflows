@@ -102,7 +102,7 @@ class steps_table extends sql_table {
         // colours/shapes which will match up closely with the current dataflow
         // diagram.
         $icons = [];
-        if (class_exists($classname)) {
+        if (manager::is_step_type((string) $classname)) {
             $steptype = new $classname();
             $basename = $steptype->get_name();
         } else {

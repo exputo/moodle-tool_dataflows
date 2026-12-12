@@ -67,7 +67,11 @@ if (($data = $form->get_data())) {
         \core\notification::success(get_string('changessaved'));
         redirect($overviewurl);
     } catch (Exception $e) {
-        \core\notification::error($e->getMessage() . html_writer::empty_tag('br') . $e->debuginfo);
+        $message = s($e->getMessage());
+        if (!empty($e->debuginfo) && debugging('', DEBUG_DEVELOPER)) {
+            $message .= html_writer::empty_tag('br') . s($e->debuginfo);
+        }
+        \core\notification::error($message);
     }
 }
 

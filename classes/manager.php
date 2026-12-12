@@ -79,6 +79,41 @@ class manager {
     }
 
     /**
+     * Whether a class name is a step type.
+     *
+     * Step types come from page parameters, form data and imported files, and are instantiated,
+     * so only concrete step classes may be used: never an arbitrary class.
+     *
+     * @param string $classname
+     * @return bool
+     */
+    public static function is_step_type(string $classname): bool {
+        if ($classname === '' || !class_exists($classname)) {
+            return false;
+        }
+        if (!is_subclass_of($classname, \tool_dataflows\local\step\base_step::class)) {
+            return false;
+        }
+        return !(new \ReflectionClass($classname))->isAbstract();
+    }
+
+    /**
+     * Whether a class name is one of the registered encoders.
+     *
+     * @param string $classname
+     * @return bool
+     */
+    public static function is_encoder(string $classname): bool {
+        $classname = ltrim($classname, '\\');
+        foreach (self::get_encoders() as $encoder) {
+            if (get_class($encoder) === $classname) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Whether or not dataflows is readonly.
      *
      * By default, all settings in dataflows are editable (readonly = false).

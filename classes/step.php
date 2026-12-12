@@ -184,7 +184,7 @@ class step extends persistent {
 
         // Falling back, this would initialise a new step type instance.
         $classname = $this->type;
-        if (!empty($classname) && class_exists($classname)) {
+        if (!empty($classname) && manager::is_step_type($classname)) {
             return new $classname($this);
         }
 
@@ -920,7 +920,7 @@ class step extends persistent {
             $classname = $dep->type;
             // By default, if a step type doesn't exist, then it's flows cannot
             // be validated so default to true.
-            if (!class_exists($classname)) {
+            if (!manager::is_step_type((string) $classname)) {
                 return true;
             }
             $type = new $classname();
@@ -929,6 +929,9 @@ class step extends persistent {
             // Deps list cannot have a mixture of connector steps and flow steps.
             foreach ($deps as $dep) {
                 $classname = $dep->type;
+                if (!manager::is_step_type((string) $classname)) {
+                    continue;
+                }
                 $type = new $classname();
                 if ($type->is_flow() !== $isflow) {
                     $errors["{$inputoutput}s_cannot_mix_flow_and_connector_{$this->id}"] =
@@ -989,7 +992,7 @@ class step extends persistent {
      */
     protected function validate_type() {
         $classname = $this->type;
-        if (!class_exists($classname)) {
+        if (!manager::is_step_type((string) $classname)) {
             return new \lang_string('steptypedoesnotexist', 'tool_dataflows', $classname);
         }
 
@@ -1048,7 +1051,7 @@ class step extends persistent {
         // If the class exists, use the styles from that step type.
         // Otherwise, add styles to indicate this is an invalidly configured step.
         $classname = $this->type;
-        if (class_exists($classname)) {
+        if (manager::is_step_type((string) $classname)) {
             // Styles specific for this step type.
             $steptype = new $classname();
             $stepstyles = $steptype->get_node_styles();

@@ -25,6 +25,7 @@
 
 use tool_dataflows\dataflow;
 use tool_dataflows\form\dataflow_form;
+use tool_dataflows\manager;
 use tool_dataflows\visualiser;
 
 require_once(dirname(__FILE__) . '/../../../config.php');
@@ -67,6 +68,16 @@ $customdata = [
 $form = new dataflow_form($PAGE->url->out(false), $customdata);
 if ($form->is_cancelled()) {
     redirect($returnurl ?? $overviewurl);
+}
+
+// Refuse changes in read-only mode before the submitted data is processed at all.
+if (manager::is_dataflows_readonly() && $form->is_submitted()) {
+    redirect(
+        $returnurl ?? $overviewurl,
+        get_string('readonly_active', 'tool_dataflows'),
+        0,
+        \core\output\notification::NOTIFY_ERROR
+    );
 }
 
 if (($data = $form->get_data())) {

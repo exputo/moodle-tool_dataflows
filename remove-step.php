@@ -45,6 +45,10 @@ $step = new step($stepid);
 // Start output.
 $dataflowdetailsurl = new moodle_url('/admin/tool/dataflows/view.php', ['id' => $step->dataflowid]);
 
+if (\tool_dataflows\manager::is_dataflows_readonly()) {
+    redirect($dataflowdetailsurl, get_string('readonly_active', 'tool_dataflows'), 0, \core\output\notification::NOTIFY_ERROR);
+}
+
 // Remove the step.
 $step->delete();
 
