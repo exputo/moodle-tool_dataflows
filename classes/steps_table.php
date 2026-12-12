@@ -112,8 +112,10 @@ class steps_table extends sql_table {
         }
 
         // For readability, opting to show the name of the type of step first, and FQCN afterwards.
-        // TODO: When downloading, display as below, otherwise split into next line for web view.
-        // Example: writer_debugging (tool_dataflows\local\step\writer_debugging).
+        if ($this->is_downloading()) {
+            // The step type name, then its class name in brackets.
+            return "$basename ({$record->type})";
+        }
         $str = '';
         if (count($icons)) {
             $str .= \html_writer::tag('span', implode(' ', $icons), ['class' => 'text-muted small mr-1 me-1']);

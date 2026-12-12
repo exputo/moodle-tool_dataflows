@@ -328,8 +328,6 @@ final class tool_dataflows_test extends \advanced_testcase {
         $this->assertEquals($dataflow->id + 777, $vars->expression_math); // Adding an fixed number.
         $this->assertEquals('notifyread_value', $vars->expression_concat); // Using the ~ operator.
         $this->assertStringContainsString('steps notify and Read a value', $vars->expression);
-
-        // TODO: Add tests for parsing during a dataflow run (via the dataflow engine).
     }
 
     /**
@@ -400,8 +398,7 @@ final class tool_dataflows_test extends \advanced_testcase {
      *
      * Deletion should be possible via direct step deletion, and from the dataflow
      *
-     * TODO: include special domain specific requirement:
-     * - should rewire the before/after steps of the step removed if it is valid to do so
+     * TODO: removal could reconnect the steps either side when valid. https://github.com/exputo/moodle-tool_dataflows/issues/7
      */
     public function test_step_deletion(): void {
         $dataflow = new dataflow();

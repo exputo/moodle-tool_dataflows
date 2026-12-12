@@ -142,9 +142,8 @@ class run extends persistent {
             $this->currentstate = $currentstate;
         }
 
-        // TODO: Determine how often this is updated to the DB (per step by
-        // default), or only on finalise / shutdown, as this is likely to be
-        // updated VERY often.
+        // This saves the whole state after every step; save it less often.
+        // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/3.
         $this->save();
     }
 
@@ -159,17 +158,5 @@ class run extends persistent {
         $this->endstate = $endstate;
         $this->status = $status;
         $this->save();
-    }
-
-    /**
-     * Prepares a new run, with the same inputs as the given run.
-     *
-     * This would increment the run's name using semver notation. For example,
-     * if this was run 15, then it would become 15.1, 15.2 ... 15.11, and so
-     * forth.
-     */
-    public function rerun() {
-        // TODO: implement later. Noting that this might be the responsibility
-        // of or handled in the engine.
     }
 }

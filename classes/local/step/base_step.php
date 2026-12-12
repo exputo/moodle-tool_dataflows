@@ -551,7 +551,7 @@ abstract class base_step {
             'style'     => 'filled',
             'height'    => 0.5,
         ];
-        // TODO The border color is reserved so we can make it red for steps with errors.
+        // The border colour is left unset: step::get_node_styles() makes it red for invalid steps.
         return $styles;
     }
 

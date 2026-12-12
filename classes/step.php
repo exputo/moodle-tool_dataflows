@@ -543,7 +543,6 @@ class step extends persistent {
 
     /**
      * Returns a list of dependencies as a list of strings. Returns only a string if there is only 1 value.
-     * TODO: change this name to get_dependencies and the above to get_dependencies_raw.
      *
      * @return array|string
      */
@@ -652,7 +651,6 @@ class step extends persistent {
         // Sets the description for this step.
         $this->description = $stepdata['description'] ?? '';
         // Set the alias of this step, the key will be used if the id is not provided.
-        // TODO: See if there's a good reason to have an id field separate to simply using the key.
         $this->alias = $stepdata['id'];
 
         // Set the config as a valid YAML string.
@@ -1063,7 +1061,8 @@ class step extends persistent {
             ];
         }
 
-        // TODO. Have a valid/not-valid state so this does not have to be repeated.
+        // Keep a valid/invalid state so this is not repeated on every draw.
+        // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/2.
         // Do not try to validate a step that has not yet been created.
         if (!empty($stepid)) {
             if ($this->validate_step() !== true || $this->validate_inputs() !== true || $this->validate_outputs() !== true) {

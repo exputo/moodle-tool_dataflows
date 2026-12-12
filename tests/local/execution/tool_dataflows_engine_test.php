@@ -107,7 +107,8 @@ final class tool_dataflows_engine_test extends \advanced_testcase {
         $this->assertEquals($expectedsinks, $sinks);
 
         // Test flow sinks.
-        // TODO: These tests may be weak.
+        // These assertions may be weak; cover branched flow blocks.
+        // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/5.
         $flowsinks = [];
         $flowcaps = $engine->flowcaps;
         foreach ($flowcaps as $cap) {

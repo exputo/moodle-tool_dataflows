@@ -124,8 +124,8 @@ class parser {
             if (!$prevdot && $token->test(Token::NAME_TYPE)) {
                 $name = $this->get_name_from_tokens($stream);
                 if ($name !== false) {
-                    // TODO: get_name_from_tokens() can return names with a dangling dot.
-                    // Linting should prevent this from happening.
+                    // Names can come back with a dangling dot; linting expressions would prevent it.
+                    // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/1.
                     $names[] = rtrim($name, '.');
                 }
             } else {
@@ -284,7 +284,8 @@ class parser {
      * @return  mixed
      */
     private function internal_evaluator(string $string, array $variables, ?callable $failcallback) {
-        // TODO: lint expressions before storing them. https://symfony.com/blog/new-in-symfony-5-1-expressionlanguage-validator .
+        // Lint expressions when a step is saved.
+        // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/1.
         $evaluatedexpression = $string;
         [$hasexpression, $matches] = $this->has_expression($string);
         if ($hasexpression) {

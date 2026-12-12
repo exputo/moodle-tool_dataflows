@@ -34,7 +34,8 @@ class connector_debugging extends connector_step {
      * @return mixed
      */
     public function execute($input = null) {
-        // TODO: Reach in and output the result of an expression via a debugging call.
+        // This step does nothing; output something useful or remove it.
+        // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/4.
         return true;
     }
 }

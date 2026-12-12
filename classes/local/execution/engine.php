@@ -411,7 +411,8 @@ class engine {
      * Finds the steps that are sinks for their respective flow blocks and create flow caps for them.
      */
     protected function create_flow_caps() {
-        // TODO Currently assumes flow blocks have no branches.
+        // This assumes flow blocks have no branches.
+        // TODO: https://github.com/exputo/moodle-tool_dataflows/issues/5.
         $flowcapnumber = 0;
         $flowcaps = [];
         foreach ($this->enginesteps as $enginestep) {
@@ -667,7 +668,7 @@ class engine {
         // If configured to send email, attempt to notify of the abort reason.
         $this->notify_on_abort($reason);
 
-        // TODO: We may want to make this the responsibility of the caller.
+        // Callers rely on the reason being rethrown, so a failed run is never mistaken for a finished one.
         if (isset($reason)) {
             throw $reason;
         }

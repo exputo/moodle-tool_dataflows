@@ -341,7 +341,6 @@ class visualiser {
         // certain amount then it will link to a paginated table listing out the
         // previous runs. This can have a background color to indicate the
         // status of the run and only display the run name, etc.
-        // TODO: for now link to the "All runs" (for this dataflow) page containing the table.
 
         $maxrunstoshow = 5;
         $runs = $dataflow->get_runs($maxrunstoshow);

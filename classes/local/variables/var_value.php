@@ -95,7 +95,6 @@ class var_value extends var_node {
         $this->make_dirty();
 
         // If the value is not a string, then it is guaranteed to not have expressions, and so we can resolve it now.
-        // TODO: Could also call parser::has_expression().
         if (!is_string($value)) {
             $this->resolved = $value;
             $this->dirty = false;

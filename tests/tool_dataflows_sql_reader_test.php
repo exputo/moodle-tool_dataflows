@@ -79,7 +79,6 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
         ]);
         $dataflow->add_step($reader);
 
-        // TODO: When better writers are available, change this to use one.
         $writer = new step();
         $writer->name = 'writer';
         $writer->type = 'tool_dataflows\local\step\writer_debugging';

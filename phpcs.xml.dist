@@ -2,7 +2,7 @@
 <ruleset name="tool_dataflows">
     <description>Moodle coding style for tool_dataflows.</description>
     <rule ref="moodle"/>
-    <!-- TODO comments in this plugin are not tied to Moodle tracker issues. -->
-    <config name="moodleTodoCommentRegex" value=""/>
+    <!-- TODO comments must link to an issue in this plugin's GitHub repository. -->
+    <config name="moodleTodoCommentRegex" value="https://github\.com/exputo/moodle-tool_dataflows/issues/[0-9]+"/>
     <exclude-pattern>vendor/*</exclude-pattern>
 </ruleset>

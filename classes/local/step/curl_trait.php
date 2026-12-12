@@ -331,9 +331,6 @@ trait curl_trait {
         }
 
         $info = $curl->get_info();
-        // Stores response to be reusable by other steps.
-        // TODO : Once set_var api is refactored add response.
-        $response = $curl->getResponse();
         $httpcode = $info['http_code'] ?? null;
         $destination = !empty($config->destination) ? $config->destination : null;
         $errno = $curl->get_errno();
@@ -346,8 +343,7 @@ trait curl_trait {
             throw new \moodle_exception($httpcode . ':' . $result);
         }
 
-        // TODO: It would be good to define and list any fixed but exposed
-        // fields which the user can use and map to on the edit page.
+        // The fields are listed for authors by define_outputs().
         $variables->set_literal('response', (object) [
             'result' => $result,
             'info' => (object) $info,

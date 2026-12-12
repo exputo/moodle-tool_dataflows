@@ -146,7 +146,6 @@ EOF;
 $CFG->mtrace_wrapper = 'tool_dataflows_mtrace_wrapper';
 try {
     $engine = new engine($dataflow, $dryrun, false);
-    // TODO: Validate it can run.
     // Run the specified flow (this will output an error if it doesn't exist).
     $engine->execute();
 } catch (\Throwable $e) {

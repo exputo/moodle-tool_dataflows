@@ -31,11 +31,6 @@ abstract class trigger_step extends connector_step {
     /**
      * Trigger step task
      *
-     * TODO: Decide whether or not this will be used to indicate whether or not
-     * the flow should proceed or cancel, based on certain conditions, for
-     * example if the event doesn't contain the expected fields, then it would
-     * return false potentially.
-     *
      * @param  mixed|null $input
      * @return true for now, since this will be configured differently per step
      */
