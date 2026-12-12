@@ -41,7 +41,7 @@ class helper {
     public const GRAPHVIZ_ALT_ICON = 'i/incorrect';
 
     /** Location of the dependency section of the readme. */
-    public const README_DEPENDENCY_LINK = 'https://github.com/catalyst/moodle-tool_dataflows#dependencies';
+    public const README_DEPENDENCY_LINK = 'https://github.com/exputo/moodle-tool_dataflows#dependencies';
 
     /** Regular expression for a valid HTTP header name. */
     public const HTTP_HEADER_REGEX = '/^[A-Za-z0-9!#$%&\'*+-.=^_`|]+$/'; // phpcs:ignore moodle.Strings.ForbiddenStrings.Found

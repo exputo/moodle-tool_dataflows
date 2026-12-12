@@ -51,9 +51,10 @@ class var_step extends var_object_visible {
         $this->set('id', $this->stepdef->id);
         $this->set('name', $this->stepdef->name);
         $this->set('alias', $this->stepdef->alias);
-        $this->set('description', $this->stepdef->alias);
+        // Description and type are text, not templates: never evaluate them.
+        $this->set_literal('description', (string) $this->stepdef->description);
         $this->set('depends_on', $this->stepdef->get_dependencies_filled());
-        $this->set('type', $this->stepdef->alias);
+        $this->set_literal('type', (string) $this->stepdef->type);
 
         $this->set('config', $this->stepdef->get_redacted_config());
 

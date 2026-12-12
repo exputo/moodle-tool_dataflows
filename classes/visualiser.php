@@ -181,25 +181,22 @@ class visualiser {
         }
 
         // New Dataflow.
-        $icon = $output->render(new \pix_icon('t/add', get_string('import', 'tool_dataflows')));
-        $addbutton = \html_writer::tag(
-            'button',
+        $icon = $output->render(new \pix_icon('t/add', ''));
+        $addurl = new \moodle_url('/admin/tool/dataflows/edit.php');
+        $newdataflow = \html_writer::link(
+            $addurl,
             $icon . get_string('new_dataflow', 'tool_dataflows'),
             ['class' => 'btn btn-primary']
         );
 
-        $addurl = new \moodle_url('/admin/tool/dataflows/edit.php');
-        $newdataflow = \html_writer::link($addurl, $addbutton);
-
         // Import Dataflow.
-        $icon = $output->render(new \pix_icon('i/upload', get_string('import', 'tool_dataflows')));
-        $importbutton = \html_writer::tag(
-            'button',
+        $icon = $output->render(new \pix_icon('i/upload', ''));
+        $importurl = new \moodle_url('/admin/tool/dataflows/import.php');
+        $importdataflow = \html_writer::link(
+            $importurl,
             $icon . get_string('import_dataflow', 'tool_dataflows'),
             ['class' => 'btn btn-secondary ml-2 ms-2']
         );
-        $importurl = new \moodle_url('/admin/tool/dataflows/import.php');
-        $importdataflow = \html_writer::link($importurl, $importbutton);
 
         echo \html_writer::tag('div', $newdataflow . $importdataflow, ['class' => 'mb-3']);
 
@@ -273,7 +270,6 @@ class visualiser {
 
             'enableurl' => (new \moodle_url('/admin/tool/dataflows/dataflow-action.php', [
                 'id'        => $dataflow->id,
-                'format'    => 'preview',
                 'sesskey'   => sesskey(),
                 'action'    => $dataflow->enabled ? 'disable' : 'enable',
                 'retview'   => 1,
@@ -310,14 +306,13 @@ class visualiser {
         echo $output->heading($pageheading);
 
         // New Step.
-        $icon = $output->render(new \pix_icon('t/add', get_string('import', 'tool_dataflows')));
-        $addbutton = \html_writer::tag(
-            'button',
+        $icon = $output->render(new \pix_icon('t/add', ''));
+        $addurl = new \moodle_url('/admin/tool/dataflows/step-chooser.php', ['id' => $dataflowid]);
+        echo \html_writer::div(\html_writer::link(
+            $addurl,
             $icon . get_string('new_step', 'tool_dataflows'),
             ['class' => 'btn btn-primary mb-3']
-        );
-        $addurl = new \moodle_url('/admin/tool/dataflows/step-chooser.php', ['id' => $dataflowid]);
-        echo \html_writer::link($addurl, $addbutton);
+        ));
 
         // Output the table, but the steps are sorted manually based on the step order.
         $table->set_page_size(0); // Output all the records.

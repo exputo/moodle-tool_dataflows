@@ -547,6 +547,16 @@ class dataflow extends persistent {
     }
 
     /**
+     * Record who created the dataflow.
+     */
+    protected function before_create() {
+        global $USER;
+        if (empty($this->raw_get('userid')) && !empty($USER->id)) {
+            $this->raw_set('userid', $USER->id);
+        }
+    }
+
+    /**
      * Remove all the steps first.
      */
     protected function before_delete() {

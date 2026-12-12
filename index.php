@@ -45,17 +45,19 @@ $url = new moodle_url('/admin/tool/dataflows/index.php');
 
 // Configure any table specifics.
 $table = new dataflows_table('dataflows_table');
-$sqlfields = '{tool_dataflows}.id,
-              {user}.*,
-              {tool_dataflows}.*,
+// Only the creator's name fields; the dataflow's own id and userid must not be overwritten by the user row.
+$namefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
+$sqlfields = '{tool_dataflows}.*,
+              u.id AS creatorid,
+              ' . $namefields . ',
               (
                   SELECT count(*)
                   FROM {tool_dataflows_steps}
                   WHERE {tool_dataflows_steps}.dataflowid = {tool_dataflows}.id
               ) as stepcount';
 $sqlfrom = '{tool_dataflows}
-  LEFT JOIN {user}
-         ON {user}.id = {tool_dataflows}.userid';
+  LEFT JOIN {user} u
+         ON u.id = {tool_dataflows}.userid';
 $sqlwhere = '1=1';
 $sqlparams = [];
 $table->set_sql($sqlfields, $sqlfrom, $sqlwhere, $sqlparams);

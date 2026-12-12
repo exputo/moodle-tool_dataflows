@@ -306,9 +306,13 @@ class step extends persistent {
     }
 
     /**
-     * Encrypt secrets before a new step is stored.
+     * Record who created the step, and encrypt secrets before a new step is stored.
      */
     protected function before_create() {
+        global $USER;
+        if (empty($this->raw_get('userid')) && !empty($USER->id)) {
+            $this->raw_set('userid', $USER->id);
+        }
         $this->encrypt_secrets();
     }
 

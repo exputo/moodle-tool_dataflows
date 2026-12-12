@@ -152,9 +152,11 @@ class dataflows_table extends sql_table {
      * @return string
      */
     public function col_userid(\stdClass $record): string {
-        $url = new \moodle_url('/user/profile.php', ['id' => $record->userid]);
-        $fullname = fullname($record);
-        return \html_writer::link($url, $fullname);
+        if (empty($record->creatorid)) {
+            return '-';
+        }
+        $url = new \moodle_url('/user/profile.php', ['id' => $record->creatorid]);
+        return \html_writer::link($url, fullname($record));
     }
 
     /**
