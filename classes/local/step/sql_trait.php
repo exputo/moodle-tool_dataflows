@@ -69,7 +69,11 @@ trait sql_trait {
             if ($el === $expression) {
                 throw new \moodle_exception('sql_trait:expression_unresolved', 'tool_dataflows', '', $expression);
             }
-            if (!in_array(gettype($el), ['string', 'int', 'integer'])) {
+            if (is_bool($el)) {
+                // Bound as 1 or 0, which every supported database compares as true or false.
+                return (int) $el;
+            }
+            if (!is_scalar($el)) {
                 throw new \moodle_exception('sql_trait:sql_param_type_not_valid', 'tool_dataflows', '', gettype($el));
             }
             return $el;
@@ -232,6 +236,20 @@ trait sql_trait {
     }
 
     /**
+     * Whether a query returns rows: its first keyword, after any leading comments, is SELECT or WITH.
+     *
+     * @param string $sql
+     * @return bool
+     */
+    public static function is_select_query(string $sql): bool {
+        $pattern = '~^(?:\s+|--[^\n]*(?:\n|$)|/\*.*?\*/)*(\w+)~s';
+        if (!preg_match($pattern, $sql, $matches)) {
+            return false;
+        }
+        return in_array(strtoupper($matches[1]), ['SELECT', 'WITH'], true);
+    }
+
+    /**
      * Execute configured query
      *
      * @param   mixed $input
@@ -246,36 +264,29 @@ trait sql_trait {
         $config = $variables->get_raw('config');
         [$sql, $params] = $this->evaluate_expressions($config->sql);
 
-        // Now that we have the query, we want to get info on SQL keywords to figure out where to route the request.
-        // This is not used for security, just to route the request via the correct pathway for readonly databases.
-        $pattern = '/(SELECT|UPDATE|INSERT|DELETE)/im';
-        $matches = [];
-        preg_match($pattern, $sql, $matches);
-
-        // Matches[0] contains the match. Fallthrough to default on no match.
-        $token = $matches[0] ?? '';
+        // Route queries that return rows to the read pathway (this matters for read-only database
+        // replicas), and everything else to execute(). This is not a security check.
         $emptydefault = new \stdClass();
+        if (self::is_select_query($sql)) {
+            // Rows are counted from a recordset, so rows sharing a first column value are all counted.
+            // The count can then be used by the dataflow, e.g. in a switch statement.
+            $count = 0;
+            $data = $emptydefault;
+            $records = $DB->get_recordset_sql($sql, $params);
+            foreach ($records as $record) {
+                $count++;
+                $data = $count === 1 ? $record : $emptydefault;
+            }
+            $records->close();
 
-        switch (strtoupper($token)) {
-            case 'SELECT':
-                // Execute the query using get_records instead of get_record.
-                // This is so we can expose the number of records returned which
-                // can then be used by the dataflow in for e.g. a switch statement.
-                $records = $DB->get_records_sql($sql, $params);
+            $variables->set_literal('count', $count);
+            $variables->set_literal('data', $data);
+        } else {
+            $success = $DB->execute($sql, $params);
 
-                $variables->set_literal('count', count($records));
-                $invalidnum = ($records === false || count($records) !== 1);
-                $data = $invalidnum ? $emptydefault : array_pop($records);
-                $variables->set_literal('data', $data);
-                break;
-            default:
-                // Default to execute.
-                $success = $DB->execute($sql, $params);
-
-                // We can't really do anything with the response except check for success.
-                $variables->set_literal('count', (int) $success);
-                $variables->set_literal('data', $emptydefault);
-                break;
+            // We can't really do anything with the response except check for success.
+            $variables->set_literal('count', (int) $success);
+            $variables->set_literal('data', $emptydefault);
         }
 
         return $input;

@@ -162,20 +162,9 @@ class reader_sql extends reader_step {
                     continue;
                 }
 
-                // If the expression can be matched, replace the expression with its value, then it's wrapper, etc.
-                $parsedmatch = $match;
-                $parsedmatch['expressionwrapper'] = $value;
-                $parsedmatch['fragment'] = str_replace(
-                    $match['expressionwrapper'],
-                    $parsedmatch['expressionwrapper'],
-                    $match['fragment']
-                );
-                $parsedmatch['fragmentwrapper'] = $parsedmatch['fragment'];
-                $finalsql = str_replace(
-                    $match['fragmentwrapper'],
-                    $parsedmatch['fragmentwrapper'],
-                    $finalsql
-                );
+                // The fragment is kept, without its brackets. Its expression stays in place, so it is
+                // bound as a parameter below like any other: the value never becomes part of the SQL.
+                $finalsql = str_replace($match['fragmentwrapper'], $match['fragment'], $finalsql);
             }
         } catch (\Throwable $e) {
             if (!empty($errormsg)) {
