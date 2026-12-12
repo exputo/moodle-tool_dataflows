@@ -78,8 +78,8 @@ class process_dataflows extends \core\task\scheduled_task {
                 $engine->execute();
                 $metadata = $engine->is_blocked();
                 if ($metadata) {
-                    $str = "Dataflow $dataflow->name locked (ID: $dataflow->id). Lock data, time: " .
-                            userdate($metadata->timestamp) . ", process ID: $metadata->processid.";
+                    $str = "Dataflow $dataflow->name locked (ID: $dataflow->id). " .
+                            ($metadata->timestamp ? engine::describe_lock($metadata) : 'Lock holder unknown') . '.';
 
                     if (isset($dataflow->nextruntime)) {
                         $str .= "(Next run time: $dataflow->nextruntime)";

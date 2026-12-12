@@ -98,11 +98,6 @@ class run extends persistent {
         // whole number).
         // Based on the highest existing number rather than a count, so names stay unique
         // once old runs have been cleaned up.
-        $table = self::TABLE;
-        $namenumber = $DB->sql_cast_char2int('name');
-        $sql = "SELECT MAX($namenumber) FROM {{$table}} WHERE dataflowid = :dataflowid";
-        $lastnumber = (int) $DB->get_field_sql($sql, ['dataflowid' => $this->dataflowid]);
-        $this->name = $lastnumber + 1;
         $this->startstate = $startstate;
 
         // Sets the user to the current user (e.g. if manually run), and
@@ -114,7 +109,23 @@ class run extends persistent {
         // Set the engine's status.
         $this->status = $status;
 
-        $this->save();
+        // Pick the name and insert under a lock: dataflows that allow concurrent runs would
+        // otherwise both pick the same name and one insert would fail on the unique index.
+        $lockfactory = \core\lock\lock_config::get_lock_factory('tool_dataflows_run');
+        $lock = $lockfactory->get_lock('tool_dataflows_runname_' . $this->dataflowid, 10);
+        if (!$lock) {
+            throw new \moodle_exception('run_name_lock_timeout', 'tool_dataflows');
+        }
+        try {
+            $table = self::TABLE;
+            $namenumber = $DB->sql_cast_char2int('name');
+            $sql = "SELECT MAX($namenumber) FROM {{$table}} WHERE dataflowid = :dataflowid";
+            $lastnumber = (int) $DB->get_field_sql($sql, ['dataflowid' => $this->dataflowid]);
+            $this->name = $lastnumber + 1;
+            $this->save();
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

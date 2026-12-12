@@ -221,7 +221,7 @@ class engine {
         $this->create_flow_caps();
 
         // Make the runid available to the flow.
-        if (!$this->isdryrun) {
+        if (isset($this->run)) {
             $variables = $this->get_variables();
             $variables->set_literal('run.name', $this->run->name);
             $variables->set_literal('run.id', $this->run->id);
@@ -266,6 +266,8 @@ class engine {
         $lockfactory = \core\lock\lock_config::get_lock_factory('tool_dataflows_engine');
         $this->lock = $lockfactory->get_lock('tool_dataflows_engine_' . $this->dataflow->id, $timeout);
         if ($this->lock) {
+            // A process that died while holding the lock leaves its metadata behind; replace it.
+            $DB->delete_records('tool_dataflows_lock_metadata', ['dataflowid' => $this->dataflow->id]);
             $DB->insert_record(
                 'tool_dataflows_lock_metadata',
                 [
@@ -303,7 +305,21 @@ class engine {
     public static function get_lock_metadata(int $dataflowid) {
         global $DB;
 
-        return $DB->get_record('tool_dataflows_lock_metadata', ['dataflowid' => $dataflowid]);
+        $records = $DB->get_records('tool_dataflows_lock_metadata', ['dataflowid' => $dataflowid], 'timestamp DESC', '*', 0, 1);
+        return reset($records);
+    }
+
+    /**
+     * Describes who holds a dataflow lock, for log messages.
+     *
+     * @param \stdClass|false $metadata Lock metadata from get_lock_metadata().
+     * @return string
+     */
+    public static function describe_lock($metadata): string {
+        if (empty($metadata)) {
+            return 'Lock holder unknown';
+        }
+        return 'Time: ' . userdate($metadata->timestamp) . ', Process ID: ' . $metadata->processid;
     }
 
     /**
@@ -312,11 +328,12 @@ class engine {
      * @return object|false Lock metadata, for false is not blocked.
      */
     public function is_blocked() {
-        if ($this->blocked) {
-            return self::get_lock_metadata($this->dataflow->id);
-        } else {
+        if (!$this->blocked) {
             return false;
         }
+        // Blocked even when the holder left no metadata, so callers must still treat this as blocked.
+        return self::get_lock_metadata($this->dataflow->id)
+            ?: (object) ['dataflowid' => $this->dataflow->id, 'timestamp' => null, 'processid' => null];
     }
 
     /**
@@ -334,14 +351,16 @@ class engine {
     public function initialise() {
         $this->status_check(self::STATUS_NEW);
 
-        if (!$this->dataflow->is_concurrency_enabled()) {
-            if (!$this->get_lock()) {
-                $metadata = self::get_lock_metadata($this->dataflow->id);
-                $this->log('Execution blocked by a lock. Time: ' . userdate($metadata->timestamp) .
-                        ", Process ID: {$metadata->processid}");
-                $this->blocked = true;
-                return;
+        if (!$this->dataflow->is_concurrency_enabled() && !$this->get_lock()) {
+            $metadata = self::get_lock_metadata($this->dataflow->id);
+            $this->log('Execution blocked by a lock. ' . self::describe_lock($metadata));
+            $this->blocked = true;
+            // Nothing ran, so do not keep a run for this attempt.
+            if (isset($this->run)) {
+                $this->run->delete();
+                $this->run = null;
             }
+            return;
         }
         try {
             $this->blocked = false;
