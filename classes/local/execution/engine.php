@@ -397,10 +397,12 @@ class engine {
                 $this->logger->log(Level::Error, 'Engine: shutdown happened abruptly', ['lasterror' => $error]);
                 $this->set_status(self::STATUS_ABORTED);
 
-                $notifyreason = new \Exception('Shutdown handler triggered abort. Last error: ' . $error);
+                $notifyreason = new \Exception('Shutdown handler triggered abort. Last error: ' . json_encode($error));
                 $this->notify_on_abort($notifyreason);
 
-                $this->run->finalise($this->status, $this->export());
+                if (isset($this->run)) {
+                    $this->run->finalise($this->status, $this->export());
+                }
             }
         });
     }
@@ -964,7 +966,7 @@ class engine {
             $this->log('Sending abort notification email.', [], Level::Notice);
             $context = [
                 'flowname' => $this->dataflow->get('name'),
-                'run' => $this->run->get('id'),
+                'run' => isset($this->run) ? $this->run->get('id') : get_string('dry_run', 'tool_dataflows'),
                 'reason' => isset($reason) ? $reason->getMessage() : '',
             ];
             $message = get_string('notifyonabort_message', 'tool_dataflows', $context);

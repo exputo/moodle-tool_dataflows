@@ -58,6 +58,9 @@ class connector_engine_step extends engine_step {
                     $this->engine->set_current_step(null);
                     $this->exception = $thrown;
                     $this->engine->abort($thrown);
+                    // The engine rethrows from abort(), unless it was already aborted by a step further
+                    // upstream; pass the exception on either way, so execute() reports it.
+                    throw $thrown;
                 }
                 break;
             case self::PROCEED_STOP:

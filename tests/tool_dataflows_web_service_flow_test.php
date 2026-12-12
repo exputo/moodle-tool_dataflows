@@ -304,8 +304,12 @@ EOF;
         $this->assertEquals($runner->id, $USER->id);
 
         // The account is checked again at run time, in case the setting changed after the flow was saved.
-        $engine = $this->run_engine($dataflow, false);
+        // The refusal comes from a flow step; the engine must record it and pass it on.
+        $engine = $this->run_engine($dataflow, false, $thrown);
         $this->assertEquals(engine::STATUS_ABORTED, $engine->status);
+        $this->assertInstanceOf(\moodle_exception::class, $thrown);
+        $this->assertEquals('flow_web_service:cannot_run_as', $thrown->errorcode);
+        $this->assertSame($thrown, $engine->exception);
         $this->assertEquals($runner->id, $USER->id);
     }
 
@@ -314,9 +318,11 @@ EOF;
      *
      * @param dataflow $dataflow
      * @param bool $allowadmin Value of webservice_allow_admin while the steps run
+     * @param \moodle_exception|null $thrown Set to the exception execute() threw, if any
      * @return engine
      */
-    private function run_engine(dataflow $dataflow, bool $allowadmin): engine {
+    private function run_engine(dataflow $dataflow, bool $allowadmin, ?\moodle_exception &$thrown = null): engine {
+        $thrown = null;
         set_config('webservice_allow_admin', 1, 'tool_dataflows');
         ob_start();
         try {
@@ -325,8 +331,7 @@ EOF;
             set_config('webservice_allow_admin', (int) $allowadmin, 'tool_dataflows');
             $engine->execute();
         } catch (\moodle_exception $e) {
-            // The engine does not always rethrow; callers check the run's status instead.
-            unset($e);
+            $thrown = $e;
         } finally {
             ob_end_clean();
         }

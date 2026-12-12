@@ -240,7 +240,9 @@ class dataflow_iterator implements iterator {
             $this->step->log->debug('Iteration ' . $this->iterationcount, ['fields' => array_keys((array) $newvalue)]);
         } catch (\Throwable $e) {
             $this->step->log->error($e->getMessage());
-            $this->step->engine->abort();
+            // Pass the reason, so the engine records and rethrows it. Aborting without one made the
+            // engine ignore the same exception when the flow cap passed it on.
+            $this->step->engine->abort($e);
             throw $e;
         }
     }

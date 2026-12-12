@@ -66,6 +66,9 @@ class process_dataflows extends \core\task\scheduled_task {
      * @param int $dataflowid
      */
     public static function execute_dataflow(int $dataflowid) {
+        // Failures are not rethrown for the ad hoc task to retry: the run is already recorded as
+        // aborted and the abort notification sent, a retry would repeat steps with side effects,
+        // and scheduled dataflows have their own retry count.
         try {
             $dataflow = new dataflow($dataflowid);
             if (!helper::is_plugin_enabled()) {
@@ -89,7 +92,8 @@ class process_dataflows extends \core\task\scheduled_task {
                 }
             }
         } catch (\Throwable $thrown) {
-            mtrace("Dataflow run failed for ID: $dataflow->id, " . $thrown->getMessage());
+            mtrace("Dataflow run failed for ID: $dataflowid, " . $thrown->getMessage());
+            mtrace($thrown->getTraceAsString());
         }
     }
 }
