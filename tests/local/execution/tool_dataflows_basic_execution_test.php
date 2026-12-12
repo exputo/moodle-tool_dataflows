@@ -26,6 +26,8 @@ defined('MOODLE_INTERNAL') || die();
 // This is needed. File will not be automatically included.
 require_once(__DIR__ . '/../../test_dataflows.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\direct_in_type::class)]
 /**
  * Unit tests for the execution engine
  *
@@ -33,6 +35,9 @@ require_once(__DIR__ . '/../../test_dataflows.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\execution\engine
+ * @covers \tool_dataflows\local\execution\direct_in_type
  */
 final class tool_dataflows_basic_execution_test extends \advanced_testcase {
     /**
@@ -47,10 +52,6 @@ final class tool_dataflows_basic_execution_test extends \advanced_testcase {
      * Tests the minimal ability for the execution engine. Reads in array data from a reader,
      * and passes it on to a writer.
      *
-     * @covers \tool_dataflows\local\execution\engine::execute
-     * @covers \tool_dataflows\local\execution\engine::execute_step
-     * @covers \tool_dataflows\local\execution\engine::finalise
-     * @covers \tool_dataflows\local\execution\engine::initialise
      * @throws \moodle_exception
      */
     public function test_in_and_out(): void {
@@ -78,8 +79,6 @@ final class tool_dataflows_basic_execution_test extends \advanced_testcase {
 
     /**
      * Tests using direct_in step type.
-     *
-     * @covers \tool_dataflows\local\execution\direct_in_type
      */
     public function test_direct_and_out(): void {
         // Create the dataflow.

@@ -24,6 +24,7 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\flow_web_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_web_service::class)]
 /**
  * Unit test for the web service flow step.
  *
@@ -31,6 +32,8 @@ use tool_dataflows\local\step\flow_web_service;
  * @author    Ghaly Marc-Alexandre <marc-alexandreghaly@catalyst-ca.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_web_service
  */
 final class tool_dataflows_web_service_flow_test extends \advanced_testcase {
     use application_trait;
@@ -48,8 +51,8 @@ final class tool_dataflows_web_service_flow_test extends \advanced_testcase {
      * Tests the execute() function.
      *
      * @runInSeparateProcess
-     * @covers \tool_dataflows\local\step\flow_web_service::execute
      */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function test_execute(): void {
         global $DB;
         // These flows call the web service as admin.
@@ -199,9 +202,9 @@ EOF;
      * Test validate_config().
      *
      * @runInSeparateProcess
-     * @covers \tool_dataflows\local\step\flow_web_service::validate_config
      * @throws \coding_exception
      */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function test_validate_config(): void {
         $user = $this->getDataGenerator()->create_user(['deleted' => 1]);
         $wsuser = $this->getDataGenerator()->create_user();
@@ -239,8 +242,6 @@ EOF;
 
     /**
      * Site administrators, guest and suspended accounts cannot be used unless allowed.
-     *
-     * @covers \tool_dataflows\local\step\flow_web_service::check_run_as_user
      */
     public function test_check_run_as_user(): void {
         $wsuser = $this->getDataGenerator()->create_user();
@@ -261,8 +262,6 @@ EOF;
 
     /**
      * A run as an account that is no longer allowed fails, and the user running the flow is unchanged.
-     *
-     * @covers \tool_dataflows\local\step\flow_web_service::execute
      */
     public function test_execute_refuses_admin(): void {
         global $USER;

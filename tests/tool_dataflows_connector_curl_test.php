@@ -25,6 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/application_trait.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_curl::class)]
 /**
  * Unit test for the curl connector step.
  *
@@ -32,6 +33,8 @@ require_once(__DIR__ . '/application_trait.php');
  * @author    Ghaly Marc-Alexandre <marc-alexandreghaly@catalyst-ca.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_curl
  */
 final class tool_dataflows_connector_curl_test extends \advanced_testcase {
     use application_trait;
@@ -46,8 +49,6 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
 
     /**
      * Tests the execute() function.
-     *
-     * @covers \tool_dataflows\local\step\connector_curl::execute
      */
     public function test_execute(): void {
         $testgeturl = $this->get_mock_url('/h5puuid.json');
@@ -218,7 +219,6 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
     /**
      * Test validate_config().
      *
-     * @covers \tool_dataflows\local\step\connector_curl::validate_config
      * @throws \coding_exception
      */
     public function test_validate_config(): void {
@@ -247,8 +247,6 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
 
     /**
      * Tests run validation.
-     *
-     * @covers \tool_dataflows\local\step\connector_curl::validate_for_run
      */
     public function test_validate_for_run(): void {
         $absolutepath = '/var/tmp.json';
@@ -287,12 +285,12 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
      * Tests the curl connector reports side effects correctly.
      *
      * @dataProvider has_side_effect_provider
-     * @covers \tool_dataflows\local\step\connector_curl::has_side_effect
      * @param string $destination
      * @param string $method
      * @param bool $hassideeffects
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_side_effect_provider')]
     public function test_has_side_effect(string $destination, string $method, bool $hassideeffects, bool $expected): void {
         $config = [
             'curl' => 'https://some.dest',
@@ -337,8 +335,6 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
 
     /**
      * Extra tests for side effects.
-     *
-     * @covers \tool_dataflows\local\step\connector_curl::has_side_effect
      */
     public function test_has_side_effect_extra(): void {
         $config = [

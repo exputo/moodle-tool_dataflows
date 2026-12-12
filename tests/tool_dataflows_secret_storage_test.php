@@ -25,14 +25,17 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/admin/tool/dataflows/db/upgrade.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\service\secret_service::class)]
 /**
  * How step secrets are stored, edited and imported.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\step
- * @covers    \tool_dataflows\local\service\secret_service
+ *
+ * @covers \tool_dataflows\step
+ * @covers \tool_dataflows\local\service\secret_service
  */
 final class tool_dataflows_secret_storage_test extends \advanced_testcase {
     /** A secret that must never appear in the database in plain text. */

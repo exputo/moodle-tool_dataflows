@@ -18,14 +18,16 @@ namespace tool_dataflows;
 
 use tool_dataflows\local\step\connector_directory_file_count;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_directory_file_count::class)]
 /**
  * Test for connector_directory_file_count step.
  *
- * @covers    \tool_dataflows\local\step\connector_directory_file_count
  * @package   tool_dataflows
  * @author    Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright Catalyst IT, 2022
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_directory_file_count
  */
 final class tool_dataflows_connector_directory_file_count_test extends \advanced_testcase {
     /**
@@ -59,6 +61,7 @@ final class tool_dataflows_connector_directory_file_count_test extends \advanced
      * @param int $expected
      * @dataProvider count_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('count_provider')]
     public function test_file_counts_for_directory($expected): void {
         $directory = $this->create_temp_directory('tool_dataflows_' . __NAMESPACE__);
         for ($i = 0; $i < $expected; ++$i) {

@@ -16,6 +16,7 @@
 
 namespace tool_dataflows;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\parser::class)]
 /**
  * Tests the parser.
  *
@@ -23,16 +24,18 @@ namespace tool_dataflows;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\parser
  */
 final class tool_dataflows_parser_test extends \advanced_testcase {
     /**
      * Tests parser::find_variable_names().
      *
      * @dataProvider find_variable_names_provider
-     * @covers \tool_dataflows\parser::find_variable_names
      * @param string $expression
      * @param array $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('find_variable_names_provider')]
     public function test_find_variable_names(string $expression, array $expected): void {
         $parser = parser::get_parser();
         $varnames = $parser->find_variable_names($expression);
@@ -63,9 +66,9 @@ final class tool_dataflows_parser_test extends \advanced_testcase {
      * @param array $variables
      * @param mixed $expected
      *
-     * @covers        \tool_dataflows\parser
      * @dataProvider  parser_functions_data_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('parser_functions_data_provider')]
     public function test_parser_functions(string $expression, array $variables, $expected): void {
         $parser = parser::get_parser();
         $result = $parser->evaluate('${{' . $expression . '}}', $variables);
@@ -74,8 +77,6 @@ final class tool_dataflows_parser_test extends \advanced_testcase {
 
     /**
      * Missing keys evaluate quietly, and the error handler is always restored.
-     *
-     * @covers \tool_dataflows\parser::evaluate
      */
     public function test_evaluate_restores_error_handler(): void {
         $parser = parser::get_parser();

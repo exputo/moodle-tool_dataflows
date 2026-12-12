@@ -16,13 +16,15 @@
 
 namespace tool_dataflows;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\helper::class)]
 /**
  * Tests for resolving and validating step file paths.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\helper
+ *
+ * @covers \tool_dataflows\helper
  */
 final class tool_dataflows_path_resolve_test extends \advanced_testcase {
     /** @var string scratch directory for the run */
@@ -71,6 +73,7 @@ final class tool_dataflows_path_resolve_test extends \advanced_testcase {
      * @dataProvider refused_provider
      * @param string $path path with {outside} and {permitted} placeholders
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('refused_provider')]
     public function test_refused_paths(string $path): void {
         $path = str_replace(['{outside}', '{permitted}'], [$this->outside, $this->permitted], $path);
         $this->expectException(\moodle_exception::class);

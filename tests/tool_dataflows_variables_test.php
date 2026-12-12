@@ -28,6 +28,10 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/local/execution/reader_sql_variable_setter.php');
 require_once(__DIR__ . '/application_trait.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\dataflow::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine_step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\parser::class)]
 /**
  * Unit tests for dataflow variables and setting them via the dataflow engine.
  *
@@ -35,6 +39,11 @@ require_once(__DIR__ . '/application_trait.php');
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\dataflow
+ * @covers \tool_dataflows\local\execution\engine
+ * @covers \tool_dataflows\local\execution\engine_step
+ * @covers \tool_dataflows\parser
  */
 final class tool_dataflows_variables_test extends \advanced_testcase {
     use application_trait;
@@ -49,9 +58,6 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
 
     /**
      * Test self referencing variables, (but with valid and complete values)
-     *
-     * @covers \tool_dataflows\dataflow::get_variables
-     * @covers \tool_dataflows\local\execution\engine::get_variables
      */
     public function test_variable_parsing_involving_self_recursion(): void {
         // Create the dataflow.
@@ -98,9 +104,6 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
 
     /**
      * Testing for indirect self recursion, e.g. interdependant steps, one expected to pass, one expected to fail.
-     *
-     * @covers \tool_dataflows\dataflow::get_variables
-     * @covers \tool_dataflows\local\execution\engine::get_variables
      */
     public function test_variable_parsing_involving_indirect_self_recursion(): void {
         // Create the dataflow.
@@ -150,12 +153,6 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
 
     /**
      * Test variables being set within a dataflow engine run, at different scopes
-     *
-     * @covers \tool_dataflows\local\execution\engine_step::set_var
-     * @covers \tool_dataflows\local\execution\engine_step::set_global_var
-     * @covers \tool_dataflows\local\execution\engine_step::set_dataflow_var
-     * @covers \tool_dataflows\local\execution\engine::set_global_var
-     * @covers \tool_dataflows\local\execution\engine::set_dataflow_var
      */
     public function test_variables_set_at_different_scopes(): void {
         global $DB;
@@ -289,9 +286,6 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
      * The gist is, each step type can expose data which it was responsible in
      * handling. This data is then mapped to a user defined hash map which can
      * then be referenced later on by downstream steps (step.outputs.myalias).
-     *
-     * @covers  \tool_dataflows\parser
-     * @covers  \tool_dataflows\parser::evaluate_recursive
      */
     public function test_output_variables(): void {
         // Create curl step.
@@ -333,8 +327,6 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
 
     /**
      * Test to ensure that array values are not converted to objects.
-     *
-     * @covers \tool_dataflows\dataflow::get_variables
      */
     public function test_var_arrays(): void {
         $dataflow = new dataflow();

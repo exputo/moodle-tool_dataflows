@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_transformer_regex::class)]
 /**
  * Unit test for append file step.
  *
@@ -26,6 +27,8 @@ use tool_dataflows\local\execution\engine;
  * @author    Andrew Madden <andrewmadden@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_transformer_regex
  */
 final class tool_dataflows_flow_transformer_regex_test extends \advanced_testcase {
     /** Test data. */
@@ -85,11 +88,11 @@ final class tool_dataflows_flow_transformer_regex_test extends \advanced_testcas
      * Tests the regex step.
      *
      * @dataProvider regex_provider
-     * @covers \tool_dataflows\local\step\flow_transformer_regex
      * @param array $data
      * @param array $config
      * @param array $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('regex_provider')]
     public function test_regex(array $data, array $config, array $expected): void {
 
         // Perform the test.

@@ -19,18 +19,21 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\step\connector_noop;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\visualiser::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\base_step::class)]
 /**
  * Regression tests for input handling at the plugin's trust boundaries.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\visualiser
+ * @covers \tool_dataflows\local\step\base_step
  */
 final class tool_dataflows_hardening_test extends \advanced_testcase {
     /**
      * Image types outside the allowlist never reach the dot command line.
-     *
-     * @covers \tool_dataflows\visualiser::generate
      */
     public function test_visualiser_rejects_unknown_type(): void {
         $this->expectException(\moodle_exception::class);
@@ -39,8 +42,6 @@ final class tool_dataflows_hardening_test extends \advanced_testcase {
 
     /**
      * YAML step fields do not deserialise PHP objects.
-     *
-     * @covers \tool_dataflows\local\step\base_step::form_convert_fields
      */
     public function test_step_yaml_fields_do_not_build_objects(): void {
         $data = (object) ['config_outputs' => "x: !php/object 'O:8:\"stdClass\":0:{}'"];

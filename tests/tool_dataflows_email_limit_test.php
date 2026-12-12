@@ -20,13 +20,15 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_email;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
 /**
  * A run cannot send more emails than the plugin settings allow.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\execution\engine::count_email
+ *
+ * @covers \tool_dataflows\local\execution\engine
  */
 final class tool_dataflows_email_limit_test extends \advanced_testcase {
     /**

@@ -24,6 +24,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->libdir . '/adminlib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\admin_setting_permitted_directories::class)]
 /**
  * Tests the admin_setting_permitted_directories class.
  *
@@ -31,6 +32,8 @@ require_once($CFG->libdir . '/adminlib.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\admin_setting_permitted_directories
  */
 final class tool_dataflows_permitted_dir_test extends \advanced_testcase {
     /**
@@ -45,9 +48,9 @@ final class tool_dataflows_permitted_dir_test extends \advanced_testcase {
      * Test validate with valid values.
      *
      * @dataProvider valid_data_provider
-     * @covers \tool_dataflows\admin_setting_permitted_directories::validate
      * @param string $data
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('valid_data_provider')]
     public function test_validate_valid(string $data): void {
         $setting = new admin_setting_permitted_directories('tool_dataflows/permitted_dirs', '', '', '');
         $this->assertTrue($setting->validate($data));
@@ -75,10 +78,10 @@ final class tool_dataflows_permitted_dir_test extends \advanced_testcase {
      * Test validate with invalid values.
      *
      * @dataProvider invalid_data_provider
-     * @covers \tool_dataflows\admin_setting_permitted_directories::validate
      * @param string $data
      * @param string $error
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalid_data_provider')]
     public function test_validate_invalid(string $data, string $error): void {
         $setting = new admin_setting_permitted_directories('tool_dataflows/permitted_dirs', '', '', '');
         $result = $setting->validate($data);

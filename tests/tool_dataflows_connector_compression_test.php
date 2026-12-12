@@ -21,6 +21,7 @@ use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_compression;
 use tool_dataflows\local\step\connector_copy_file;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_compression::class)]
 /**
  * Unit test for the compression connector step.
  *
@@ -28,7 +29,8 @@ use tool_dataflows\local\step\connector_copy_file;
  * @author    Matthew Hilton <matthewhilton@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\step\connector_compression
+ *
+ * @covers \tool_dataflows\local\step\connector_compression
  */
 final class tool_dataflows_connector_compression_test extends \advanced_testcase {
     /** @var string base test directory for files when compressing * */
@@ -142,6 +144,7 @@ final class tool_dataflows_connector_compression_test extends \advanced_testcase
      * @param string $decompressto Destination file name fro decompression.
      * @dataProvider gzip_compression_decompression_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('gzip_compression_decompression_provider')]
     public function test_gzip_compression_decompression(
         string $compressfrom,
         string $compressto,

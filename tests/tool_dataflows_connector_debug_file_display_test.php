@@ -25,6 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/test_dataflows.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_debug_file_display::class)]
 /**
  * Test for connector_debug_file_display step.
  *
@@ -32,6 +33,8 @@ require_once(__DIR__ . '/test_dataflows.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_debug_file_display
  */
 final class tool_dataflows_connector_debug_file_display_test extends \advanced_testcase {
     /**
@@ -44,8 +47,6 @@ final class tool_dataflows_connector_debug_file_display_test extends \advanced_t
 
     /**
      * Test file dump step.
-     *
-     * @covers \tool_dataflows\local\step\connector_debug_file_display::execute
      */
     public function test_connector_debug_file_display(): void {
         [$dataflow, $steps] = $this->create_dataflow();

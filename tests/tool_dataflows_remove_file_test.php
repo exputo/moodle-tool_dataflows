@@ -20,6 +20,7 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_remove_file;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_remove_file::class)]
 /**
  * Unit test for remove file.
  *
@@ -27,6 +28,8 @@ use tool_dataflows\local\step\connector_remove_file;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_remove_file
  */
 final class tool_dataflows_remove_file_test extends \advanced_testcase {
     /** Name of the file to test with */
@@ -42,8 +45,6 @@ final class tool_dataflows_remove_file_test extends \advanced_testcase {
 
     /**
      * Tests the default for has_side_effect().
-     *
-     * @covers \tool_dataflows\local\step\connector_remove_file::has_side_effect()
      */
     public function test_has_sideeffect_default(): void {
         $steptype = new local\step\connector_remove_file();
@@ -54,10 +55,10 @@ final class tool_dataflows_remove_file_test extends \advanced_testcase {
      * Tests has_side_effect() with various filenames.
      *
      * @dataProvider has_sideeffect_provider
-     * @covers \tool_dataflows\local\step\connector_remove_file::has_side_effect()
      * @param string $file
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_sideeffect_provider')]
     public function test_has_sideeffect(string $file, bool $expected): void {
         set_config(
             'global_vars',
@@ -91,8 +92,6 @@ final class tool_dataflows_remove_file_test extends \advanced_testcase {
 
     /**
      * Tests file removal.
-     *
-     * @covers \tool_dataflows\local\step\connector_remove_file
      */
     public function test_remove_file(): void {
         $basedir = make_request_directory() . DIRECTORY_SEPARATOR;

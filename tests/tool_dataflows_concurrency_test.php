@@ -18,6 +18,8 @@ namespace tool_dataflows;
 
 use Symfony\Component\Yaml\Yaml;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\dataflow::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\reader_sql::class)]
 /**
  * tests some of the code around concurrency.
  *
@@ -25,6 +27,9 @@ use Symfony\Component\Yaml\Yaml;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\dataflow
+ * @covers \tool_dataflows\local\step\reader_sql
  */
 final class tool_dataflows_concurrency_test extends \advanced_testcase {
     /**
@@ -37,10 +42,6 @@ final class tool_dataflows_concurrency_test extends \advanced_testcase {
 
     /**
      * Tests dataflow concurrency functions.
-     *
-     * @covers \tool_dataflows\dataflow::is_concurrency_enabled
-     * @covers \tool_dataflows\dataflow::is_concurrency_supported
-     * @covers \tool_dataflows\local\step\reader_sql::is_concurrency_supported
      */
     public function test_is_concurrency_supported(): void {
         [$dataflow, $reader] = $this->create_dataflow();

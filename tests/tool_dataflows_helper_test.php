@@ -16,6 +16,7 @@
 
 namespace tool_dataflows;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\helper::class)]
 /**
  * Unit tests for the helper class.
  *
@@ -23,6 +24,8 @@ namespace tool_dataflows;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\helper
  */
 final class tool_dataflows_helper_test extends \advanced_testcase {
     /**
@@ -37,10 +40,10 @@ final class tool_dataflows_helper_test extends \advanced_testcase {
      * Tests path_is_relative().
      *
      * @dataProvider is_relative_provider
-     * @covers \tool_dataflows\helper::path_is_relative
      * @param string $path
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('is_relative_provider')]
     public function test_is_relative(string $path, bool $expected): void {
         $this->assertEquals($expected, helper::path_is_relative($path));
     }
@@ -66,11 +69,11 @@ final class tool_dataflows_helper_test extends \advanced_testcase {
      * Tests path_is_scheme().
      *
      * @dataProvider is_scheme_provider
-     * @covers \tool_dataflows\helper::path_is_scheme
      * @param string $scheme
      * @param string $path
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('is_scheme_provider')]
     public function test_is_scheme(string $scheme, string $path, bool $expected): void {
         $this->assertEquals($expected, helper::path_is_scheme($path, $scheme));
     }
@@ -97,10 +100,10 @@ final class tool_dataflows_helper_test extends \advanced_testcase {
      * Tests the get_permitted_dirs() function.
      *
      * @dataProvider dir_provider
-     * @covers \tool_dataflows\helper::get_permitted_dirs
      * @param string $data
      * @param array $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('dir_provider')]
     public function test_get_permitted_dirs(string $data, array $expected): void {
         set_config('permitted_dirs', $data, 'tool_dataflows');
         $dirs = helper::get_permitted_dirs();
@@ -139,10 +142,10 @@ final class tool_dataflows_helper_test extends \advanced_testcase {
      * Tests the path_validate() function.
      *
      * @dataProvider path_validate_provider
-     * @covers \tool_dataflows\helper::path_validate
      * @param string $path
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('path_validate_provider')]
     public function test_path_validate(string $path, bool $expected): void {
         global $CFG;
         $permittedpaths = '/home/me/tmp ' . PHP_EOL . '  ' . PHP_EOL . $CFG->dataroot . '/tmp ';
@@ -171,10 +174,10 @@ final class tool_dataflows_helper_test extends \advanced_testcase {
      * Tests the bash_escape() function.
      *
      * @dataProvider bash_escape_provider
-     * @covers \tool_dataflows\helper::bash_escape
      * @param string $value
      * @param string $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('bash_escape_provider')]
     public function test_bash_escape(string $value, string $expected): void {
         $this->assertEquals($expected, helper::bash_escape($value));
     }
@@ -196,10 +199,10 @@ final class tool_dataflows_helper_test extends \advanced_testcase {
      * Tests extract_http_headers()
      *
      * @dataProvider extract_http_headers_provider
-     * @covers \tool_dataflows\helper::extract_http_headers
      * @param string $content
      * @param array|bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('extract_http_headers_provider')]
     public function test_extract_http_headers(string $content, $expected): void {
         $this->assertEquals($expected, helper::extract_http_headers($content));
     }

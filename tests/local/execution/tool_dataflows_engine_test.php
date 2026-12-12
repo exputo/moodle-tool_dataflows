@@ -32,6 +32,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/test_engine.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
 /**
  * Unit tests covering the execution engine.
  *
@@ -39,6 +40,8 @@ require_once(__DIR__ . '/test_engine.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\execution\engine
  */
 final class tool_dataflows_engine_test extends \advanced_testcase {
     /**
@@ -51,10 +54,6 @@ final class tool_dataflows_engine_test extends \advanced_testcase {
 
     /**
      * Test the construction of the engine to ensure it mirrors the dataflow defined by the user.
-     *
-     * @covers \tool_dataflows\local\execution\engine::__construct
-     * @covers \tool_dataflows\local\execution\engine::create_flow_caps
-     * @covers \tool_dataflows\local\execution\engine::initialise
      */
     public function test_engine_construction(): void {
 
@@ -174,8 +173,6 @@ final class tool_dataflows_engine_test extends \advanced_testcase {
 
     /**
      * Tests that you cannot run an invalid dataflow.
-     *
-     * @covers \tool_dataflows\local\execution\engine::__construct
      */
     public function test_invalid_engine(): void {
         $dataflow = new dataflow();
@@ -202,8 +199,6 @@ final class tool_dataflows_engine_test extends \advanced_testcase {
 
     /**
      * Tests that you cannot run a disabled dataflow.
-     *
-     * @covers \tool_dataflows\local\execution\engine::__construct
      */
     public function test_disabled_engine(): void {
         [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();
@@ -222,9 +217,6 @@ final class tool_dataflows_engine_test extends \advanced_testcase {
 
     /**
      * Tests that you cannot reuse an engine after it has concluded.
-     *
-     * @covers \tool_dataflows\local\execution\engine::__construct
-     * @covers \tool_dataflows\local\execution\engine::set_status
      */
     public function test_finished_engine(): void {
         [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();
@@ -252,9 +244,6 @@ final class tool_dataflows_engine_test extends \advanced_testcase {
 
     /**
      * Tests the setting of an incorrect status
-     *
-     * @covers \tool_dataflows\local\execution\engine::__construct
-     * @covers \tool_dataflows\local\execution\engine::finalise
      */
     public function test_bad_status(): void {
         [$dataflow, $steps, $expectedsinks, $expectedflowsinks] = $this->dataflow_provider();

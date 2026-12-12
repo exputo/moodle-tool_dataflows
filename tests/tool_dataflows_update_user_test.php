@@ -20,13 +20,15 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_update_user;
 
+#[\PHPUnit\Framework\Attributes\CoversTrait(\tool_dataflows\local\step\update_user_trait::class)]
 /**
  * The update user step only changes allowed fields of ordinary accounts.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\step\update_user_trait
+ *
+ * @covers \tool_dataflows\local\step\update_user_trait
  */
 final class tool_dataflows_update_user_test extends \advanced_testcase {
     /**

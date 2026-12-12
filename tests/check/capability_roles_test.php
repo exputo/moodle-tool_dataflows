@@ -18,13 +18,15 @@ namespace tool_dataflows\check;
 
 use core\check\result;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\check\capability_roles::class)]
 /**
  * Tests for the capability_roles security check.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\check\capability_roles
+ *
+ * @covers \tool_dataflows\check\capability_roles
  */
 final class capability_roles_test extends \advanced_testcase {
     /**

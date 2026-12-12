@@ -25,14 +25,16 @@ defined('MOODLE_INTERNAL') || die();
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\reader_csv::class)]
 /**
  * Unit test for the CSV reader step.
  *
- * @covers \tool_dataflows\local\step\reader_csv
  * @package   tool_dataflows
  * @author    Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\reader_csv
  */
 final class tool_dataflows_reader_csv_test extends \advanced_testcase {
     /**

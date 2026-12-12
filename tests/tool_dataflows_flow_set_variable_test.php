@@ -28,14 +28,16 @@ defined('MOODLE_INTERNAL') || die();
 // This is needed. File will not be automatically included.
 require_once(__DIR__ . '/test_dataflows.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_set_variable::class)]
 /**
  * Unit tests for flow_set_variable step.
  *
- * @covers     \tool_dataflows\local\step\flow_set_variable
  * @package    tool_dataflows
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_set_variable
  */
 final class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
     /**
@@ -53,8 +55,6 @@ final class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
 
     /**
      * Ensure the variable step correctly sets variables as expected and persists them
-     *
-     * @covers \tool_dataflows\local\step\flow_set_variable
      */
     public function test_variable_set_step(): void {
         // Set up the dataflow sequence.
@@ -131,8 +131,6 @@ final class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
      * Ensure the variable step correctly sets variables as expected and persists them
      *
      * This time with date comparisons - replicating actual usage.
-     *
-     * @covers \tool_dataflows\local\step\flow_set_variable
      */
     public function test_variable_set_step_with_date_comparisons(): void {
         // Set up the dataflow sequence.

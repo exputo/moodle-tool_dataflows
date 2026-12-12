@@ -20,6 +20,9 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\step\connector_sftp;
 use tool_dataflows\local\step\connector_sftp_directory_file_list;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_sftp::class)]
+#[\PHPUnit\Framework\Attributes\CoversTrait(\tool_dataflows\local\step\sftp_directory_file_list_trait::class)]
+#[\PHPUnit\Framework\Attributes\CoversTrait(\tool_dataflows\local\step\sftp_trait::class)]
 /**
  * Unit test for SFTP.
  *
@@ -27,6 +30,10 @@ use tool_dataflows\local\step\connector_sftp_directory_file_list;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_sftp
+ * @covers \tool_dataflows\local\step\sftp_directory_file_list_trait
+ * @covers \tool_dataflows\local\step\sftp_trait
  */
 final class tool_dataflows_sftp_test extends \advanced_testcase {
     /** @var array list of realistic file paths to test. */
@@ -50,8 +57,6 @@ final class tool_dataflows_sftp_test extends \advanced_testcase {
 
     /**
      * Tests the default for has_side_effect().
-     *
-     * @covers \tool_dataflows\local\step\connector_sftp::has_side_effect()
      */
     public function test_has_sideeffect_default(): void {
         $steptype = new connector_sftp();
@@ -62,10 +67,10 @@ final class tool_dataflows_sftp_test extends \advanced_testcase {
      * Tests has_side_effect() with various filenames.
      *
      * @dataProvider has_sideeffect_provider
-     * @covers \tool_dataflows\local\step\connector_sftp::has_side_effect()
      * @param string $file
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_sideeffect_provider')]
     public function test_has_sideeffect(string $file, bool $expected): void {
         set_config(
             'global_vars',
@@ -147,10 +152,10 @@ final class tool_dataflows_sftp_test extends \advanced_testcase {
      * Tests list constraints on sftp-like resultset
      *
      * @dataProvider sftp_list_constraints_provider
-     * @covers \tool_dataflows\local\step\sftp_directory_file_list_trait::run()
      * @param array $params
      * @param array $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('sftp_list_constraints_provider')]
     public function test_list_constraints_on_sftp_files($params, $expected): void {
         // Sample response from server at some directory.
         $steptype = new connector_sftp_directory_file_list();
@@ -203,8 +208,6 @@ final class tool_dataflows_sftp_test extends \advanced_testcase {
 
     /**
      * A host key presented on first connection is only trusted when the setting allows it.
-     *
-     * @covers \tool_dataflows\local\step\sftp_trait::check_public_host_key
      */
     public function test_host_key_without_stored_key(): void {
         $sftp = $this->createMock(\phpseclib3\Net\SFTP::class);

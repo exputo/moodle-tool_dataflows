@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
 /**
  * Testing state for the dataflow
  *
@@ -26,6 +27,8 @@ use tool_dataflows\local\execution\engine;
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\execution\engine
  */
 final class tool_dataflows_workflow_state_test extends \advanced_testcase {
     /**
@@ -39,9 +42,6 @@ final class tool_dataflows_workflow_state_test extends \advanced_testcase {
     /**
      * Testing the export function to ensure it does export expected state
      * changes before and after execution
-     *
-     * @covers \tool_dataflows\local\execution\engine::get_export_data
-     * @covers \tool_dataflows\local\execution\engine::get_export
      */
     public function test_exporting_state_before_and_after_execution(): void {
         global $DB;

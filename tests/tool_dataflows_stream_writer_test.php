@@ -24,6 +24,8 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/local/execution/array_in_type.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\writer_step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\writer_stream::class)]
 /**
  * Unit tests for writer_stream.
  *
@@ -31,6 +33,9 @@ require_once(__DIR__ . '/local/execution/array_in_type.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\writer_step
+ * @covers \tool_dataflows\local\step\writer_stream
  */
 final class tool_dataflows_stream_writer_test extends \advanced_testcase {
     /**
@@ -46,12 +51,12 @@ final class tool_dataflows_stream_writer_test extends \advanced_testcase {
     /**
      * Test the stream writer with json formatting.
      *
-     * @covers \tool_dataflows\local\step\writer_step
      * @dataProvider data_provider
      * @param array $inputdata
      * @param bool $isdryrun
      * @param bool $prettyprint
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('data_provider')]
     public function test_writer_json($inputdata, $isdryrun, $prettyprint): void {
         // Crate the dataflow.
         $dataflow = new dataflow();
@@ -113,8 +118,6 @@ final class tool_dataflows_stream_writer_test extends \advanced_testcase {
 
     /**
      * Tests the writer_stream reports side effects correctly.
-     *
-     * @covers \tool_dataflows\local\step\writer_stream::has_side_effect
      */
     public function test_has_side_effect(): void {
         $steptype = new writer_stream();

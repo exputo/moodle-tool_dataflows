@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/local/execution/test_engine.php');
 require_once(__DIR__ . '/local/execution/direct_in_type.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_abort::class)]
 /**
  * Tests aborting the dataflow.
  *
@@ -33,6 +34,8 @@ require_once(__DIR__ . '/local/execution/direct_in_type.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_abort
  */
 final class tool_dataflows_abort_test extends \advanced_testcase {
     /**
@@ -45,8 +48,6 @@ final class tool_dataflows_abort_test extends \advanced_testcase {
 
     /**
      * Tests the abort step.
-     *
-     * @covers \tool_dataflows\local\step\flow_abort
      */
     public function test_abort_call(): void {
         [$dataflow, $steps] = test_dataflows::sequence([

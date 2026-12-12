@@ -16,13 +16,15 @@
 
 namespace tool_dataflows\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\aws_client::class)]
 /**
  * AWS clients are created without core's deprecated factory and honour the site proxy.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\aws_client
+ *
+ * @covers \tool_dataflows\local\aws_client
  */
 final class aws_client_test extends \advanced_testcase {
     /**

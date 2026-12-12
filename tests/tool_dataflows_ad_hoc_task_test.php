@@ -21,6 +21,8 @@ use tool_dataflows\local\scheduler;
 use tool_dataflows\task\process_dataflow_ad_hoc;
 use tool_dataflows\task\process_dataflows;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\task\process_dataflow_ad_hoc::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\task\process_dataflows::class)]
 /**
  * Tests the dataflow ad hoc task.
  *
@@ -28,6 +30,9 @@ use tool_dataflows\task\process_dataflows;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\task\process_dataflow_ad_hoc
+ * @covers \tool_dataflows\task\process_dataflows
  */
 final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
     /**
@@ -41,8 +46,6 @@ final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
 
     /**
      * Test ad hoc task execution.
-     *
-     * @covers \tool_dataflows\task\process_dataflow_ad_hoc::execute
      */
     public function test_task_execute(): void {
         global $DB;
@@ -62,8 +65,6 @@ final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
 
     /**
      * Tests adhoc tasks are created correctly by the scheduled task.
-     *
-     * @covers \tool_dataflows\task\process_dataflows::execute
      */
     public function test_cron_adhoc_task_creation(): void {
         // Create three CRON triggered dataflows.
@@ -83,9 +84,6 @@ final class tool_dataflows_ad_hoc_task_test extends \advanced_testcase {
 
     /**
      * Nothing is queued or run while automatic runs are disabled in the plugin settings.
-     *
-     * @covers \tool_dataflows\task\process_dataflows::execute
-     * @covers \tool_dataflows\task\process_dataflows::execute_dataflow
      */
     public function test_disabled_plugin_runs_nothing(): void {
         global $DB;

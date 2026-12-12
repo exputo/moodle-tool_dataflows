@@ -16,13 +16,15 @@
 
 namespace tool_dataflows\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\vendor_loader::class)]
 /**
  * The bundled libraries load on demand and never take precedence over core's.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\vendor_loader
+ *
+ * @covers \tool_dataflows\local\vendor_loader
  */
 final class vendor_loader_test extends \advanced_testcase {
     /**

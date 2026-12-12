@@ -23,6 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\dataflow::class)]
 /**
  * Unit test for the Escape dot method.
  *
@@ -30,6 +31,8 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @author    Peter Sistrom <petersistrom@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\dataflow
  */
 final class tool_dataflows_dot_escape_test extends \advanced_testcase {
     /**
@@ -79,10 +82,10 @@ EXPECTED;
      * Test escaping produces expected result for the dot cli.
      *
      * @dataProvider escape_dot_dataprovider
-     * @covers ::escape_dot
      * @param string $input
      * @param string $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('escape_dot_dataprovider')]
     public function test_escape_dot(string $input, string $expected): void {
         $dataflow = new dataflow();
         $this->assertSame($dataflow->escape_dot($input), $expected);
@@ -92,9 +95,9 @@ EXPECTED;
      * Test generating the image from dot cli after escaping.
      *
      * @dataProvider escape_dot_dataprovider
-     * @covers ::escape_dot
      * @param string $input
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('escape_dot_dataprovider')]
     public function test_dot_cli(string $input): void {
         $dataflow = new dataflow();
         $dataflow->name = 'dataflow';

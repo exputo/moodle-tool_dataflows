@@ -21,6 +21,7 @@ use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\flow_compression;
 use tool_dataflows\local\step\reader_directory_file_list;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_compression::class)]
 /**
  * Unit test for the compression flow step.
  *
@@ -28,7 +29,8 @@ use tool_dataflows\local\step\reader_directory_file_list;
  * @author    Matthew Hilton <matthewhilton@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\step\connector_compression
+ *
+ * @covers \tool_dataflows\local\step\connector_compression
  */
 final class tool_dataflows_flow_compression_test extends \advanced_testcase {
     /** @var string directory with files in it to read from for flow step */

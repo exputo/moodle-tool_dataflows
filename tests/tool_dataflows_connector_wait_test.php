@@ -20,6 +20,7 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_wait;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_wait::class)]
 /**
  * Unit tests for connector connector_wait.
  *
@@ -27,6 +28,8 @@ use tool_dataflows\local\step\connector_wait;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_wait
  */
 final class tool_dataflows_connector_wait_test extends \advanced_testcase {
     /**
@@ -62,8 +65,6 @@ final class tool_dataflows_connector_wait_test extends \advanced_testcase {
 
     /**
      * Tests connector_wait
-     *
-     * @covers \tool_dataflows\local\step\connector_wait
      */
     public function test_wait(): void {
         $timesec = 2;
@@ -80,8 +81,6 @@ final class tool_dataflows_connector_wait_test extends \advanced_testcase {
 
     /**
      * Waits longer than the configured maximum are refused when saved and when run.
-     *
-     * @covers \tool_dataflows\local\step\connector_wait
      */
     public function test_wait_maximum(): void {
         set_config('wait_max_seconds', 5, 'tool_dataflows');

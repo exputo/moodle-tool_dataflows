@@ -21,6 +21,7 @@ use Symfony\Component\Yaml\Yaml;
 defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/../db/upgrade.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\trigger_event::class)]
 /**
  * Unit test for the dataflows upgrade steps.
  *
@@ -28,12 +29,12 @@ require_once(__DIR__ . '/../db/upgrade.php');
  * @author    Peter Burnett <peterburnett@catalyst-au.net>
  * @copyright 2024, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\trigger_event
  */
 final class tool_dataflows_upgrade_test extends \advanced_testcase {
     /**
      * Test config upgrade helper.
-     *
-     * @covers \tool_dataflows\local\step\trigger_event::validate_config
      */
     public function test_step_config_helper(): void {
         global $DB;

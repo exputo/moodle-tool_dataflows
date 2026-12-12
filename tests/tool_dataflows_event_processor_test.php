@@ -26,6 +26,8 @@ defined('MOODLE_INTERNAL') || die();
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\event_processor::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\engine::class)]
 /**
  * Unit tests for event processor class.
  *
@@ -33,6 +35,9 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @author    Matthew Hilton <matthewhilton@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\event_processor
+ * @covers \tool_dataflows\local\execution\engine
  */
 final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
@@ -81,9 +86,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Tests adding and consuming an event.
-     *
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_add_and_consume_event(): void {
         global $DB;
@@ -98,9 +100,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Tests event getter functions
-     *
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_getting_events(): void {
         event_processor::add_triggered_event(1, 1, 'data');
@@ -124,8 +123,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Events are ignored while automatic runs are disabled in the plugin settings.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
      */
     public function test_process_event_when_plugin_disabled(): void {
         set_config('enabled', 0, 'tool_dataflows');
@@ -140,10 +137,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Tests event observer function
      * with the adhoc queued execution policy
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_process_event_adhocqueued(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -182,10 +175,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Tests event observer function
      * with the adhoc execution policy.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_process_event_adhoc(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -228,8 +217,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * The former "immediately" policy no longer runs the dataflow inside the request
      * that fired the event; the event is queued and an ad hoc task runs it.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
      */
     public function test_process_event_immediate_is_queued(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -246,9 +233,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Triggers are cached, and the cache follows changes to the dataflow.
-     *
-     * @covers \tool_dataflows\local\event_processor::get_trigger_map
-     * @covers \tool_dataflows\local\event_processor::invalidate_trigger_map
      */
     public function test_trigger_map_follows_dataflow_changes(): void {
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
@@ -266,9 +250,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * A dataflow does not queue itself from events fired while it is running.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\execution\engine::is_executing
      */
     public function test_process_event_ignores_running_dataflow(): void {
         $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOCQUEUED);
@@ -290,10 +271,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Tests running the event when it is a dry run.
      * In a dry run, events are not consumed.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_process_event_immediate_dryrun(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -322,10 +299,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Tests event observer function where the event reader is disabled.
      * When it is disabled, it should NOT capture events.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_process_event_disabled(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -346,10 +319,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
 
     /**
      * Tests that events are removed when a reader step that captured them is deleted.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_event_reader_deleted(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -377,10 +346,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Tests that events are removed when a reader step that has captured them
      * has had its configuration changed and the trigger event changed.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_event_trigger_event_changed(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -425,10 +390,6 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     /**
      * Tests a dataflow with processing set to 'adhoc' but concurrency is disabled.
      * This should switch the processing to 'adhocqueued' since 'adhoc' is inherently parallel.
-     *
-     * @covers \tool_dataflows\local\event_processor::process_event
-     * @covers \tool_dataflows\local\event_processor::add_triggered_event
-     * @covers \tool_dataflows\local\event_processor::consume_event
      */
     public function test_non_concurrent_adhoc_dataflow(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');

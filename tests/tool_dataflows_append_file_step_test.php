@@ -21,6 +21,8 @@ use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\reader_csv;
 use tool_dataflows\local\step\flow_append_file;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_remove_file::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_append_file::class)]
 /**
  * Unit test for append file step.
  *
@@ -28,6 +30,9 @@ use tool_dataflows\local\step\flow_append_file;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_remove_file
+ * @covers \tool_dataflows\local\step\flow_append_file
  */
 final class tool_dataflows_append_file_step_test extends \advanced_testcase {
     /** Test file data. */
@@ -88,8 +93,6 @@ final class tool_dataflows_append_file_step_test extends \advanced_testcase {
 
     /**
      * Tests the default for has_side_effect().
-     *
-     * @covers \tool_dataflows\local\step\connector_remove_file::has_side_effect()
      */
     public function test_has_sideeffect_default(): void {
         $steptype = new local\step\connector_remove_file();
@@ -100,10 +103,10 @@ final class tool_dataflows_append_file_step_test extends \advanced_testcase {
      * Tests has_side_effect() with various filenames.
      *
      * @dataProvider has_sideeffect_provider
-     * @covers \tool_dataflows\local\step\connector_remove_file::has_side_effect()
      * @param string $file
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_sideeffect_provider')]
     public function test_has_sideeffect(string $file, bool $expected): void {
         set_config('permitted_dirs', $this->basedir, 'tool_dataflows');
         set_config(
@@ -138,8 +141,6 @@ final class tool_dataflows_append_file_step_test extends \advanced_testcase {
 
     /**
      * Tests appending to a single file.
-     *
-     * @covers \tool_dataflows\local\step\flow_append_file
      */
     public function test_append_one_file(): void {
         // Remove the destination file.
@@ -163,8 +164,6 @@ final class tool_dataflows_append_file_step_test extends \advanced_testcase {
 
     /**
      * Tests appending to many files, declared 1:1.
-     *
-     * @covers \tool_dataflows\local\step\flow_append_file
      */
     public function test_append_many_files(): void {
         // Set up files that will be appended to.
@@ -196,8 +195,6 @@ final class tool_dataflows_append_file_step_test extends \advanced_testcase {
 
     /**
      * Tests appending to a directory.
-     *
-     * @covers \tool_dataflows\local\step\flow_append_file
      */
     public function test_append_dir(): void {
         global $CFG;
@@ -243,8 +240,6 @@ final class tool_dataflows_append_file_step_test extends \advanced_testcase {
 
     /**
      * Tests stripping the first line.
-     *
-     * @covers \tool_dataflows\local\step\flow_append_file
      */
     public function test_strip_first_line(): void {
         // Remove the destination file.

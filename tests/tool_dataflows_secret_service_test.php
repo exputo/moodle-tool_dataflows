@@ -38,6 +38,9 @@ require_once(__DIR__ . '/application_trait.php');
 require_once($CFG->libdir . '/tablelib.php');
 require_once(__DIR__ . '/fixtures/tiny_connector_s3.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\service\secret_service::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\steps_table::class)]
 /**
  * Secret service tests for tool_dataflows
  *
@@ -45,6 +48,10 @@ require_once(__DIR__ . '/fixtures/tiny_connector_s3.php');
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\service\secret_service
+ * @covers \tool_dataflows\step
+ * @covers \tool_dataflows\steps_table
  */
 final class tool_dataflows_secret_service_test extends \advanced_testcase {
     use application_trait;
@@ -92,8 +99,6 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
 
     /**
      * Tests generic redaction of values given a set of fields to redact
-     *
-     * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
     public function test_secrets_redaction_for_some_fields(): void {
         $secretservice = new secret_service();
@@ -110,8 +115,6 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
 
     /**
      * Ensures that dataflows with secrets do not log their secret value to the database (e.g. when persisting state)
-     *
-     * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
     public function test_secret_redaction_in_logs_and_during_run(): void {
         global $DB;
@@ -149,10 +152,6 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
 
     /**
      * Ensure export related functions do not export the secrets referenced in any way
-     *
-     * @covers \tool_dataflows\step::get_redacted_config
-     * @covers \tool_dataflows\step::get_export_data
-     * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
     public function test_secret_redaction_for_exports(): void {
         [$dataflow, $steps] = $this->create_dataflow();
@@ -167,9 +166,6 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
 
     /**
      * Replicate the output of the table and ensure it doesn't contain the secret in any shape or form.
-     *
-     * @covers \tool_dataflows\steps_table::col_config
-     * @covers \tool_dataflows\local\service\secret_service::redact_fields
      */
     public function test_secret_redaction_for_table_display(): void {
         [$dataflow, $steps] = $this->create_dataflow();

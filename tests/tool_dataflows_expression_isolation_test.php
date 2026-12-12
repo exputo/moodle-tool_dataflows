@@ -20,15 +20,21 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/local/execution/var_object_for_testing.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_value::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_object_visible::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_reader::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\parser::class)]
 /**
  * Data handled by a dataflow must never be evaluated as an expression.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\variables\var_value
- * @covers    \tool_dataflows\local\variables\var_object_visible
- * @covers    \tool_dataflows\local\variables\var_reader
+ *
+ * @covers \tool_dataflows\local\variables\var_value
+ * @covers \tool_dataflows\local\variables\var_object_visible
+ * @covers \tool_dataflows\local\variables\var_reader
+ * @covers \tool_dataflows\parser
  */
 final class tool_dataflows_expression_isolation_test extends \advanced_testcase {
     /** An expression an attacker might put in their profile, a CSV cell or a web response. */
@@ -106,8 +112,6 @@ final class tool_dataflows_expression_isolation_test extends \advanced_testcase 
 
     /**
      * The parser's recursive evaluation does not evaluate results again.
-     *
-     * @covers \tool_dataflows\parser::evaluate_recursive
      */
     public function test_evaluate_recursive_single_pass(): void {
         $config = (object) ['message' => '${{ data.name }}'];

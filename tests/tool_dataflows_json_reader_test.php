@@ -25,6 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\reader_json::class)]
 /**
  * Unit test for the JSON reader step.
  *
@@ -33,6 +34,8 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @author    Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\reader_json
  */
 final class tool_dataflows_json_reader_test extends \advanced_testcase {
     /**
@@ -86,8 +89,6 @@ final class tool_dataflows_json_reader_test extends \advanced_testcase {
 
     /**
      * Test validate_config().
-     *
-     * @covers \tool_dataflows\local\step\reader_json::validate_config
      */
     public function test_validate_config(): void {
         // Test valid configuration.
@@ -173,8 +174,6 @@ final class tool_dataflows_json_reader_test extends \advanced_testcase {
 
     /**
      * Tests an unsorted array to ensure the output is correct
-     *
-     * @covers \tool_dataflows\local\step\reader_json
      */
     public function test_reader_json_unsorted_array(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
@@ -219,9 +218,6 @@ final class tool_dataflows_json_reader_test extends \advanced_testcase {
      * Tests an unsorted array to ensure the output is correct
      *
      * By default, the sort order should be ascending.
-     *
-     * @covers \tool_dataflows\local\step\reader_json::get_sort_by_config_value
-     * @covers \tool_dataflows\local\step\reader_json::get_sort_order_direction
      */
     public function test_reader_json_sort_function(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
@@ -258,8 +254,6 @@ final class tool_dataflows_json_reader_test extends \advanced_testcase {
 
     /**
      * Tests to see if the json reader can iterate over object keys, if the target is stored in some form of a hash map
-     *
-     * @covers \tool_dataflows\local\step\reader_json
      */
     public function test_reader_json_looping_over_object_keys(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
@@ -297,9 +291,6 @@ final class tool_dataflows_json_reader_test extends \advanced_testcase {
 
     /**
      * Tests to ensure the sort order works as expected
-     *
-     * @covers \tool_dataflows\local\step\reader_json::get_sort_by_config_value
-     * @covers \tool_dataflows\local\step\reader_json::get_sort_order_direction
      */
     public function test_json_sort_order(): void {
         [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];

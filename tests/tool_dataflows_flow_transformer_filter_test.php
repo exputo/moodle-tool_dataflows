@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_transformer_filter::class)]
 /**
  * Unit test for append file step.
  *
@@ -26,6 +27,8 @@ use tool_dataflows\local\execution\engine;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_transformer_filter
  */
 final class tool_dataflows_flow_transformer_filter_test extends \advanced_testcase {
     /** Test data. */
@@ -75,10 +78,10 @@ final class tool_dataflows_flow_transformer_filter_test extends \advanced_testca
      * Tests appending to many files, declared 1:1.
      *
      * @dataProvider filter_provider
-     * @covers \tool_dataflows\local\step\flow_transformer_filter
      * @param string $expr
      * @param array $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('filter_provider')]
     public function test_filter(string $expr, array $expected): void {
 
         // Perform the test.

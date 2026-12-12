@@ -19,13 +19,15 @@ namespace tool_dataflows\task;
 use tool_dataflows\dataflow;
 use tool_dataflows\run;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\task\cleanup_runs::class)]
 /**
  * Old runs and log files are cleaned up.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\task\cleanup_runs
+ *
+ * @covers \tool_dataflows\task\cleanup_runs
  */
 final class cleanup_runs_test extends \advanced_testcase {
     /**

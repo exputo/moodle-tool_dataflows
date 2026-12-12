@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\step\connector_gpg;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_gpg::class)]
 /**
  * Unit test for GPG.
  *
@@ -26,6 +27,8 @@ use tool_dataflows\local\step\connector_gpg;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_gpg
  */
 final class tool_dataflows_gpg_test extends \advanced_testcase {
     /**
@@ -38,8 +41,6 @@ final class tool_dataflows_gpg_test extends \advanced_testcase {
 
     /**
      * Tests the default for has_side_effect().
-     *
-     * @covers \tool_dataflows\local\step\connector_gpg::has_side_effect()
      */
     public function test_has_sideeffect_default(): void {
         $steptype = new connector_gpg();
@@ -50,10 +51,10 @@ final class tool_dataflows_gpg_test extends \advanced_testcase {
      * Tests has_side_effect() with various filenames.
      *
      * @dataProvider has_sideeffect_provider
-     * @covers \tool_dataflows\local\step\connector_gpg::has_side_effect()
      * @param string $file
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_sideeffect_provider')]
     public function test_has_sideeffect(string $file, bool $expected): void {
         set_config(
             'global_vars',

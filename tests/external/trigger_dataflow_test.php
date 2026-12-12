@@ -21,13 +21,15 @@ use tool_dataflows\dataflow;
 use tool_dataflows\step;
 use tool_dataflows\task\process_dataflow_ad_hoc;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\external\trigger_dataflow::class)]
 /**
  * The trigger_dataflow web service.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\external\trigger_dataflow
+ *
+ * @covers \tool_dataflows\external\trigger_dataflow
  */
 final class trigger_dataflow_test extends \advanced_testcase {
     /**

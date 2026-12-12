@@ -20,6 +20,8 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_s3;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_s3::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_curl::class)]
 /**
  * Unit tests for connector s3.
  *
@@ -27,6 +29,9 @@ use tool_dataflows\local\step\connector_s3;
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_s3
+ * @covers \tool_dataflows\local\step\connector_curl
  */
 final class tool_dataflows_connector_s3_test extends \advanced_testcase {
     /**
@@ -40,11 +45,11 @@ final class tool_dataflows_connector_s3_test extends \advanced_testcase {
     /**
      * Test path s3 matching is okay
      *
-     * @covers \tool_dataflows\local\step\connector_s3
      * @dataProvider path_in_s3_data_provider
      * @param string $path
      * @param bool $isins3
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('path_in_s3_data_provider')]
     public function test_path_is_in_s3_or_not(string $path, bool $isins3): void {
         $steptype = new connector_s3();
         $this->assertEquals($isins3, $steptype->has_s3_path($path));
@@ -97,11 +102,11 @@ final class tool_dataflows_connector_s3_test extends \advanced_testcase {
     /**
      * Test path resolving is sound
      *
-     * @covers \tool_dataflows\local\step\connector_s3
      * @dataProvider path_input_and_expected_data_provider
      * @param string $path
      * @param string $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('path_input_and_expected_data_provider')]
     public function test_path_is_resolved_as_expected(string $path, string $expected): void {
         [$dataflow, $steps] = $this->create_dataflow();
         $isdryrun = true;
@@ -144,11 +149,11 @@ final class tool_dataflows_connector_s3_test extends \advanced_testcase {
      * Tests run validation.
      *
      * @dataProvider validate_for_run_provider
-     * @covers \tool_dataflows\local\step\connector_curl::validate_for_run
      * @param string $source
      * @param string $target
      * @param array|true $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('validate_for_run_provider')]
     public function test_validate_for_run(string $source, string $target, $expected): void {
         $config = [
             'bucket' => 'bucket',
@@ -196,8 +201,6 @@ final class tool_dataflows_connector_s3_test extends \advanced_testcase {
 
     /**
      * Extra tests for run validation.
-     *
-     * @covers \tool_dataflows\local\step\connector_curl::validate_for_run
      */
     public function test_validate_for_run_extra(): void {
         $config = [
@@ -232,8 +235,6 @@ final class tool_dataflows_connector_s3_test extends \advanced_testcase {
 
     /**
      * Tests the default for has_side_effect().
-     *
-     * @covers \tool_dataflows\local\step\connector_s3::has_side_effect()
      */
     public function test_has_sideeffect_default(): void {
         $steptype = new connector_s3();
@@ -244,11 +245,11 @@ final class tool_dataflows_connector_s3_test extends \advanced_testcase {
      * Tests the s3 connector reports side effects correctly.
      *
      * @dataProvider has_side_effect_provider
-     * @covers \tool_dataflows\local\step\connector_s3::has_side_effect
      * @param string $source
      * @param string $target
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_side_effect_provider')]
     public function test_has_side_effect(string $source, string $target, bool $expected): void {
         set_config(
             'global_vars',

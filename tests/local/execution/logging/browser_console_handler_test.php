@@ -16,13 +16,15 @@
 
 namespace tool_dataflows\local\execution\logging;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\execution\logging\browser_console_handler::class)]
 /**
  * Log messages cannot end the console script early.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\local\execution\logging\browser_console_handler
+ *
+ * @covers \tool_dataflows\local\execution\logging\browser_console_handler
  */
 final class browser_console_handler_test extends \advanced_testcase {
     /**

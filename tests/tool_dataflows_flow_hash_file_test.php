@@ -20,14 +20,16 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\step\connector_hash_file;
 use tool_dataflows\local\execution\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_hash_file::class)]
 /**
  * Unit tests for flow_hash_file step.
  *
- * @covers \tool_dataflows\local\step\flow_hash_file
  * @package    tool_dataflows
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_hash_file
  */
 final class tool_dataflows_flow_hash_file_test extends \advanced_testcase {
     /**
@@ -99,6 +101,7 @@ final class tool_dataflows_flow_hash_file_test extends \advanced_testcase {
      * @param string $algorithm
      * @dataProvider hash_file_provider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hash_file_provider')]
     public function test_hashing_a_file_results_in_expected_hashes(
         string $filepath,
         string $expectedhash,

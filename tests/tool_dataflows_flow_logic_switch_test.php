@@ -29,6 +29,8 @@ defined('MOODLE_INTERNAL') || die();
 // This is needed. File will not be automatically included.
 require_once(__DIR__ . '/local/execution/array_in_type.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_logic_switch::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\service\step_service::class)]
 /**
  * Unit tests for flow_logic_switch step.
  *
@@ -36,6 +38,9 @@ require_once(__DIR__ . '/local/execution/array_in_type.php');
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_logic_switch
+ * @covers \tool_dataflows\local\service\step_service
  */
 final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
     /**
@@ -136,8 +141,6 @@ final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
 
     /**
      * Test switch step is processed as expected
-     *
-     * @covers \tool_dataflows\local\step\flow_logic_switch
      */
     public function test_path_is_resolved_as_expected(): void {
         [$dataflow] = $this->create_dataflow();
@@ -166,8 +169,6 @@ final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
 
     /**
      * Test switch step is resolving matched cases in the expected order.
-     *
-     * @covers \tool_dataflows\local\step\flow_logic_switch
      */
     public function test_case_matching_happens_in_order(): void {
         [$dataflow] = $this->create_dataflow();
@@ -206,8 +207,6 @@ final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
 
     /**
      * Description of what this does
-     *
-     * @covers \tool_dataflows\local\service\step_service
      */
     public function test_flows_in_same_flow_group(): void {
         [$dataflow] = $this->create_dataflow();
@@ -305,8 +304,6 @@ final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
 
     /**
      * Test switch step is resolving no matched cases.
-     *
-     * @covers \tool_dataflows\local\step\flow_logic_switch
      */
     public function test_switch_no_matching_cases(): void {
         [$dataflow] = $this->create_dataflow();
@@ -347,8 +344,6 @@ final class tool_dataflows_flow_logic_switch_test extends \advanced_testcase {
 
     /**
      * Test that variables outside of the flow group can be utilised in the expressions if needed
-     *
-     * @covers \tool_dataflows\local\step\flow_logic_switch
      */
     public function test_switch_variables_available_from_full_context(): void {
         [$dataflow] = $this->create_dataflow();

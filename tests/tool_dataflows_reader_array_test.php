@@ -21,14 +21,16 @@ use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\reader_array;
 use tool_dataflows\local\step\writer_stream;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\reader_array::class)]
 /**
  * Unit tests for array reader
  *
- * @covers \tool_dataflows\local\step\reader_array
  * @package tool_dataflows
  * @author Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2025 Catalyst IT
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\reader_array
  */
 final class tool_dataflows_reader_array_test extends \advanced_testcase {
     /**

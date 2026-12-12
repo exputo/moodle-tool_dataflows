@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use tool_dataflows\local\step\trigger_event;
 use tool_dataflows\local\event_processor;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\trigger_event::class)]
 /**
  * Unit test for the Moodle event reader step.
  *
@@ -26,6 +27,8 @@ use tool_dataflows\local\event_processor;
  * @author    Matthew Hilton <matthewhilton@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\trigger_event
  */
 final class tool_dataflows_trigger_event_test extends \advanced_testcase {
     /**
@@ -39,8 +42,6 @@ final class tool_dataflows_trigger_event_test extends \advanced_testcase {
 
     /**
      * Test validate_config().
-     *
-     * @covers \tool_dataflows\local\step\trigger_event::validate_config
      */
     public function test_validate_config(): void {
         $reader = new trigger_event();

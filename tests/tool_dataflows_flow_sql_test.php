@@ -25,6 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_sql::class)]
 /**
  * Unit test for the SQL flow step.
  *
@@ -32,6 +33,8 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @author    Matthew Hilton <matthewhilton@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_sql
  */
 final class tool_dataflows_flow_sql_test extends \advanced_testcase {
     /**
@@ -143,8 +146,6 @@ final class tool_dataflows_flow_sql_test extends \advanced_testcase {
 
     /**
      * Tests normal execution of the step.
-     *
-     * @covers \tool_dataflows\local\step\flow_sql::execute
      */
     public function test_execute(): void {
         global $DB;
@@ -174,8 +175,6 @@ final class tool_dataflows_flow_sql_test extends \advanced_testcase {
 
     /**
      * Tests execution with expressions within the SQL.
-     *
-     * @covers \tool_dataflows\local\step\flow_sql::execute
      */
     public function test_execute_with_expressions(): void {
         // Create a course and set its ID as a config variable to use in a query.
@@ -209,8 +208,6 @@ final class tool_dataflows_flow_sql_test extends \advanced_testcase {
 
     /**
      * Tests execution when the sql is not well formed.
-     *
-     * @covers \tool_dataflows\local\step\flow_sql::execute
      */
     public function test_execute_bad_sql(): void {
         $this->create_iterator_data(1);
@@ -234,8 +231,6 @@ final class tool_dataflows_flow_sql_test extends \advanced_testcase {
     /**
      * Tests execution when there are no records found.
      * Should return null data and 0 count.
-     *
-     * @covers \tool_dataflows\local\step\flow_sql::execute
      */
     public function test_execute_no_records(): void {
         $this->create_iterator_data(1);
@@ -259,8 +254,6 @@ final class tool_dataflows_flow_sql_test extends \advanced_testcase {
     /**
      * Tests executing when there are multiple records found.
      * Should return null data and the correct count.
-     *
-     * @covers \tool_dataflows\local\step\flow_sql::execute
      */
     public function test_execute_multiple_records(): void {
         global $DB;
@@ -285,8 +278,6 @@ final class tool_dataflows_flow_sql_test extends \advanced_testcase {
 
     /**
      * Tests config validation.
-     *
-     * @covers \tool_dataflows\local\step\flow_sql::validate_config
      */
     public function test_validate_config(): void {
         // Test valid configuration.

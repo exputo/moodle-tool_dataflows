@@ -24,13 +24,15 @@ use tool_dataflows\dataflow;
 use tool_dataflows\local\event_processor;
 use tool_dataflows\step;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\privacy\provider::class)]
 /**
  * Privacy provider tests.
  *
  * @package   tool_dataflows
  * @copyright 2026 Exputo
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \tool_dataflows\privacy\provider
+ *
+ * @covers \tool_dataflows\privacy\provider
  */
 final class provider_test extends \core_privacy\tests\provider_testcase {
     /** @var \stdClass The author of the dataflow. */

@@ -25,6 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 // Include lib.php functions that aren't included automatically for Moodle 37- and below.
 require_once(dirname(__FILE__) . '/../lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\reader_sql::class)]
 /**
  * Unit test for the SQL reader step.
  *
@@ -32,6 +33,8 @@ require_once(dirname(__FILE__) . '/../lib.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\reader_sql
  */
 final class tool_dataflows_sql_reader_test extends \advanced_testcase {
     /**
@@ -45,8 +48,6 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
     /**
      * Tests the reader's ability to read from a database.
      *
-     * @covers \tool_dataflows\local\step\reader_sql::construct_query
-     * @covers \tool_dataflows\local\step\reader_sql::validate_config
      * @throws \coding_exception
      * @throws \dml_exception
      */
@@ -97,7 +98,6 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
     /**
      * Test validate_config().
      *
-     * @covers \tool_dataflows\local\step\reader_sql::validate_config
      * @throws \coding_exception
      */
     public function test_validate_config(): void {
@@ -116,8 +116,6 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
 
     /**
      * Test expression usage throughout a engine lifecycle/run
-     *
-     * @covers \tool_dataflows\local\step\reader_sql
      */
     public function test_expressions_within_a_run(): void {
         global $DB;
@@ -217,8 +215,6 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
 
     /**
      * Tests that reader_sql throws an exception when the SQL does not evaluate to a string.
-     *
-     * @covers \tool_dataflows\local\step\reader_sql::construct_query
      */
     public function test_sql_bad_type(): void {
         $dataflow = new dataflow();

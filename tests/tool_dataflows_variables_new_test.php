@@ -20,6 +20,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/local/execution/var_object_for_testing.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_object_visible::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_object::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_value::class)]
 /**
  * Tests for the new variables module.
  *
@@ -27,12 +30,14 @@ require_once(__DIR__ . '/local/execution/var_object_for_testing.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\variables\var_object_visible
+ * @covers \tool_dataflows\local\variables\var_object
+ * @covers \tool_dataflows\local\variables\var_value
  */
 final class tool_dataflows_variables_new_test extends \advanced_testcase {
     /**
      * Test for empty (unset) values.
-     *
-     * @covers \tool_dataflows\local\variables\var_object_visible
      */
     public function test_empty(): void {
         $vars = new var_object_for_testing('one');
@@ -42,12 +47,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test basic getting and setting.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_object_visible::get
-     * @covers \tool_dataflows\local\variables\var_object_visible::set
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_get_and_set(): void {
         $vars = new var_object_for_testing('one');
@@ -63,8 +62,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Tests filling out of objects
-     *
-     * @covers \tool_dataflows\local\variables\var_object::fill_tree
      */
     public function test_object_filling(): void {
         $vars = new var_object_for_testing('one');
@@ -90,11 +87,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test use of expressions.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_object_visible::get_raw
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_expression(): void {
         $vars = new var_object_for_testing('one');
@@ -105,10 +97,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test expressions that reference other values.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_dependency(): void {
         $vars = new var_object_for_testing('one');
@@ -121,10 +109,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test for an expression that is set before the one it references.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_dependency_inverse(): void {
         $vars = new var_object_for_testing('one');
@@ -137,10 +121,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test expressions with multiple references.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_multiple_dependencies(): void {
         $vars = new var_object_for_testing('one');
@@ -164,10 +144,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test expressions that reference expressions that themselves reference other values.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_deep_dependency(): void {
         $vars = new var_object_for_testing('one');
@@ -181,10 +157,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Tests expressions that reference values that have not been set.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_unset(): void {
         $vars = new var_object_for_testing('one');
@@ -194,10 +166,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * test expressions that reference a value relative to a subtree.
-     *
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      */
     public function test_localisation(): void {
         $op1 = 4;
@@ -225,12 +193,10 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
      * Test for correct handling of non-string types.
      *
      * @dataProvider types_provider
-     * @covers \tool_dataflows\local\variables\var_object
-     * @covers \tool_dataflows\local\variables\var_object_visible
-     * @covers \tool_dataflows\local\variables\var_value
      * @param var_object_for_testing $vars
      * @param mixed $value
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('types_provider')]
     public function test_types(var_object_for_testing $vars, $value): void {
         $vars->set('a', $value);
         $this->assertSame($value, $vars->get('a'));
@@ -253,8 +219,6 @@ final class tool_dataflows_variables_new_test extends \advanced_testcase {
 
     /**
      * Test var_object_visible::evaluate()
-     *
-     * @covers \tool_dataflows\local\variables\var_object_visible::evaluate
      */
     public function test_independant_evaluate(): void {
         $vars = new var_object_for_testing('one');

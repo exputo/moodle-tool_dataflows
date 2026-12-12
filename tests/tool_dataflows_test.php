@@ -30,6 +30,12 @@ require_once(__DIR__ . '/../lib.php');
 require_once(__DIR__ . '/local/execution/array_in_type.php');
 require_once(__DIR__ . '/local/execution/array_out_type.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\dataflow::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\graph::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\parser::class)]
+#[\PHPUnit\Framework\Attributes\CoversTrait(\tool_dataflows\exportable::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\base_step::class)]
 /**
  * Units tests for tool_dataflows
  *
@@ -37,6 +43,13 @@ require_once(__DIR__ . '/local/execution/array_out_type.php');
  * @author     Kevin Pham <kevinpham@catalyst-au.net>
  * @copyright  Catalyst IT, 2022
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\dataflow
+ * @covers \tool_dataflows\step
+ * @covers \tool_dataflows\graph
+ * @covers \tool_dataflows\parser
+ * @covers \tool_dataflows\exportable
+ * @covers \tool_dataflows\local\step\base_step
  */
 final class tool_dataflows_test extends \advanced_testcase {
     use application_trait;
@@ -51,8 +64,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Tests the ability to create an empty dataflow
-     *
-     * @covers \tool_dataflows\dataflow
      */
     public function test_creating_empty_dataflow(): void {
         $name = 'test empty dataflow';
@@ -84,9 +95,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Tests the dependant steps and generating a dot script
-     *
-     * @covers \tool_dataflows\step
-     * @covers \tool_dataflows\dataflow::get_dotscript
      */
     public function test_dependent_steps_and_dot_script(): void {
         $name = 'test dependent steps dataflow';
@@ -128,9 +136,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Tests dataflow validation
-     *
-     * @covers \tool_dataflows\step
-     * @covers \tool_dataflows\dataflow::validate_dataflow
      */
     public function test_dataflow_validation(): void {
         $name = 'test dataflow validation';
@@ -168,8 +173,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Tests whether the is_dag graph function is giving the expected output
-     *
-     * @covers \tool_dataflows\graph::is_dag
      */
     public function test_dag_check(): void {
         $edges = [
@@ -211,9 +214,6 @@ final class tool_dataflows_test extends \advanced_testcase {
      * Test the parsing and importing of a sample yaml file which could be used in an import.
      *
      * This test may likely expand to cover any specific cases used for dataflows.
-     *
-     * @covers \tool_dataflows\dataflow::import
-     * @covers \tool_dataflows\dataflow::steps
      */
     public function test_dataflows_import(): void {
         // Import the sample dataflow file, containing 3 steps.
@@ -263,9 +263,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Test the importing a dataflow with a CRON trigger. Ensures the trigger is correctly setup.
-     *
-     * @covers \tool_dataflows\dataflow::import
-     * @covers \tool_dataflows\dataflow::steps
      */
     public function test_dataflows_import_cron_trigger(): void {
         // Import the sample dataflow file, containing 3 steps.
@@ -291,11 +288,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Tests parsing expressions, with expressions set in the linked fixture
-     *
-     * @covers \tool_dataflows\dataflow::config
-     * @covers \tool_dataflows\step::config
-     * @covers \tool_dataflows\parser::evaluate
-     * @covers \Symfony\Component\ExpressionLanguage\ExpressionLanguage
      */
     public function test_expressions_parsing(): void {
         // To register a custom function, we need to first register the provider
@@ -342,8 +334,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Tests adding steps and steps without dependencies attached to anything, and ensuring they are listed
-     *
-     * @covers \tool_dataflows\dataflow::get_steps
      */
     public function test_adding_and_listing_steps(): void {
         // Test multiple steps with one detached node.
@@ -395,10 +385,6 @@ final class tool_dataflows_test extends \advanced_testcase {
      * import file, that matches a would-be export file exactly.
      *
      * This should ensure all the required fields and parameters are displayed as expected.
-     *
-     * @covers \tool_dataflows\dataflow::get_export_data
-     * @covers \tool_dataflows\step::get_export_data
-     * @covers \tool_dataflows\exportable::export
      */
     public function test_export_of_dataflow(): void {
         $content = file_get_contents(dirname(__FILE__) . '/fixtures/sample-export.yml');
@@ -416,9 +402,6 @@ final class tool_dataflows_test extends \advanced_testcase {
      *
      * TODO: include special domain specific requirement:
      * - should rewire the before/after steps of the step removed if it is valid to do so
-     *
-     * @covers \tool_dataflows\step::before_delete
-     * @covers \tool_dataflows\dataflow::remove_step
      */
     public function test_step_deletion(): void {
         $dataflow = new dataflow();
@@ -463,9 +446,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Test new side effect check works as expected for different classes of steps.
-     *
-     * @covers \tool_dataflows\step::has_side_effect
-     * @covers \tool_dataflows\local\step\base_step::has_side_effect
      */
     public function test_side_effect_checks(): void {
         // Test the step types directly.
@@ -506,10 +486,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Testing step link validation (flow + connectors)
-     *
-     * @covers \tool_dataflows\step::validate_inputs
-     * @covers \tool_dataflows\step::validate_outputs
-     * @covers \tool_dataflows\step::validate_links
      */
     public function test_link_validation(): void {
         $dataflow = new dataflow();
@@ -600,9 +576,6 @@ final class tool_dataflows_test extends \advanced_testcase {
 
     /**
      * Testing caching step dependencies
-     *
-     * @covers \tool_dataflows\step::dependents
-     * @covers \tool_dataflows\step::dependants
      */
     public function test_dependency_caching(): void {
         global $DB;

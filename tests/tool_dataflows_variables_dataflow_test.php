@@ -31,6 +31,9 @@ require_once(__DIR__ . '/application_trait.php');
 require_once(__DIR__ . '/local/execution/array_in_type.php');
 require_once(__DIR__ . '/local/execution/array_out_type.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_root::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_dataflow::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\variables\var_step::class)]
 /**
  * Test the dataflows use of variables.
  *
@@ -38,6 +41,10 @@ require_once(__DIR__ . '/local/execution/array_out_type.php');
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\variables\var_root
+ * @covers \tool_dataflows\local\variables\var_dataflow
+ * @covers \tool_dataflows\local\variables\var_step
  */
 final class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
     use application_trait;
@@ -52,10 +59,6 @@ final class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
 
     /**
      * Tests basic functionality of variables_root.
-     *
-     * @covers \tool_dataflows\local\variables\var_root
-     * @covers \tool_dataflows\local\variables\var_dataflow
-     * @covers \tool_dataflows\local\variables\var_step
      */
     public function test_basic_functionality(): void {
         $dataflow = new dataflow();
@@ -88,10 +91,6 @@ final class tool_dataflows_variables_dataflow_test extends \advanced_testcase {
 
     /**
      * Tests variable handling through a dataflow execution.
-     *
-     * @covers \tool_dataflows\local\variables\var_root
-     * @covers \tool_dataflows\local\variables\var_dataflow
-     * @covers \tool_dataflows\local\variables\var_step
      */
     public function test_execution(): void {
         $dataflow = new dataflow();

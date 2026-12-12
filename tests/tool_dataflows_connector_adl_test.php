@@ -27,6 +27,8 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\step\connector_adl;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\connector_adl::class)]
+#[\PHPUnit\Framework\Attributes\CoversTrait(\tool_dataflows\local\step\adl_trait::class)]
 /**
  * Tests for ADL connector functionality
  *
@@ -34,6 +36,9 @@ use tool_dataflows\local\step\connector_adl;
  * @author     Alex Yeung <k.yeung@ucl.ac.uk>
  * @copyright  2025 onwards University College London {@link https://www.ucl.ac.uk/}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\connector_adl
+ * @covers \tool_dataflows\local\step\adl_trait
  */
 final class tool_dataflows_connector_adl_test extends \advanced_testcase {
     /** @var connector_adl ADL connector using the trait */
@@ -106,8 +111,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test path identification for ADL
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::is_adl_path
      */
     public function test_is_adl_path(): void {
         $this->assertTrue($this->adlconnector->is_adl_path('adl://container/file.txt'));
@@ -116,8 +119,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test path resolution
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::resolve_path
      */
     public function test_resolve_path(): void {
         $this->assertEquals(
@@ -128,8 +129,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test blob upload functionality
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::upload_blob
      */
     public function test_upload_blob(): void {
         $this->mockhandler->append(new Response(201));
@@ -145,8 +144,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test blob download functionality
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::download_blob
      */
     public function test_download_blob(): void {
         $testcontent = 'Test content';
@@ -158,8 +155,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test blob copy functionality
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::copy_blob
      */
     public function test_copy_blob(): void {
         $this->mockhandler->append(new Response(202));
@@ -174,8 +169,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test configuration validation
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::validate_config
      */
     public function test_validate_config(): void {
         $config = new stdClass();
@@ -196,8 +189,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test validation for both local paths (should fail)
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::validate_config
      */
     public function test_validate_config_both_local_paths(): void {
         $config = new stdClass();
@@ -214,8 +205,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test directory validation for local source (should fail)
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::validate_config
      */
     public function test_validate_config_local_directory(): void {
         // Create a temporary directory.
@@ -238,8 +227,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
 
     /**
      * Test authorization header generation
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::generate_auth_header
      */
     public function test_generate_auth_header(): void {
         $method = new \ReflectionMethod($this->adlconnector, 'generate_auth_header');
@@ -262,11 +249,11 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
      * Logic is copied from tool_dataflows_connector_s3_test.php.
      *
      * @dataProvider has_side_effect_provider
-     * @covers \tool_dataflows\local\step\connector_adl::has_side_effect
      * @param string $source
      * @param string $target
      * @param bool $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('has_side_effect_provider')]
     public function test_has_side_effect(string $source, string $target, bool $expected): void {
         set_config(
             'global_vars',
@@ -322,11 +309,11 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
      * Logic is copied from tool_dataflows_connector_s3_test.php.
      *
      * @dataProvider validate_for_run_provider
-     * @covers \tool_dataflows\local\step\connector_adl::validate_for_run
      * @param string $source
      * @param string $target
      * @param array|true $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('validate_for_run_provider')]
     public function test_validate_for_run(string $source, string $target, $expected): void {
         $config = [
             'accountname' => 'teststorage',
@@ -375,8 +362,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
      * Extra tests for run validation.
      * The validation should pass if the absolute path is within the permitted directories.
      * Logic is copied from tool_dataflows_connector_s3_test.php.
-     *
-     * @covers \tool_dataflows\local\step\connector_adl::validate_for_run
      */
     public function test_validate_for_run_extra(): void {
         $config = [
@@ -470,7 +455,6 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
      * Test execute method with various scenarios
      *
      * @dataProvider execute_provider
-     * @covers \tool_dataflows\local\step\adl_trait::execute
      * @param string $source Source path
      * @param string $target Target path
      * @param array $responses Mock responses to queue
@@ -479,6 +463,7 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
      * @param bool $checkfile Whether to check file content after execution
      * @param string|null $expectedcontent Expected content if checking file
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('execute_provider')]
     public function test_execute(
         string $source,
         string $target,

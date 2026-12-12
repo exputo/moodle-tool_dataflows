@@ -19,6 +19,7 @@ namespace tool_dataflows;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\local\step\flow_transformer_alter::class)]
 /**
  * Unit test for append file step.
  *
@@ -26,6 +27,8 @@ use tool_dataflows\local\execution\engine;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2023, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\local\step\flow_transformer_alter
  */
 final class tool_dataflows_flow_transformer_alter_test extends \advanced_testcase {
     /** Test data. */
@@ -92,11 +95,11 @@ final class tool_dataflows_flow_transformer_alter_test extends \advanced_testcas
      * Tests the alteration step.
      *
      * @dataProvider alter_provider
-     * @covers \tool_dataflows\local\step\flow_transformer_alter
      * @param array $data
      * @param array $exprs
      * @param array $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('alter_provider')]
     public function test_alter(array $data, array $exprs, array $expected): void {
 
         // Perform the test.

@@ -16,6 +16,7 @@
 
 namespace tool_dataflows;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\tool_dataflows\step::class)]
 /**
  * Tests for generic step functionality.
  *
@@ -23,6 +24,8 @@ namespace tool_dataflows;
  * @author    Jason den Dulk <jasondendulk@catalyst-au.net>
  * @copyright 2022, Catalyst IT
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \tool_dataflows\step
  */
 final class tool_dataflows_step_test extends \advanced_testcase {
     /**
@@ -37,10 +40,10 @@ final class tool_dataflows_step_test extends \advanced_testcase {
      * Tests alias value validation.
      *
      * @dataProvider alias_validation_provider
-     * @covers \tool_dataflows\step::validate_alias
      * @param string $alias
      * @param \lang_string|true $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('alias_validation_provider')]
     public function test_alias_validation(string $alias, $expected): void {
         $step = new class extends step {
             /**
@@ -100,10 +103,10 @@ final class tool_dataflows_step_test extends \advanced_testcase {
      * Tests the side effect of set_name() on alias.
      *
      * @dataProvider set_name_effects_alias_provider
-     * @covers \tool_dataflows\step::set_name
      * @param string $name
      * @param string $expectedalias
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('set_name_effects_alias_provider')]
     public function test_set_name_effects_alias(string $name, string $expectedalias): void {
         $step = new step();
         $step->set('name', $name);
@@ -128,8 +131,6 @@ final class tool_dataflows_step_test extends \advanced_testcase {
 
     /**
      * Tests that setting name does not change alias if it is already set.
-     *
-     * @covers \tool_dataflows\step::set_name
      */
     public function test_set_name_not_effect_alias(): void {
         $alias = 'already_set';
