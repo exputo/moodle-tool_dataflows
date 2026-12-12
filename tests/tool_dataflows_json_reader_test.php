@@ -215,6 +215,44 @@ final class tool_dataflows_json_reader_test extends \advanced_testcase {
     }
 
     /**
+     * A JSON file larger than the memory limit is refused, rather than read whole.
+     */
+    public function test_reader_json_size_limit(): void {
+        [$dataflow, $reader, $writer] = [$this->dataflow, $this->reader, $this->writer];
+        $json = json_encode($this->users);
+        file_put_contents($this->inputpath, $json);
+        $reader->config = Yaml::dump([
+            'pathtojson' => $this->inputpath,
+            'arrayexpression' => '',
+            'arraysortexpression' => '',
+        ]);
+        $dataflow->add_step($reader);
+        $writer->config = Yaml::dump(['format' => 'json', 'streamname' => $this->outputpath]);
+        $dataflow->add_step($writer);
+
+        // Just below the file size.
+        set_config('max_memory_mb', (string) ((strlen($json) - 1) / 1024 / 1024), 'tool_dataflows');
+        ob_start();
+        try {
+            $engine = new engine($dataflow);
+            $engine->execute();
+            $this->fail('The run should have failed');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('reader_json:file_too_large', $e->errorcode);
+        } finally {
+            ob_get_clean();
+        }
+
+        // At the file size, it is read.
+        set_config('max_memory_mb', (string) (strlen($json) / 1024 / 1024), 'tool_dataflows');
+        ob_start();
+        $engine = new engine($dataflow);
+        $engine->execute();
+        ob_get_clean();
+        $this->assertEquals($this->users, json_decode(file_get_contents($this->outputpath)));
+    }
+
+    /**
      * Tests an unsorted array to ensure the output is correct
      *
      * By default, the sort order should be ascending.

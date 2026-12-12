@@ -109,10 +109,19 @@ class reader_json extends reader_step {
      * @throws \moodle_exception
      */
     protected function get_json_string(string $path): string {
-        $jsonstring = file_get_contents($this->enginestep->engine->resolve_path($path));
+        // The whole file is decoded in memory, so read no more than the limit (and one byte, to tell).
+        $max = helper::get_max_memory_bytes();
+        $resolved = $this->enginestep->engine->resolve_path($path);
+        $jsonstring = $max ? file_get_contents($resolved, false, null, 0, $max + 1) : file_get_contents($resolved);
         if ($jsonstring === false) {
             $this->enginestep->log->error(error_get_last()['message']);
             throw new \moodle_exception(get_string('reader_json:failed_to_open_file', 'tool_dataflows', $path));
+        }
+        if ($max && strlen($jsonstring) > $max) {
+            throw new \moodle_exception('reader_json:file_too_large', 'tool_dataflows', '', (object) [
+                'path' => $path,
+                'max' => display_size($max),
+            ]);
         }
 
         return $jsonstring;

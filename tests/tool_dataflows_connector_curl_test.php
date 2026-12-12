@@ -237,6 +237,55 @@ final class tool_dataflows_connector_curl_test extends \advanced_testcase {
     }
 
     /**
+     * A response body kept in memory is limited; one saved to a file is not.
+     */
+    public function test_response_size_limit(): void {
+        $dataflow = new dataflow();
+        $dataflow->name = 'connector-step';
+        $dataflow->enabled = true;
+        $dataflow->save();
+        $stepdef = new step();
+        $stepdef->name = 'connector';
+        $stepdef->type = 'tool_dataflows\local\step\connector_curl';
+        $stepdef->config = Yaml::dump([
+            'curl' => $this->get_mock_url('/h5puuid.json'),
+            'destination' => '',
+            'headers' => '',
+            'timeout' => '0',
+            'method' => 'get',
+        ]);
+        $dataflow->add_step($stepdef);
+
+        // About 10 bytes.
+        set_config('max_memory_mb', '0.00001', 'tool_dataflows');
+        ob_start();
+        try {
+            $engine = new engine($dataflow, false, false);
+            $engine->execute();
+            $this->fail('The run should have failed');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('connector_curl:response_too_large', $e->errorcode);
+        } finally {
+            ob_get_clean();
+        }
+
+        // Saved to a file, the body is not held in memory.
+        $stepdef->config = Yaml::dump([
+            'curl' => $this->get_mock_url('/h5puuid.json'),
+            'destination' => 'out.json',
+            'headers' => '',
+            'timeout' => '0',
+            'method' => 'get',
+        ]);
+        $dataflow->add_step($stepdef);
+        ob_start();
+        $engine = new engine($dataflow, false, false);
+        $engine->execute();
+        ob_get_clean();
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+    }
+
+    /**
      * Test validate_config().
      *
      * @throws \coding_exception

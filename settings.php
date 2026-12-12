@@ -196,6 +196,14 @@ if ($hassiteconfig) {
         ));
 
         $settings->add(new admin_setting_configtext(
+            'tool_dataflows/max_memory_mb',
+            get_string('max_memory_mb', 'tool_dataflows'),
+            get_string('max_memory_mb_desc', 'tool_dataflows'),
+            '64',
+            PARAM_FLOAT
+        ));
+
+        $settings->add(new admin_setting_configtext(
             'tool_dataflows/wait_max_seconds',
             get_string('wait_max_seconds', 'tool_dataflows'),
             get_string('wait_max_seconds_desc', 'tool_dataflows'),

@@ -71,6 +71,17 @@ class helper {
     }
 
     /**
+     * The most data a step may hold in memory at once (a JSON file, a response body), from the plugin settings.
+     *
+     * @return int bytes, or 0 for no limit
+     */
+    public static function get_max_memory_bytes(): int {
+        $max = get_config('tool_dataflows', 'max_memory_mb');
+        $max = $max === false || $max === '' ? 64 : max(0, (float) $max);
+        return (int) round($max * 1024 * 1024);
+    }
+
+    /**
      * Get the scheme for a path string. will default to 'file' if none present.
      *
      * @param string $path

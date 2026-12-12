@@ -305,6 +305,16 @@ trait curl_trait {
             $options['CURLOPT_PUT'] = 1;
         }
 
+        // A body not written to a file is held in memory and kept in the run state, so it is limited.
+        $max = helper::get_max_memory_bytes();
+        if (empty($config->destination) && $max) {
+            $options['CURLOPT_MAXFILESIZE'] = $max;
+            $options['CURLOPT_NOPROGRESS'] = 0;
+            $options['CURLOPT_PROGRESSFUNCTION'] = function ($handle, $downloadtotal, $downloaded) use ($max) {
+                return $downloaded > $max ? 1 : 0;
+            };
+        }
+
         $curl = new \curl();
 
         // Provided a header is specified, add header to request.
@@ -327,6 +337,10 @@ trait curl_trait {
         $httpcode = $info['http_code'] ?? null;
         $destination = !empty($config->destination) ? $config->destination : null;
         $errno = $curl->get_errno();
+
+        if (isset($options['CURLOPT_MAXFILESIZE']) && in_array($errno, [CURLE_FILESIZE_EXCEEDED, CURLE_ABORTED_BY_CALLBACK])) {
+            throw new \moodle_exception('connector_curl:response_too_large', 'tool_dataflows', '', display_size($max));
+        }
 
         if (($httpcode >= self::HTTP_ERROR || $errno == CURLE_OPERATION_TIMEDOUT)) {
             throw new \moodle_exception($httpcode . ':' . $result);
