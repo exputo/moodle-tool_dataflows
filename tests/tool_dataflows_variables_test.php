@@ -238,7 +238,8 @@ final class tool_dataflows_variables_test extends \advanced_testcase {
         $reader->read();
         $this->assertEquals(5, $reader->config->countervalue);
         $dataflow->read();
-        // TODO persistence of dataflow and global vars has been temporarily removed.
+        // Only the set variable steps save dataflow vars; a change made any other way lasts for the run.
+        $this->assertObjectNotHasProperty('dataflowvar', $dataflow->vars);
 
         // Throw in some expression tests as well.
         $expressionlanguage = new ExpressionLanguage();

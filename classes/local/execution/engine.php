@@ -597,7 +597,8 @@ class engine {
                 $this->run->finalise($this->status, $this->export());
             }
 
-            // TODO: Persistance of dataflow and global vars has been temporarily removed.
+            // Changes to dataflow vars made during the run are not saved here: only the set variable
+            // steps save them, when they set one.
 
             $this->set_status(self::STATUS_FINALISED);
             $this->release_lock();

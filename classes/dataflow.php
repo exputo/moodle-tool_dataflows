@@ -606,7 +606,7 @@ class dataflow extends persistent {
             (array) $vars,
             helper::YAML_DUMP_INLINE_LEVEL,
             helper::YAML_DUMP_INDENT_LEVEL,
-            Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK
+            Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP
         ) : '';
     }
 
@@ -709,7 +709,7 @@ class dataflow extends persistent {
                 (array) $vars,
                 helper::YAML_DUMP_INLINE_LEVEL,
                 helper::YAML_DUMP_INDENT_LEVEL,
-                Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK
+                Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP
             );
             $newconfighash = sha1($configyaml);
 

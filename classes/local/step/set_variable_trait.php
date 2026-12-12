@@ -115,18 +115,18 @@ trait set_variable_trait {
     public function persist_dataflow_vars($levels, $value) {
         $dataflow = $this->stepdef->dataflow;
         $vars = $dataflow->vars;
-        $lastlevel = end($levels);
 
-        // Set the variables as expected.
+        // Walk down to the parent of the field, keeping the values already beside it.
         $currentlevel = $vars;
-        for ($i = 2; $i < count($levels); $i++) {
-            if ($lastlevel !== $levels[$i]) {
-                $currentlevel->{$levels[$i]} = new \stdClass();
-                $currentlevel = $currentlevel->{$levels[$i]};
-            } else {
-                $currentlevel->{$levels[$i]} = $value;
+        $last = count($levels) - 1;
+        for ($i = 2; $i < $last; $i++) {
+            $name = $levels[$i];
+            if (!isset($currentlevel->{$name}) || !is_object($currentlevel->{$name})) {
+                $currentlevel->{$name} = new \stdClass();
             }
+            $currentlevel = $currentlevel->{$name};
         }
+        $currentlevel->{$levels[$last]} = $value;
 
         // Save the dataflow.
         $dataflow->set_dataflow_vars($vars);

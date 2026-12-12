@@ -128,6 +128,48 @@ final class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
     }
 
     /**
+     * Setting a nested dataflow var keeps the vars beside it, and saves nested values.
+     */
+    public function test_variable_set_step_nested(): void {
+        [$dataflow, $steps] = test_dataflows::sequence([
+            'reader' => array_in_type::class,
+            'set_variable' => flow_set_variable::class,
+            'set_new' => flow_set_variable::class,
+            'writer' => array_out_type::class,
+        ]);
+
+        $dataflow->set_dataflow_vars([
+            'keep' => 1,
+            'outer' => ['sibling' => 'stay', 'inner' => 0, 'deeper' => ['x' => 'y']],
+        ]);
+        $dataflow->save();
+        $this->assertEquals('y', (new dataflow($dataflow->id))->vars->outer->deeper->x);
+
+        $steps['set_variable']->config = Yaml::dump([
+            'field' => 'dataflow.vars.outer.inner',
+            'value' => '${{ record.b }}',
+        ]);
+        $steps['set_new']->config = Yaml::dump([
+            'field' => 'dataflow.vars.added.inner.inner',
+            'value' => 'new',
+        ]);
+        array_in_type::$source = json_decode('[{"b": 2}, {"b": 3}]');
+
+        ob_start();
+        $engine = new engine($dataflow);
+        $engine->execute();
+        ob_get_clean();
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+
+        $vars = (new dataflow($dataflow->id))->vars;
+        $this->assertEquals(1, $vars->keep);
+        $this->assertEquals('stay', $vars->outer->sibling);
+        $this->assertEquals(3, $vars->outer->inner);
+        $this->assertEquals('y', $vars->outer->deeper->x);
+        $this->assertEquals('new', $vars->added->inner->inner);
+    }
+
+    /**
      * Ensure the variable step correctly sets variables as expected and persists them
      *
      * This time with date comparisons - replicating actual usage.
