@@ -1,43 +1,29 @@
-# Instructions for 3rd party libraries for this plugin
+Updating the bundled libraries
+==============================
 
-Running the install command with the flags provided should ensure you download
-the relevant distribution versions (if available) of the packages used.
+The libraries in vendor/ are managed with Composer and committed. composer.json pins the
+platform to the plugin's lowest supported PHP (8.1), so the resolved versions work on every
+supported PHP whatever PHP runs Composer.
 
-### Installing
-To install, run the following:
-```
-composer install \
-  --ignore-platform-reqs \
-  --no-interaction \
-  --no-plugins \
-  --no-scripts \
-  --no-dev \
-  --prefer-dist \
-  && composer dump-autoload --no-scripts
-```
+To update them, from the plugin directory:
 
-### Small, safer updates
-To update the packages, you should run:
-```
-composer update
-```
+    composer update --no-dev --prefer-dist --no-plugins --no-scripts
+    composer audit
 
-### Bigger updates
-Alternatively, you may delete the package you want to upgrade from the
-composer.json file, and run `composer require :package-name` (where
-`:package-name` is the full name of the package removed)
+To add a library:
 
-The initial version had been generated using this command and running the
-install command as shown above:
-```
-composer require symfony/expression-language symfony/yaml
-# Then run the install command as shown above
-```
+    composer require --no-plugins --no-scripts vendor/package:^1.2
 
-Note: to pin it to a specific version, this is the format required: `composer
-require vendor/package:version`
+Then:
 
-### References
+1. Remove anything in vendor/ that is not needed at run time (tests, docs, bin scripts),
+   as earlier updates did, and check nothing core already ships is bundled twice.
+2. Update thirdpartylibs.xml: one entry per package, with its version and licence.
+3. Run the PHPUnit suite and moodle-plugin-ci against the lowest and highest supported Moodle.
+4. Commit composer.json, composer.lock, vendor/ and thirdpartylibs.xml together.
 
-Full a full list of instructions for 3rd party plugins, please check out
-https://docs.moodle.org/dev/Plugin_with_third_party_libraries
+The bundled autoloader is not loaded on every request. tool_dataflows\local\vendor_loader loads
+it the first time a bundled class is needed, appended after core's autoloader, so where core
+ships the same library core's copy is used.
+
+See https://moodledev.io/docs/apis/commonfiles/thirdpartylibs.xml
