@@ -17,7 +17,7 @@
 namespace tool_dataflows\local\execution;
 
 use Monolog\Formatter\LineFormatter;
-use Monolog\Handler\BrowserConsoleHandler;
+use tool_dataflows\local\execution\logging\browser_console_handler;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\LogRecord;
@@ -732,11 +732,15 @@ class engine {
         ];
 
         $level = Level::Info;
-        if (in_array($status, self::STATUS_TERMINATORS, true)) {
+        $terminal = in_array($status, self::STATUS_TERMINATORS, true);
+        if ($terminal) {
             $level = Level::Notice;
-            $context['export'] = $this->get_export_data();
         }
         $this->logger->log($level, "Engine: dataflow '{status}'", $context);
+        // The full state can hold the data the flow processed, so it is only logged when debugging.
+        if ($terminal) {
+            $this->logger->log(Level::Debug, 'Engine: final state', ['export' => $this->get_export_data()]);
+        }
     }
 
     /**
@@ -881,9 +885,10 @@ class engine {
         $mtracehandler->setFormatter($lineformatter);
         $log->pushHandler($mtracehandler);
 
-        // Log to the browser's dev console for a manual run.
-        if (isset($loghandlers[log_handler::BROWSER_CONSOLE])) {
-            $log->pushHandler(new BrowserConsoleHandler($minloglevel));
+        // Log to the browser's dev console, only for a run started by hand from a web page. Runs
+        // from cron or events must never write into an unrelated response.
+        if (isset($loghandlers[log_handler::BROWSER_CONSOLE]) && !$this->automated && !CLI_SCRIPT && !AJAX_SCRIPT) {
+            $log->pushHandler(new browser_console_handler($minloglevel));
         }
 
         // Dataflow run logger.
@@ -895,7 +900,7 @@ class engine {
                 $this->dataflow->id . DIRECTORY_SEPARATOR .
                 $rundateformat . '_' . ($this->run->name ?? 'dry') . '.log';
 
-            $streamhandler = new StreamHandler($dataflowrunlogpath, $minloglevel);
+            $streamhandler = new StreamHandler($dataflowrunlogpath, $minloglevel, true, $CFG->filepermissions);
             $streamhandler->setFormatter($lineformatter);
             $log->pushHandler($streamhandler);
         }
@@ -908,7 +913,8 @@ class engine {
                 'tool_dataflows' . DIRECTORY_SEPARATOR .
                 $this->dataflow->id . '.log';
 
-            $rotatingfilehandler = new RotatingFileHandler($dataflowlogpath, 0, $minloglevel);
+            // Old files are removed by the cleanup task, according to the retention setting.
+            $rotatingfilehandler = new RotatingFileHandler($dataflowlogpath, 0, $minloglevel, true, $CFG->filepermissions);
             $dateformat = 'Ymd';
             $filenameformat = '{date}_{filename}';
             $rotatingfilehandler->setFilenameFormat($filenameformat, $dateformat);

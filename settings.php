@@ -123,6 +123,14 @@ if ($hassiteconfig) {
             ]
         ));
 
+        $settings->add(new admin_setting_configtext(
+            'tool_dataflows/run_retention_days',
+            get_string('run_retention_days', 'tool_dataflows'),
+            get_string('run_retention_days_desc', 'tool_dataflows'),
+            '90',
+            PARAM_INT
+        ));
+
         $settings->add(
             new admin_setting_configexecutable(
                 'tool_dataflows/gpg_exec_path',

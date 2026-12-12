@@ -236,7 +236,8 @@ class dataflow_iterator implements iterator {
             $this->stepvars->set_literal('iterations', $this->iterationcount);
 
             // Log the iteration for real steps.
-            $this->step->log->debug('Iteration ' . $this->iterationcount, (array) $newvalue);
+            // Only the field names: the values are the data being processed, which logs would keep.
+            $this->step->log->debug('Iteration ' . $this->iterationcount, ['fields' => array_keys((array) $newvalue)]);
         } catch (\Throwable $e) {
             $this->step->log->error($e->getMessage());
             $this->step->engine->abort();

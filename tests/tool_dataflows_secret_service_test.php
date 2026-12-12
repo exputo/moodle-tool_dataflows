@@ -117,6 +117,9 @@ final class tool_dataflows_secret_service_test extends \advanced_testcase {
         global $DB;
 
         [$dataflow] = $this->create_dataflow();
+        // The final state, which holds the step config, is only logged at DEBUG.
+        $dataflow->set('minloglevel', \Monolog\Logger::DEBUG);
+        $dataflow->save();
 
         // Execute.
         ob_start();

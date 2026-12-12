@@ -66,7 +66,7 @@ class dataflow extends persistent {
             'usermodified' => ['type' => PARAM_INT, 'default' => 0],
             'confighash' => ['type' => PARAM_TEXT, 'default' => ''],
             'notifyonabort' => ['type' => PARAM_TEXT, 'default' => ''],
-            'minloglevel' => ['type' => PARAM_INT, 'default' => Logger::DEBUG],
+            'minloglevel' => ['type' => PARAM_INT, 'default' => Logger::INFO],
         ];
     }
 
@@ -550,10 +550,14 @@ class dataflow extends persistent {
      * Remove all the steps first.
      */
     protected function before_delete() {
+        global $DB;
         $this->isdeleting = true;
         foreach ($this->steps as $step) {
             $this->remove_step($step);
         }
+        // Run history and queued events belong to the dataflow; log files are left to the cleanup task.
+        $DB->delete_records('tool_dataflows_runs', ['dataflowid' => $this->id]);
+        $DB->delete_records('tool_dataflows_events', ['dataflowid' => $this->id]);
     }
 
     /**

@@ -376,6 +376,16 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121104, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026121105) {
+        // Log at INFO by default. DEBUG was the default, so flows still on it have mostly never
+        // chosen it, and it logs the data the flow processes.
+        $table = new xmldb_table('tool_dataflows');
+        $field = new xmldb_field('minloglevel', XMLDB_TYPE_INTEGER, '2', null, null, null, '200', 'notifyonabort');
+        $dbman->change_field_default($table, $field);
+        $DB->set_field('tool_dataflows', 'minloglevel', 200, ['minloglevel' => 100]);
+        upgrade_plugin_savepoint(true, 2026121105, 'tool', 'dataflows');
+    }
+
     return true;
 }
 

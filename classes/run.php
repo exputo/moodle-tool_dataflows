@@ -96,10 +96,13 @@ class run extends persistent {
         // If this run is based on current settings (default behaviour until
         // re-run support is added), always increment the run counter by 1 (as a
         // whole number).
+        // Based on the highest existing number rather than a count, so names stay unique
+        // once old runs have been cleaned up.
         $table = self::TABLE;
-        $sql = "SELECT count(*) FROM {{$table}} where dataflowid = :dataflowid";
-        $currentcount = $DB->get_field_sql($sql, ['dataflowid' => $this->dataflowid]);
-        $this->name = $currentcount + 1;
+        $namenumber = $DB->sql_cast_char2int('name');
+        $sql = "SELECT MAX($namenumber) FROM {{$table}} WHERE dataflowid = :dataflowid";
+        $lastnumber = (int) $DB->get_field_sql($sql, ['dataflowid' => $this->dataflowid]);
+        $this->name = $lastnumber + 1;
         $this->startstate = $startstate;
 
         // Sets the user to the current user (e.g. if manually run), and
