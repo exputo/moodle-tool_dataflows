@@ -57,6 +57,7 @@ class provider implements
             'timecreated' => 'privacy:metadata:dataflows:timecreated',
             'usermodified' => 'privacy:metadata:dataflows:usermodified',
             'timemodified' => 'privacy:metadata:dataflows:timemodified',
+            'notifyonabort' => 'privacy:metadata:dataflows:notifyonabort',
         ], 'privacy:metadata:dataflows');
         $collection->add_database_table('tool_dataflows_steps', [
             'userid' => 'privacy:metadata:steps:userid',
@@ -98,12 +99,12 @@ class provider implements
     /**
      * Get the users who have data in the context.
      *
-     * Users named only in queued event data are not listed; their events are removed when
-     * their own data is deleted.
+     * Includes users named in queued event data, as the actor or the related user.
      *
      * @param userlist $userlist
      */
     public static function get_users_in_context(userlist $userlist) {
+        global $DB;
         if ($userlist->get_context()->contextlevel != CONTEXT_SYSTEM) {
             return;
         }
@@ -111,6 +112,20 @@ class provider implements
             foreach ($fields as $field) {
                 $userlist->add_from_sql($field, "SELECT {$field} FROM {{$table}} WHERE {$field} > 0", []);
             }
+        }
+        $userids = [];
+        $events = $DB->get_recordset('tool_dataflows_events', null, '', 'id, eventdata');
+        foreach ($events as $event) {
+            $data = json_decode((string) $event->eventdata, true);
+            foreach (['userid', 'relateduserid'] as $key) {
+                if (!empty($data[$key]) && (int) $data[$key] > 0) {
+                    $userids[(int) $data[$key]] = true;
+                }
+            }
+        }
+        $events->close();
+        if ($userids) {
+            $userlist->add_users(array_keys($userids));
         }
     }
 
@@ -160,6 +175,16 @@ class provider implements
                 ];
             }
             self::export_list($writer, $base, 'runs', $runs);
+
+            $events = [];
+            [$sql, $params] = self::events_naming_user($userid);
+            foreach ($DB->get_records_select('tool_dataflows_events', $sql, $params, 'id', 'id, dataflowid, eventdata') as $row) {
+                $events[] = [
+                    'dataflowid' => $row->dataflowid,
+                    'eventdata' => json_decode((string) $row->eventdata),
+                ];
+            }
+            self::export_list($writer, $base, 'events', $events);
         }
     }
 
@@ -168,7 +193,7 @@ class provider implements
      *
      * @param \core_privacy\local\request\content_writer $writer
      * @param string $base The plugin's heading
-     * @param string $name dataflows, steps or runs
+     * @param string $name dataflows, steps, runs or events
      * @param array $records
      */
     private static function export_list(
@@ -306,17 +331,23 @@ class provider implements
      * SQL matching queued events whose data names the user as actor or related user.
      *
      * Event data is stored as JSON from \core\event\base::get_data(), where both ids are
-     * followed by further fields.
+     * followed by further fields. Core does not cast the ids, so they are usually strings
+     * ("userid":"5") and sometimes numbers ("userid":5); both are matched.
      *
      * @param int $userid
      * @return array [$sql, $params]
      */
     private static function events_naming_user(int $userid): array {
         global $DB;
-        $sql = $DB->sql_like('eventdata', ':actor') . ' OR ' . $DB->sql_like('eventdata', ':related');
-        return [$sql, [
-            'actor' => '%"userid":' . $userid . ',%',
-            'related' => '%"relateduserid":' . $userid . ',%',
-        ]];
+        $conditions = [];
+        $params = [];
+        foreach (['userid', 'relateduserid'] as $key) {
+            foreach (['', '"'] as $n => $quote) {
+                $name = "{$key}{$n}";
+                $conditions[] = $DB->sql_like('eventdata', ':' . $name);
+                $params[$name] = '%"' . $key . '":' . $quote . $userid . $quote . ',%';
+            }
+        }
+        return ['(' . implode(' OR ', $conditions) . ')', $params];
     }
 }

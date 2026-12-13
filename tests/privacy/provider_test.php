@@ -76,11 +76,17 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     /**
      * Queue an event naming the user.
      *
+     * Core does not cast event ids, so they are usually strings in the stored JSON.
+     *
      * @param int $userid
+     * @param bool $asstring store the id as a string, as core usually does
+     * @param string $key userid or relateduserid
      */
-    private function queue_event(int $userid): void {
-        $data = ['eventname' => '\\core\\event\\course_viewed', 'userid' => $userid, 'courseid' => 1,
+    private function queue_event(int $userid, bool $asstring = true, string $key = 'userid'): void {
+        $id = $asstring ? (string) $userid : $userid;
+        $data = ['eventname' => '\\core\\event\\course_viewed', 'userid' => '0', 'courseid' => '1',
             'relateduserid' => null, 'anonymous' => 0];
+        $data[$key] = $id;
         event_processor::add_triggered_event($this->dataflow->id, $this->step->id, json_encode($data));
     }
 
@@ -118,6 +124,16 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $userlist = new userlist(\context_system::instance(), 'tool_dataflows');
         provider::get_users_in_context($userlist);
         $this->assertEquals([$this->author->id], array_values($userlist->get_userids()));
+
+        // Users named in queued events are listed too.
+        $this->queue_event($this->other->id, true, 'relateduserid');
+        $userlist = new userlist(\context_system::instance(), 'tool_dataflows');
+        provider::get_users_in_context($userlist);
+        $ids = array_values($userlist->get_userids());
+        sort($ids);
+        $expected = [(int) $this->author->id, (int) $this->other->id];
+        sort($expected);
+        $this->assertEquals($expected, array_map('intval', $ids));
     }
 
     public function test_export_user_data(): void {
@@ -136,9 +152,21 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertCount(1, $runs->runs);
     }
 
+    public function test_export_user_data_includes_queued_events(): void {
+        $this->queue_event($this->other->id);
+        $context = \context_system::instance();
+        $this->export_context_data_for_user($this->other->id, $context, 'tool_dataflows');
+        $writer = writer::with_context($context);
+        $base = get_string('pluginname', 'tool_dataflows');
+        $events = $writer->get_data([$base, get_string('privacy:metadata:events', 'tool_dataflows')]);
+        $this->assertCount(1, $events->events);
+        $this->assertEquals($this->other->id, $events->events[0]['eventdata']->userid);
+    }
+
     public function test_delete_data_for_user_keeps_configuration(): void {
         global $DB;
         $this->queue_event($this->author->id);
+        $this->queue_event($this->author->id, false, 'relateduserid');
         $this->queue_event($this->other->id);
 
         $context = \context_system::instance();

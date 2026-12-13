@@ -380,6 +380,7 @@ $string['pluginname'] = 'Dataflows';
 $string['pluginsettings'] = 'General settings';
 $string['preview_unavailable'] = 'Preview unavailable';
 $string['privacy:metadata:dataflows'] = 'Data from the configured dataflows';
+$string['privacy:metadata:dataflows:notifyonabort'] = 'Email addresses to notify when a run of this dataflow is aborted';
 $string['privacy:metadata:dataflows:timecreated'] = 'The timestamp of when the dataflow was created';
 $string['privacy:metadata:dataflows:timemodified'] = 'The timestamp of when the dataflow was modified';
 $string['privacy:metadata:dataflows:userid'] = 'The id of the user who created this dataflow';
