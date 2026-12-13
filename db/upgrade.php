@@ -187,7 +187,7 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         // Transfer vars from config field to vars field.
         $records = $DB->get_records('tool_dataflows_steps', null, '', 'id, config');
         foreach ($records as $record) {
-            $config = \Symfony\Component\Yaml\Yaml::parse($record->config);
+            $config = \Symfony\Component\Yaml\Yaml::parse((string) $record->config) ?: [];
             if (isset($config['outputs'])) {
                 $vars = $config['outputs'];
                 unset($config['outputs']);
@@ -219,7 +219,7 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
             'id, config'
         );
         foreach ($records as $record) {
-            $config = \Symfony\Component\Yaml\Yaml::parse($record->config);
+            $config = \Symfony\Component\Yaml\Yaml::parse((string) $record->config) ?: [];
             if (!empty($config['headers'])) {
                 $headers = json_decode($config['headers'], true);
                 if (is_null($headers)) {
@@ -344,7 +344,8 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
     if ($oldversion < 2024101000) {
         // Define field minloglevel to be added to tool_dataflows.
         $table = new xmldb_table('tool_dataflows');
-        $field = new xmldb_field('minloglevel', XMLDB_TYPE_INTEGER, '2', null, null, null, '100', 'notifyonabort');
+        // Length 4: Oracle stores length 2 as NUMBER(2), which cannot hold the default of 100.
+        $field = new xmldb_field('minloglevel', XMLDB_TYPE_INTEGER, '4', null, null, null, '100', 'notifyonabort');
 
         // Conditionally launch add field minloglevel.
         if (!$dbman->field_exists($table, $field)) {
@@ -430,31 +431,60 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121106, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026121300) {
+        // Curl request headers are now a secret field. Encrypting is safe to repeat.
+        xmldb_tool_dataflows_encrypt_step_secrets();
+        upgrade_plugin_savepoint(true, 2026121300, 'tool', 'dataflows');
+    }
+
     return true;
 }
 
 /**
- * Upgrade step helper. Sets the new step limit settings so existing flows keep working.
+ * Upgrade step helper. Sets the new limit settings so existing sites and flows keep working.
  *
+ * - Run history: keep it all (new installs keep 90 days), so the cleanup task does not delete
+ *   years of runs the night after the upgrade.
  * - S3 and SNS steps without an access key: allow the server's own AWS credentials.
  * - Web service steps that run as a site administrator: allow that.
  * - Wait steps longer than the default maximum: raise the maximum to the longest wait.
+ * - Email steps: no per-run email limit. JSON reader and curl steps: no memory limit.
+ * - Update user steps that set a field no longer allowed: say so, as those flows will not run.
+ *
+ * Step types are matched with or without a leading backslash, as older exports wrote either.
  */
 function xmldb_tool_dataflows_keep_step_behaviour() {
-    global $DB;
+    global $CFG, $DB;
 
-    $awstypes = [
-        'tool_dataflows\\local\\step\\connector_s3',
-        'tool_dataflows\\local\\step\\flow_s3',
-        'tool_dataflows\\local\\step\\connector_sns_notify',
-    ];
-    $webservicetype = 'tool_dataflows\\local\\step\\flow_web_service';
-    $waittype = 'tool_dataflows\\local\\step\\connector_wait';
+    if (get_config('tool_dataflows', 'run_retention_days') === false) {
+        set_config('run_retention_days', 0, 'tool_dataflows');
+    }
 
-    [$insql, $params] = $DB->get_in_or_equal(array_merge($awstypes, [$webservicetype, $waittype]));
-    $steps = $DB->get_recordset_select('tool_dataflows_steps', "type $insql", $params, '', 'id, type, config');
+    $prefix = 'tool_dataflows\\local\\step\\';
+    $awstypes = ['connector_s3', 'flow_s3', 'connector_sns_notify'];
+    $emailtypes = ['connector_email', 'flow_email'];
+    $memorytypes = ['reader_json', 'connector_curl', 'flow_curl'];
+    $usertypes = ['connector_update_user', 'flow_update_user'];
+    $types = array_merge($awstypes, $emailtypes, $memorytypes, $usertypes,
+        ['flow_web_service', 'connector_wait']);
+    $names = [];
+    foreach ($types as $type) {
+        $names[] = $prefix . $type;
+        $names[] = '\\' . $prefix . $type;
+    }
+
+    [$insql, $params] = $DB->get_in_or_equal($names);
+    $steps = $DB->get_recordset_select('tool_dataflows_steps', "type $insql", $params, '', 'id, dataflowid, type, config');
     $longestwait = 0;
+    $refusedfields = [];
     foreach ($steps as $step) {
+        $type = substr(ltrim($step->type, '\\'), strlen($prefix));
+        if (in_array($type, $emailtypes, true)) {
+            set_config('email_max_per_run', 0, 'tool_dataflows');
+        }
+        if (in_array($type, $memorytypes, true)) {
+            set_config('max_memory_mb', 0, 'tool_dataflows');
+        }
         try {
             $config = Yaml::parse((string) $step->config);
         } catch (\Throwable $e) {
@@ -463,23 +493,35 @@ function xmldb_tool_dataflows_keep_step_behaviour() {
         if (!is_array($config)) {
             continue;
         }
-        if (in_array($step->type, $awstypes, true) && (string) ($config['key'] ?? '') === '') {
+        if (in_array($type, $awstypes, true) && (string) ($config['key'] ?? '') === '') {
             set_config('aws_ambient_credentials', 1, 'tool_dataflows');
         }
-        if ($step->type === $webservicetype && !empty($config['user'])) {
-            $userid = $DB->get_field('user', 'id', ['username' => (string) $config['user'], 'deleted' => 0]);
+        if ($type === 'flow_web_service' && !empty($config['user'])) {
+            $userid = $DB->get_field('user', 'id', ['username' => (string) $config['user'], 'deleted' => 0,
+                'mnethostid' => $CFG->mnet_localhost_id]);
             if ($userid && is_siteadmin($userid)) {
                 set_config('webservice_allow_admin', 1, 'tool_dataflows');
             }
         }
-        if ($step->type === $waittype && isset($config['timesec']) && ctype_digit((string) $config['timesec'])) {
+        if ($type === 'connector_wait' && isset($config['timesec']) && ctype_digit((string) $config['timesec'])) {
             $longestwait = max($longestwait, (int) $config['timesec']);
+        }
+        if (in_array($type, $usertypes, true) && is_array($config['fields'] ?? null)) {
+            $refused = \tool_dataflows\local\step\connector_update_user::get_disallowed_fields(array_keys($config['fields']));
+            if ($refused) {
+                $refusedfields[$step->dataflowid] = array_merge($refusedfields[$step->dataflowid] ?? [], $refused);
+            }
         }
     }
     $steps->close();
 
     if ($longestwait > 300) {
         set_config('wait_max_seconds', $longestwait, 'tool_dataflows');
+    }
+    foreach ($refusedfields as $dataflowid => $fields) {
+        $name = $DB->get_field('tool_dataflows', 'name', ['id' => $dataflowid]);
+        mtrace("tool_dataflows: dataflow '$name' (id $dataflowid) updates user fields that are no longer allowed (" .
+            implode(', ', array_unique($fields)) . '). It will not run until those fields are removed.');
     }
 }
 
@@ -497,7 +539,14 @@ function xmldb_tool_dataflows_encrypt_step_secrets() {
         if (!$valid) {
             continue;
         }
-        $config = Yaml::parse($step->config, Yaml::PARSE_OBJECT_FOR_MAP);
+        try {
+            $config = Yaml::parse($step->config, Yaml::PARSE_OBJECT_FOR_MAP);
+        } catch (\Throwable $e) {
+            // One broken step must not stop the upgrade. It cannot be used until its config is fixed,
+            // and its secrets are encrypted when it is next saved.
+            mtrace("tool_dataflows: step {$step->id} has invalid configuration, so its secrets were not encrypted.");
+            continue;
+        }
         if (!is_object($config)) {
             continue;
         }
@@ -560,8 +609,8 @@ function xmldb_tool_dataflows_step_config_helper(string $type, array $newfields)
     $steps = $DB->get_records('tool_dataflows_steps', ['type' => $type]);
     $transaction = $DB->start_delegated_transaction();
     foreach ($steps as $step) {
-        $config = Yaml::parse($step->config);
-        $updatedconf = array_merge($config, $newfields);
+        $config = Yaml::parse((string) $step->config);
+        $updatedconf = array_merge(is_array($config) ? $config : [], $newfields);
         $step->config = Yaml::dump($updatedconf);
         $DB->update_record('tool_dataflows_steps', $step);
     }

@@ -79,7 +79,9 @@ trait curl_trait {
         return [
             'curl' => ['type' => PARAM_TEXT],
             'destination' => ['type' => PARAM_PATH],
-            'headers' => ['type' => PARAM_RAW],
+            // Headers often carry credentials (Authorization, API keys), so they are stored encrypted,
+            // never sent to the edit form, and redacted from exports and run state.
+            'headers' => ['type' => PARAM_RAW, 'secret' => true],
             'method' => ['type' => PARAM_TEXT],
             'rawpostdata' => ['type' => PARAM_RAW],
             'sideeffects' => ['type' => PARAM_RAW],
@@ -215,8 +217,9 @@ trait curl_trait {
             }
         }
 
-        if (!empty($config->headers)) {
-            $headers = helper::extract_http_headers($config->headers);
+        $headertext = $this->get_header_text();
+        if ($headertext !== '') {
+            $headers = helper::extract_http_headers($headertext);
             if (!is_array($headers)) {
                 return ['config_headers' => get_string('connector_curl:headersnotvalid', 'tool_dataflows')];
             }
@@ -252,7 +255,7 @@ trait curl_trait {
         $options = ['CURLOPT_TIMEOUT' => $timeout];
 
         // Extract headers.
-        $headers = helper::extract_http_headers($config->headers);
+        $headers = helper::extract_http_headers($this->get_header_text());
         if ($headers === false) {
             throw new \moodle_exception(get_string('connector_curl:headers_invalid', 'tool_dataflows'));
         }
@@ -351,6 +354,19 @@ trait curl_trait {
         ]);
 
         return $input;
+    }
+
+    /**
+     * The request headers, evaluated.
+     *
+     * Headers are a secret field, so the variable tree only has them redacted; they are
+     * evaluated from the step definition instead, as the S3 secret is.
+     *
+     * @return string
+     */
+    protected function get_header_text(): string {
+        $raw = $this->stepdef ? (string) ($this->stepdef->config->headers ?? '') : '';
+        return $raw === '' ? '' : (string) $this->get_variables()->evaluate($raw);
     }
 
     /**

@@ -168,6 +168,43 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
     }
 
     /**
+     * A step whose configuration does not parse does not stop the upgrade's encryption.
+     */
+    public function test_upgrade_skips_invalid_config(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $step = $this->create_step();
+        $DB->set_field('tool_dataflows_steps', 'config', "secret: plain\nkey: [unclosed", ['id' => $step->id]);
+        $other = $this->create_step();
+        $DB->set_field('tool_dataflows_steps', 'config', Yaml::dump(['key' => 'K', 'secret' => 'plain']), ['id' => $other->id]);
+
+        $this->expectOutputRegex("/step {$step->id} has invalid configuration/");
+        xmldb_tool_dataflows_encrypt_step_secrets();
+
+        $this->assertStringStartsWith(secret_service::ENCRYPTED_PREFIX, $this->stored_config($other->id)->secret);
+    }
+
+    /**
+     * Curl request headers are a secret: encrypted at rest and not in exports.
+     */
+    public function test_curl_headers_are_secret(): void {
+        $this->resetAfterTest();
+        $dataflow = new dataflow();
+        $dataflow->name = 'curl secrets';
+        $dataflow->save();
+        $step = new step();
+        $step->name = 'curl';
+        $step->type = local\step\connector_curl::class;
+        $step->config = Yaml::dump(['curl' => 'https://example.com', 'method' => 'get',
+            'headers' => 'Authorization: Bearer ' . self::SECRET]);
+        $dataflow->add_step($step);
+
+        $this->assertStringStartsWith(secret_service::ENCRYPTED_PREFIX, $this->stored_config($step->id)->headers);
+        $this->assertStringNotContainsString(self::SECRET, Yaml::dump($dataflow->get_export_data(), 10));
+        $this->assertSame('Authorization: Bearer ' . self::SECRET, (new step($step->id))->config->headers);
+    }
+
+    /**
      * The edit form is never given the stored secret.
      */
     public function test_form_does_not_receive_secret(): void {

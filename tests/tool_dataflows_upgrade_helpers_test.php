@@ -53,7 +53,8 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
         $this->dataflowid = $DB->insert_record('tool_dataflows', [
             'name' => 'Upgrade', 'userid' => 2, 'timecreated' => time(), 'timemodified' => time(),
         ]);
-        foreach (['aws_ambient_credentials', 'webservice_allow_admin', 'wait_max_seconds'] as $name) {
+        foreach (['aws_ambient_credentials', 'webservice_allow_admin', 'wait_max_seconds', 'run_retention_days',
+                'email_max_per_run', 'max_memory_mb'] as $name) {
             unset_config($name, 'tool_dataflows');
         }
     }
@@ -61,7 +62,7 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
     /**
      * Store a step row as an older version would have, without any validation.
      *
-     * @param string $type short step type name
+     * @param string $type short step type name, or a full class name
      * @param string $config raw YAML
      * @return int step id
      */
@@ -73,7 +74,7 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
             'dataflowid' => $this->dataflowid,
             'alias' => "step$n",
             'name' => "Step $n",
-            'type' => 'tool_dataflows\\local\\step\\' . $type,
+            'type' => strpos($type, '\\') === false ? 'tool_dataflows\\local\\step\\' . $type : $type,
             'config' => $config,
             'timecreated' => time(),
             'userid' => 2,
@@ -98,22 +99,38 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
         $this->assertFalse(get_config('tool_dataflows', 'aws_ambient_credentials'));
         $this->assertFalse(get_config('tool_dataflows', 'webservice_allow_admin'));
         $this->assertFalse(get_config('tool_dataflows', 'wait_max_seconds'));
+        $this->assertFalse(get_config('tool_dataflows', 'email_max_per_run'));
+        $this->assertFalse(get_config('tool_dataflows', 'max_memory_mb'));
+        // Upgraded sites keep their run history; only new installs get the 90 day default.
+        $this->assertEquals(0, get_config('tool_dataflows', 'run_retention_days'));
+
+        // A retention period the site already has is kept.
+        set_config('run_retention_days', 30, 'tool_dataflows');
+        xmldb_tool_dataflows_keep_step_behaviour();
+        $this->assertEquals(30, get_config('tool_dataflows', 'run_retention_days'));
     }
 
     /**
      * Steps that rely on the old behaviour turn on the matching setting.
      */
     public function test_keep_step_behaviour_keeps_existing_flows_working(): void {
-        $this->add_step_row('flow_s3', Yaml::dump(['bucket' => 'b', 'key' => '']));
+        // Older exports wrote the type with a leading backslash.
+        $this->add_step_row('\\tool_dataflows\\local\\step\\flow_s3', Yaml::dump(['bucket' => 'b', 'key' => '']));
+        $this->add_step_row('flow_email', Yaml::dump(['to' => 'a@example.com']));
+        $this->add_step_row('reader_json', Yaml::dump(['pathtojson' => 'in.json']));
+        $this->add_step_row('flow_update_user', Yaml::dump(['userid' => '1', 'fields' => ['city' => 'x', 'suspended' => 1]]));
         $this->add_step_row('flow_web_service', Yaml::dump(['user' => 'admin']));
         $this->add_step_row('connector_wait', Yaml::dump(['timesec' => '900']));
         $this->add_step_row('connector_wait', Yaml::dump(['timesec' => 600]));
 
+        $this->expectOutputRegex("/dataflow 'Upgrade' .* no longer allowed \\(suspended\\)/");
         xmldb_tool_dataflows_keep_step_behaviour();
 
         $this->assertEquals(1, get_config('tool_dataflows', 'aws_ambient_credentials'));
         $this->assertEquals(1, get_config('tool_dataflows', 'webservice_allow_admin'));
         $this->assertEquals(900, get_config('tool_dataflows', 'wait_max_seconds'));
+        $this->assertEquals(0, get_config('tool_dataflows', 'email_max_per_run'));
+        $this->assertEquals(0, get_config('tool_dataflows', 'max_memory_mb'));
     }
 
     /**
