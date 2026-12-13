@@ -62,8 +62,9 @@ $dryrun = optional_param('dryrun', false, PARAM_BOOL);
 
 // Basic security checks.
 require_login(null, false);
-require_capability('moodle/site:config', context_system::instance());
 $context = context_system::instance();
+require_capability('moodle/site:config', $context);
+require_capability('tool/dataflows:managedataflows', $context);
 
 // Find and set the dataflow, if not found, it will throw an exception.
 $dataflow = new dataflow($dataflowid);

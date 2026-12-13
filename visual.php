@@ -31,6 +31,7 @@ require_once($CFG->libdir . '/adminlib.php');
 // Ensure permissions/roles are correct.
 require_login(null, false);
 require_capability('moodle/site:config', context_system::instance());
+require_capability('tool/dataflows:managedataflows', context_system::instance());
 
 $id = required_param('id', PARAM_INT);
 $type = optional_param('type', 'svg', PARAM_ALPHA);
@@ -56,12 +57,13 @@ if (in_array($type, ['gif', 'png', 'jpg', 'jpeg'])) {
 if ($hash) {
     if ($hash === $dataflow->confighash) {
         header('Expires: ' . gmdate('D, d M Y H:i:s \G\M\T', time() + WEEKSECS));
-        header('Cache-Control: public, max-age=604800, immutable');
+        // Private: the image shows a dataflow's configuration, which only administrators may see.
+        header('Cache-Control: private, max-age=604800, immutable');
         header('Pragma: ');
     }
 } else {
     // If we don't have a hash lets fix that for next time.
-    if (empty($dataflow->confighash)) {
+    if (empty($dataflow->confighash) && !\tool_dataflows\manager::is_dataflows_readonly()) {
         $dataflow->save_config_version();
     }
 }

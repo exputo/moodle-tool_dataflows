@@ -31,6 +31,13 @@ Feature: Only site administrators can use dataflows
     And I log in as "manager1"
     Then every dataflows page for "Flow A" should refuse access
 
+  Scenario: Site configuration alone, without the dataflows capability, does not let them in
+    Given the following "permission overrides" exist:
+      | capability         | permission | role    | contextlevel | reference |
+      | moodle/site:config | Allow      | manager | System       |           |
+    And I log in as "manager1"
+    Then every dataflows page for "Flow A" should refuse access
+
   Scenario: A site administrator can open the dataflows pages
     Given I log in as "admin"
     When I open the "index" dataflows page for "Flow A"
