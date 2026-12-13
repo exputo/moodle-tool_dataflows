@@ -529,27 +529,48 @@ class engine {
 
         $this->status_check(self::STATUS_INITIALISED);
 
-        while ($this->status != self::STATUS_FINISHED) {
-            $this->execute_step();
+        try {
+            while ($this->status != self::STATUS_FINISHED) {
+                $this->execute_step();
 
-            // A dataflow run should store the state of the run during
-            // execution. By the end, the final state should be the same as (or
-            // very very similar to) the current state of the run.
-            if (isset($this->run)) {
-                // Stores a dump of the current engine state.
-                $this->run->snapshot($this->status, $this->export());
-            }
-
-            if ($this->status == self::STATUS_ABORTED) {
+                // A dataflow run should store the state of the run during
+                // execution. By the end, the final state should be the same as (or
+                // very very similar to) the current state of the run.
                 if (isset($this->run)) {
-                    $this->dataflow->save_config_version();
-                    $this->run->finalise($this->status, $this->export());
+                    // Stores a dump of the current engine state.
+                    $this->run->snapshot($this->status, $this->export());
                 }
-                return;
+
+                if ($this->status == self::STATUS_ABORTED) {
+                    $this->finalise_aborted_run();
+                    return;
+                }
             }
+        } catch (\Throwable $e) {
+            // A step failure is rethrown to the caller, but the run record must still be closed off,
+            // or the run shows as running forever.
+            if ($this->status != self::STATUS_ABORTED) {
+                try {
+                    $this->abort($e);
+                } catch (\Throwable $aborterror) {
+                    $this->log('Engine: abort failed: ' . $aborterror->getMessage(), [], Level::Error);
+                }
+            }
+            $this->finalise_aborted_run();
+            throw $e;
         }
 
         $this->finalise();
+    }
+
+    /**
+     * Records an aborted run's end state, once.
+     */
+    private function finalise_aborted_run(): void {
+        if (isset($this->run) && empty($this->run->timefinished)) {
+            $this->dataflow->save_config_version();
+            $this->run->finalise((string) $this->status, $this->export());
+        }
     }
 
     /**

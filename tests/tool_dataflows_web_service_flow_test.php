@@ -311,6 +311,14 @@ EOF;
         $this->assertEquals('flow_web_service:cannot_run_as', $thrown->errorcode);
         $this->assertSame($thrown, $engine->exception);
         $this->assertEquals($runner->id, $USER->id);
+
+        // The run record is closed off, not left running.
+        global $DB;
+        $runs = $DB->get_records('tool_dataflows_runs', ['dataflowid' => $dataflow->id], 'id DESC', '*', 0, 1);
+        $run = reset($runs);
+        $this->assertEquals(engine::STATUS_ABORTED, $run->status);
+        $this->assertGreaterThan(0, (float) $run->timefinished);
+        $this->assertNotEmpty($run->endstate);
     }
 
     /**
