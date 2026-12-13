@@ -1,5 +1,5 @@
 name: 'Expressions demo'
-description: "A quick demonstration of expressions. The first step evaluates a number of expressions and writes them to a file. The second step simply displays the contents of that file to the console. The contents displayed should be as follows:\r\n\r\na - \\abc\\d\"ef'\r\nb - \"\\\\abc\\\\d\\\"ef'\"\r\nc - \\abc\\d&quot;ef'\r\nd - ${{--++}}\r\ne - 11\r\nf - 5"
+description: "A quick demonstration of expressions. The first step evaluates a number of expressions and writes them to a file. The second step simply displays the contents of that file to the console. The contents displayed should be as follows:\r\n\r\na - \\abc\\d\"ef'\r\nb - \"\\\\abc\\\\d\\\"ef'\"\r\nc - \\abc\\d&quot;ef&#039;\r\nd - ${{vars.d}}\r\ne - 11\r\nf - 5"
 vars:
   abc: def
 config:
