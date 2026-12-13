@@ -465,8 +465,8 @@ function xmldb_tool_dataflows_keep_step_behaviour() {
     $emailtypes = ['connector_email', 'flow_email'];
     $memorytypes = ['reader_json', 'connector_curl', 'flow_curl'];
     $usertypes = ['connector_update_user', 'flow_update_user'];
-    $types = array_merge($awstypes, $emailtypes, $memorytypes, $usertypes,
-        ['flow_web_service', 'connector_wait']);
+    $othertypes = ['flow_web_service', 'connector_wait'];
+    $types = array_merge($awstypes, $emailtypes, $memorytypes, $usertypes, $othertypes);
     $names = [];
     foreach ($types as $type) {
         $names[] = $prefix . $type;

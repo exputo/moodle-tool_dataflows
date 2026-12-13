@@ -53,8 +53,11 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
         $this->dataflowid = $DB->insert_record('tool_dataflows', [
             'name' => 'Upgrade', 'userid' => 2, 'timecreated' => time(), 'timemodified' => time(),
         ]);
-        foreach (['aws_ambient_credentials', 'webservice_allow_admin', 'wait_max_seconds', 'run_retention_days',
-                'email_max_per_run', 'max_memory_mb'] as $name) {
+        $settings = [
+            'aws_ambient_credentials', 'webservice_allow_admin', 'wait_max_seconds', 'run_retention_days',
+            'email_max_per_run', 'max_memory_mb',
+        ];
+        foreach ($settings as $name) {
             unset_config($name, 'tool_dataflows');
         }
     }
