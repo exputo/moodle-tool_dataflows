@@ -427,7 +427,8 @@ trait adl_trait {
         $errors = [];
 
         // Check mandatory fields.
-        foreach (['accountname', 'accesskey', 'source', 'target'] as $field) {
+        // The access key is checked before a run instead: an imported step has none yet.
+        foreach (['accountname', 'source', 'target'] as $field) {
             if (empty($config->$field)) {
                 $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', $field, true);
             }
@@ -457,7 +458,7 @@ trait adl_trait {
      */
     public function validate_for_run(): bool|array {
         $config = $this->stepdef->config;
-        $errors = [];
+        $errors = $this->missing_secret_errors(['accesskey']);
 
         foreach (['source', 'target'] as $field) {
             $error = helper::path_validate($config->$field);

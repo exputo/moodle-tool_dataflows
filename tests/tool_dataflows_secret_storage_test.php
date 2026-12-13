@@ -123,6 +123,51 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
     }
 
     /**
+     * Steps whose secret is required can be exported and imported; they cannot run until it is entered.
+     */
+    public function test_export_import_round_trip_with_required_secrets(): void {
+        $this->resetAfterTest();
+        $dataflow = new dataflow();
+        $dataflow->name = 'required secrets';
+        $dataflow->save();
+        $configs = [
+            'sns' => [local\step\connector_sns_notify::class, ['region' => 'r', 'key' => 'KEY',
+                'secret' => self::SECRET, 'topic' => 't', 'message' => 'm']],
+            'sftp' => [local\step\connector_sftp::class, ['host' => 'h', 'port' => 22, 'username' => 'u',
+                'password' => self::SECRET, 'source' => 'in.csv', 'target' => 'sftp://out.csv']],
+            'adl' => [local\step\connector_adl::class, ['accountname' => 'acct', 'accesskey' => self::SECRET,
+                'source' => 'in.csv', 'target' => 'adl://out.csv']],
+        ];
+        foreach ($configs as $name => [$type, $config]) {
+            $step = new step();
+            $step->name = $name;
+            $step->type = $type;
+            $step->config = Yaml::dump($config);
+            $dataflow->add_step($step);
+        }
+
+        $export = $dataflow->get_export_data();
+        $this->assertStringNotContainsString(self::SECRET, Yaml::dump($export, 10));
+
+        $imported = new dataflow();
+        $imported->import($export);
+        $steps = (array) $imported->get_steps();
+        $this->assertCount(3, $steps);
+        foreach ($steps as $step) {
+            $field = ['sns' => 'secret', 'sftp' => 'password', 'adl' => 'accesskey'][$step->name];
+            $this->assertSame('', $step->config->$field);
+            $errors = $step->validate_step();
+            $this->assertIsArray($errors, $step->name);
+            $this->assertArrayHasKey("config_$field", $errors, $step->name);
+
+            $step->set_config_by_name($field, 'ENTERED');
+            $step->save();
+            $errors = (new step($step->id))->validate_step();
+            $this->assertTrue($errors === true || !array_key_exists("config_$field", $errors), $step->name);
+        }
+    }
+
+    /**
      * The edit form is never given the stored secret.
      */
     public function test_form_does_not_receive_secret(): void {

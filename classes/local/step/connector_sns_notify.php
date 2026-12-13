@@ -126,6 +126,15 @@ class connector_sns_notify extends connector_step {
     }
 
     /**
+     * Check the secret before a run; it is not required when the step is saved.
+     *
+     * @return true|array true if valid, an array of errors otherwise
+     */
+    public function validate_for_run() {
+        return $this->missing_secret_errors(['secret']) ?: true;
+    }
+
+    /**
      * Validate the configuration settings.
      *
      * @param object $config
@@ -139,7 +148,6 @@ class connector_sns_notify extends connector_step {
             [
             'region',
             'key',
-            'secret',
             'topic',
             'message',
             ] as $field

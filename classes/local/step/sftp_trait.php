@@ -156,17 +156,8 @@ trait sftp_trait {
             );
         }
 
-        $noprivfile = empty($config->privkeyfile);
-
-        // If no key file is given, then a password is required.
-        if ($noprivfile && empty($config->password)) {
-            $errors['config_password'] = get_string(
-                'config_field_missing',
-                'tool_dataflows',
-                get_string('password'),
-                true
-            );
-        }
+        // A password, when there is no key file, is checked before a run instead: an imported step
+        // has no secrets yet.
 
         // Copy step checks.
         if ($behaviour === 'copy') {
@@ -214,7 +205,8 @@ trait sftp_trait {
     public function validate_for_run($behaviour = 'copy') {
         $config = $this->get_variables()->get('config');
 
-        $errors = [];
+        // If no key file is given, then a password is required.
+        $errors = empty($config->privkeyfile) ? $this->missing_secret_errors(['password']) : [];
 
         if ($behaviour === 'copy') {
             $error = helper::path_validate($config->source);

@@ -484,6 +484,27 @@ abstract class base_step {
     }
 
     /**
+     * Errors for secret fields that have no value.
+     *
+     * Secrets are not checked when a step is saved: an imported step has none until an admin
+     * enters them, and the import must still succeed. A missing secret makes the step invalid
+     * to run instead.
+     *
+     * @param string[] $fields secret field names
+     * @return array errors keyed by form field, empty if every secret is set
+     */
+    protected function missing_secret_errors(array $fields): array {
+        $config = $this->stepdef ? $this->stepdef->config : new \stdClass();
+        $errors = [];
+        foreach ($fields as $field) {
+            if (empty($config->$field)) {
+                $errors["config_$field"] = get_string('config_field_missing', 'tool_dataflows', $field, true);
+            }
+        }
+        return $errors;
+    }
+
+    /**
      * Perform any extra validation that is required only for runs.
 
      * @return true|array Will return true or an array of errors.
