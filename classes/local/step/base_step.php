@@ -233,16 +233,15 @@ abstract class base_step {
     /**
      * Returns a description/tutorial about the step type.
      *
-     * Every step type should have short description/tutorial.
+     * Most step types have none yet, so a missing description is not an error.
      *
-     * @return string
+     * @return string the description, or '' if the step type has none
      */
     public function get_description(): string {
         $id = $this->get_id();
         $stringid = "step_type_desc_{$id}";
         if (!get_string_manager()->string_exists($stringid, $this->get_component())) {
-            debugging('Step description missing for dataflow step' . $this->get_component() . ':' . $id);
-            return get_string('step_type_desc_missing', 'tool_dataflows');
+            return '';
         }
         return get_string($stringid, $this->get_component());
     }

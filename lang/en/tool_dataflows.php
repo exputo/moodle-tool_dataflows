@@ -543,7 +543,6 @@ $string['step_name_trigger_event'] = 'Moodle event';
 $string['step_name_trigger_webservice'] = 'Webservice';
 $string['step_name_writer_debugging'] = 'Debugging writer';
 $string['step_name_writer_stream'] = 'Stream writer';
-$string['step_type_desc_missing'] = '<There is no description for this step type>';
 $string['step_type_desc_reader_array'] = 'Supplies a stream sourced from an expression.';
 $string['step_type_desc_reader_directory_file_list'] = 'Reads the list of files in a directory and supplies the filenames as the step output.';
 $string['step_type_desc_trigger_cron'] = 'The cron trigger will cause the flow to run at the configured times. The configuration schedule uses the Unix crontab format.';

@@ -61,7 +61,7 @@ final class cleanup_runs_test extends \advanced_testcase {
     private function add_run(dataflow $dataflow, int $timestarted): run {
         $run = new run();
         $run->dataflowid = $dataflow->id;
-        $run->initialise('finalised', '');
+        $run->initialise((string) \tool_dataflows\local\execution\engine::STATUS_FINALISED, '');
         $run->timestarted = $timestarted;
         $run->save();
         return $run;

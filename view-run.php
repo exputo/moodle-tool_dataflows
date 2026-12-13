@@ -39,17 +39,17 @@ require_login();
 // The dataflow run id.
 $id = required_param('id', PARAM_INT);
 
-$run = new run($id);
-
 $url = new moodle_url('/admin/tool/dataflows/view-run.php', ['id' => $id]);
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url($url);
 
-// Check for caps.
+// Check for caps before loading anything.
 // Authoring and inspecting dataflows is equivalent to site administration.
 require_capability('moodle/site:config', $context);
 require_capability('tool/dataflows:managedataflows', $context);
+
+$run = new run($id);
 
 // Configure any table specifics.
 $table = new steps_table('dataflows_table');
