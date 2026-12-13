@@ -233,6 +233,37 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     }
 
     /**
+     * A burst of events queues one ad hoc task, and a run reads a bounded batch, oldest first.
+     */
+    public function test_event_burst_is_bounded(): void {
+        set_config('permitted_dirs', '/tmp', 'tool_dataflows');
+        $dataflow = $this->create_dataflow(event_processor::EXECUTE_ADHOC, true);
+        $events = [];
+        for ($i = 0; $i < 3; $i++) {
+            $events[] = $this->trigger_event();
+        }
+        $this->assertCount(1, \core\task\manager::get_adhoc_tasks(process_dataflow_ad_hoc::class));
+        $this->assertCount(3, event_processor::get_events_for_dataflow($dataflow->id));
+
+        \tool_dataflows\local\step\trigger_event::$eventsperrun = 2;
+        try {
+            ob_start();
+            $engine = new engine($dataflow);
+            $engine->execute();
+            ob_get_clean();
+        } finally {
+            \tool_dataflows\local\step\trigger_event::$eventsperrun = 1000;
+        }
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+        $stepoutput = json_decode(file_get_contents($this->outputpath));
+        $this->assertCount(2, $stepoutput);
+        $this->assertEquals((object) $events[0]->get_data(), $stepoutput[0]->eventdata);
+        $left = array_values(event_processor::get_events_for_dataflow($dataflow->id));
+        $this->assertCount(1, $left);
+        $this->assertEquals((object) $events[2]->get_data(), json_decode($left[0]->eventdata));
+    }
+
+    /**
      * The former "immediately" policy no longer runs the dataflow inside the request
      * that fired the event; the event is queued and an ad hoc task runs it.
      */

@@ -35,6 +35,9 @@ class trigger_event extends trigger_step {
     /** @var \stdClass[] events taken off the queue that have not been handed to the flow yet, by id */
     private $pendingevents = [];
 
+    /** @var int most queued events a run reads; the rest wait for the next run */
+    public static $eventsperrun = 1000;
+
     /**
      * Executes the reader event by consuming the event from the queue and add the event data to the variables for this step.
      *
@@ -69,7 +72,9 @@ class trigger_event extends trigger_step {
         $queuelock = event_processor::get_queue_lock($dataflowid);
 
         try {
-            $eventarray = event_processor::get_events_for_dataflow($dataflowid);
+            // A run reads a bounded batch, so a flood of events cannot exhaust memory. The rest
+            // stay queued and the next run (scheduled every minute) takes them.
+            $eventarray = event_processor::get_events_for_dataflow($dataflowid, self::$eventsperrun);
 
             // If not a dry run, we consume the events while holding the lock.
             // This ensures no other parallel running task also read these events

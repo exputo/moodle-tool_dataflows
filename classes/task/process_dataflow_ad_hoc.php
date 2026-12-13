@@ -40,8 +40,10 @@ class process_dataflow_ad_hoc extends \core\task\adhoc_task {
      * and schedules for it to be run.
      *
      * @param dataflow $dataflow
+     * @param bool|null $checkforexisting skip queueing if a task is already waiting; by default only
+     *                  when the dataflow does not allow concurrent runs
      */
-    public static function queue_adhoctask(dataflow $dataflow) {
+    public static function queue_adhoctask(dataflow $dataflow, ?bool $checkforexisting = null) {
         $task = new process_dataflow_ad_hoc();
 
         // No extra data can go in here, otherwise the de-duplication will not work.
@@ -53,7 +55,7 @@ class process_dataflow_ad_hoc extends \core\task\adhoc_task {
         // We only de-duplicate existing tasks if concurrency is not enabled.
         // If concurrency IS enabled, duplicates are allowed (so we do not check for existing).
         // Note - the customdata only contains the dataflowid, so it should de-duplicate correctly.
-        $checkforexisting = !$dataflow->is_concurrency_enabled();
+        $checkforexisting = $checkforexisting ?? !$dataflow->is_concurrency_enabled();
 
         \core\task\manager::queue_adhoc_task($task, $checkforexisting);
     }

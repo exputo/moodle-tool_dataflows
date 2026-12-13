@@ -107,14 +107,15 @@ class event_processor {
     }
 
     /**
-     * Gets all events queued for a specific dataflow.
+     * Gets the events queued for a specific dataflow, oldest first.
      *
      * @param int $dataflowid
+     * @param int $limit at most this many, 0 for all
      * @return array of events for the given dataflow
      */
-    public static function get_events_for_dataflow(int $dataflowid): array {
+    public static function get_events_for_dataflow(int $dataflowid, int $limit = 0): array {
         global $DB;
-        return $DB->get_records(self::TABLE, ['dataflowid' => $dataflowid]);
+        return $DB->get_records(self::TABLE, ['dataflowid' => $dataflowid], 'id ASC', '*', 0, $limit);
     }
 
     /**
@@ -151,7 +152,9 @@ class event_processor {
             if ($parallel) {
                 $dataflow = new dataflow($trigger['dataflowid']);
                 if ($dataflow->is_concurrency_enabled()) {
-                    process_dataflow_ad_hoc::queue_adhoctask($dataflow);
+                    // One waiting task is enough: a run reads every queued event (up to
+                    // trigger_event::$eventsperrun), so a burst of events must not queue a task each.
+                    process_dataflow_ad_hoc::queue_adhoctask($dataflow, true);
                 }
             }
         }
