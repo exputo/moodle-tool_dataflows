@@ -242,7 +242,9 @@ trait sql_trait {
      * @return bool
      */
     public static function is_select_query(string $sql): bool {
-        $pattern = '~^(?:\s+|--[^\n]*(?:\n|$)|/\*.*?\*/)*(\w+)~s';
+        // Skip leading whitespace, opening brackets ("(SELECT ...) UNION (...)") and comments,
+        // including MySQL's "#" comments.
+        $pattern = '~^(?:\s+|\(|--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|/\*.*?\*/)*(\w+)~s';
         if (!preg_match($pattern, $sql, $matches)) {
             return false;
         }

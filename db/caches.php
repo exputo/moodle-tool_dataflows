@@ -36,7 +36,7 @@ $definitions = [
         'mode' => \core_cache\store::MODE_APPLICATION,
         'simplekeys' => true,
         'simpledata' => true,
-        'staticacceleration' => true,
-        'staticaccelerationsize' => 1,
+        // No static acceleration: a long-lived process (cron) would keep using its copy after
+        // another process enabled or changed a dataflow, and miss events for it.
     ],
 ];

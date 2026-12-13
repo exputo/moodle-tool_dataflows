@@ -69,6 +69,8 @@ final class tool_dataflows_sql_trait_test extends \advanced_testcase {
             'delete after a line comment saying select' => ["-- select the rows\nDELETE FROM {config}", false],
             'insert after a block comment saying select' => ["/* select */ INSERT INTO {config} (name) VALUES ('a')", false],
             'select after comments' => ["-- update\n/* delete\n */\nSELECT 1", true],
+            'bracketed union' => ['(SELECT 1) UNION (SELECT 2)', true],
+            'mysql hash comment' => ["# list them\nSELECT 1", true],
             'comment only' => ['-- SELECT 1', false],
             'empty' => ['', false],
         ];

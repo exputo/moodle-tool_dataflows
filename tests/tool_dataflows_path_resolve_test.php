@@ -118,6 +118,34 @@ final class tool_dataflows_path_resolve_test extends \advanced_testcase {
     }
 
     /**
+     * A permitted directory that does not exist yet, under a symbolic link, still permits paths in it.
+     */
+    public function test_permitted_dir_not_created_under_symlink(): void {
+        $link = $this->scratch . '/linked';
+        if (!@symlink($this->outside, $link)) {
+            $this->markTestSkipped('Cannot create symbolic links here.');
+        }
+        try {
+            set_config('permitted_dirs', $link . '/exports', 'tool_dataflows');
+            $resolved = helper::path_resolve_local($link . '/exports/out.csv', make_request_directory());
+            $this->assertStringEndsWith('/exports/out.csv', $resolved);
+            // A sibling of the permitted directory is still refused.
+            $this->expectException(\moodle_exception::class);
+            helper::path_resolve_local($link . '/other/out.csv', make_request_directory());
+        } finally {
+            unlink($link);
+        }
+    }
+
+    /**
+     * A permitted directory of / permits every local path.
+     */
+    public function test_root_permits_everything(): void {
+        set_config('permitted_dirs', '/', 'tool_dataflows');
+        $this->assertSame($this->outside . '/x', helper::path_resolve_local($this->outside . '/x', $this->scratch));
+    }
+
+    /**
      * On a Windows server, paths with a backslash or a drive letter are refused.
      */
     public function test_windows_paths_refused(): void {

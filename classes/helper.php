@@ -264,10 +264,21 @@ class helper {
             if (self::path_is_scheme($dir, 'file')) {
                 $dir = substr($dir, strlen('file://'));
             }
-            $realdir = realpath($dir);
-            $dir = rtrim($realdir === false ? $dir : $realdir, '/');
-            if ($dir === '') {
+            $dir = trim($dir);
+            if ($dir === '' || substr($dir, 0, 1) !== '/') {
                 continue;
+            }
+            // Resolve links in the permitted directory the same way as in the path, including
+            // when the directory does not exist yet (it is created on first use).
+            try {
+                $dir = self::path_resolve_existing($dir);
+            } catch (\moodle_exception $e) {
+                continue;
+            }
+            $dir = rtrim($dir, '/');
+            if ($dir === '') {
+                // The root directory permits everything.
+                return;
             }
             if ($real === $dir || strpos($real, $dir . '/') === 0) {
                 return;

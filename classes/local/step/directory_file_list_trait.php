@@ -142,7 +142,7 @@ trait directory_file_list_trait {
 
         $path = $this->get_engine()->resolve_path($config->directory);
         if (!self::is_pattern_valid($pattern)) {
-            $this->get_engine()->abort(get_string('directory_file_list:pattern_invalid', 'tool_dataflows'));
+            throw new \moodle_exception('directory_file_list:pattern_invalid', 'tool_dataflows');
         }
 
         // Get the list of files.

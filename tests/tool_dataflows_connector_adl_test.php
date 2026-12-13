@@ -180,6 +180,18 @@ final class tool_dataflows_connector_adl_test extends \advanced_testcase {
         $result = $this->adlconnector->validate_config($config);
         $this->assertTrue($result);
 
+        // The account name becomes part of the host, so only a valid name is accepted.
+        foreach (['evil.example.com/x?', 'UPPER', 'ab', 'a-b-c'] as $bad) {
+            $config->accountname = $bad;
+            $result = $this->adlconnector->validate_config($config);
+            $this->assertIsArray($result, $bad);
+            $this->assertArrayHasKey('config_accountname', $result, $bad);
+        }
+        // An expression is checked when the step runs.
+        $config->accountname = '${{ dataflow.vars.account }}';
+        $this->assertTrue($this->adlconnector->validate_config($config));
+        $config->accountname = 'teststorage';
+
         // Test invalid config.
         $config->source = '';
         $result = $this->adlconnector->validate_config($config);

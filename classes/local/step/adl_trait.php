@@ -348,6 +348,10 @@ trait adl_trait {
         // Get step variables.
         $stepvars = $this->get_variables();
         $config = $stepvars->get('config');
+        // The name becomes part of the host the signed request is sent to.
+        if (!self::is_account_name_valid((string) $config->accountname)) {
+            throw new \moodle_exception('connector_adl:accountname_invalid', 'tool_dataflows');
+        }
         $this->accountname = $config->accountname;
         $this->accounturl = $this->get_storage_account_url($config->accountname);
         $this->accesskey = $stepvars->evaluate($this->stepdef->config->accesskey);
@@ -434,6 +438,11 @@ trait adl_trait {
             }
         }
 
+        $name = (string) ($config->accountname ?? '');
+        if ($name !== '' && strpos($name, '${{') === false && !self::is_account_name_valid($name)) {
+            $errors['config_accountname'] = get_string('connector_adl:accountname_invalid', 'tool_dataflows', null, true);
+        }
+
         if (!empty($config->source) && !empty($config->target)) {
             // Check if source is a directory when it's a local path.
             if (!$this->is_adl_path($config->source) && is_dir($config->source)) {
@@ -468,6 +477,16 @@ trait adl_trait {
         }
 
         return empty($errors) ? true : $errors;
+    }
+
+    /**
+     * Whether a name is a valid Azure storage account name: 3 to 24 lowercase letters and digits.
+     *
+     * @param string $name
+     * @return bool
+     */
+    public static function is_account_name_valid(string $name): bool {
+        return (bool) preg_match('/^[a-z0-9]{3,24}$/', $name);
     }
 
     /**

@@ -69,6 +69,7 @@ $string['config_user_invalid'] = 'User \'{$a}\' is invalid or does not exist.';
 $string['connector_abort:condition'] = 'Condition';
 $string['connector_adl:accesskey'] = 'Access key';
 $string['connector_adl:accountname'] = 'Storage account name';
+$string['connector_adl:accountname_invalid'] = 'A storage account name is 3 to 24 lowercase letters and digits.';
 $string['connector_adl:missing_adl_source_or_target'] = 'At least one source or target path must reference a location in ADL.';
 $string['connector_adl:path_example'] = '    adl://path/to/file # Use adl:// to indicate it is an ADL path;';
 $string['connector_adl:source'] = 'Source';
