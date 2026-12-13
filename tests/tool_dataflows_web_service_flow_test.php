@@ -146,6 +146,13 @@ final class tool_dataflows_web_service_flow_test extends \advanced_testcase {
                 'lastname' => 'doe',
                 'email' => 'john@dodoe.ca',
             ],
+            // Record data must stay a value: it cannot add entries to the call or be evaluated.
+            [
+                'username' => 'mallory1',
+                'firstname' => "M\n  - {username: evil1, createpassword: true, firstname: E, lastname: V, email: e@x.io}",
+                'lastname' => '${{ 6 * 7 }}',
+                'email' => 'mallory@example.com',
+            ],
         ]);
 
         // Json read step new config.
@@ -193,9 +200,13 @@ EOF;
         ob_get_clean();
 
         $lastcount = $DB->count_records('user');
-        $this->assertEquals($originalusercount + 2, $lastcount);
+        $this->assertEquals($originalusercount + 3, $lastcount);
         $firstname = $DB->get_field('user', 'firstname', ['username' => 'john1234567']);
         $this->assertEquals('john', $firstname);
+        $this->assertFalse($DB->record_exists('user', ['username' => 'evil1']));
+        $mallory = $DB->get_record('user', ['username' => 'mallory1'], '*', MUST_EXIST);
+        $this->assertSame('${{ 6 * 7 }}', $mallory->lastname);
+        $this->assertStringContainsString('username: evil1', $mallory->firstname);
     }
 
     /**

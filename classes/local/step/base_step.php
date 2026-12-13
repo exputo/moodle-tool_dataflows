@@ -484,6 +484,46 @@ abstract class base_step {
     }
 
     /**
+     * Evaluate the expressions in a raw template structure, each leaf once.
+     *
+     * The structure is taken apart before anything is evaluated, so a value that comes from the
+     * data (a record field, say) can only ever be a value: it cannot add keys or entries, and an
+     * expression inside it is never evaluated. Leaves see the step's variables (record, vars,
+     * steps, ...). A leaf that still cannot be resolved is tried against ['data' => $input], the
+     * older way for these steps to refer to the current record.
+     *
+     * @param mixed $template raw config values, from the step definition, not the variable tree
+     * @param mixed $input the current record, if any
+     * @return mixed the same shape, with leaves evaluated
+     */
+    protected function evaluate_template_leaves($template, $input = null) {
+        if (is_array($template) || is_object($template)) {
+            $result = is_object($template) ? new \stdClass() : [];
+            foreach ($template as $key => $value) {
+                $evaluated = $this->evaluate_template_leaves($value, $input);
+                if (is_object($result)) {
+                    $result->$key = $evaluated;
+                } else {
+                    $result[$key] = $evaluated;
+                }
+            }
+            return $result;
+        }
+        if (!is_string($template)) {
+            return $template;
+        }
+        $parser = \tool_dataflows\parser::get_parser();
+        if (!$parser->has_expression($template)[0]) {
+            return $template;
+        }
+        $value = $this->get_variables()->evaluate($template);
+        if ($value === $template) {
+            $value = $parser->evaluate($template, ['data' => $input]);
+        }
+        return $value;
+    }
+
+    /**
      * Errors for secret fields that have no value.
      *
      * Secrets are not checked when a step is saved: an imported step has none until an admin

@@ -90,9 +90,10 @@ trait log_trait {
      * @return mixed
      */
     public function execute($input = null) {
-        $variables = $this->get_variables();
-        $config = $variables->get('config');
-        $message = $variables->evaluate($config->message);
+        $config = $this->get_variables()->get('config');
+        // Already evaluated as part of the config: evaluating it again would run expressions found
+        // in the data it contains.
+        $message = (string) $config->message;
 
         // Call the log method with the relevant levels, if a message is supplied.
         if ($message !== '') {

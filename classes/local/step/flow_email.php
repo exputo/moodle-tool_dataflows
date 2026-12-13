@@ -16,7 +16,6 @@
 
 namespace tool_dataflows\local\step;
 
-use tool_dataflows\parser;
 
 /**
  * Email notification step.
@@ -81,10 +80,9 @@ class flow_email extends flow_step {
             return true;
         }
 
-        $config = $this->get_variables()->get('config');
-
-        $parser = parser::get_parser();
-        $parser->evaluate_recursive($config, ['data' => $input]);
+        // Each configured value is evaluated once, from the raw step config, so text that comes
+        // from the data is never evaluated as an expression.
+        $config = $this->evaluate_template_leaves($this->stepdef->config, $input);
 
         $toemail = $config->to;
 

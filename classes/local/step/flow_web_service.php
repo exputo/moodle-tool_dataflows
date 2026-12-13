@@ -21,7 +21,6 @@ use core_user;
 use core\session\manager;
 use moodle_exception;
 use Symfony\Component\Yaml\Yaml;
-use tool_dataflows\parser;
 
 /**
  * Flow web service
@@ -227,18 +226,16 @@ EOF;
         }
         $user = core_user::get_user_by_username($config->user, '*', $CFG->mnet_localhost_id, MUST_EXIST);
 
-        $params = json_decode($config->parameters, true);
+        // Parse the parameter template before evaluating it, so values from the data cannot change
+        // its structure (add a user, a role, another entry...), then evaluate each value once.
+        $template = (string) ($this->stepdef->config->parameters ?? '');
+        $params = json_decode($template, true);
         if (is_null($params)) {
-            $params = Yaml::parse($config->parameters);
+            $params = Yaml::parse($template);
         }
-
-        // Updates parameters passed to WS.
-        $parser = parser::get_parser();
-        // Check for any data in input to replace.
-        $replacement = $parser->evaluate_recursive($params, ['data' => $input]);
-        // Ensure structures are arrays for webservice.
-        $replacement = json_decode(json_encode($replacement), true);
-        $params = array_replace_recursive($params, $replacement);
+        $params = $this->evaluate_template_leaves($params, $input);
+        // Ensure structures are arrays for webservice. A string result is never parsed again.
+        $params = is_array($params) || is_object($params) ? json_decode(json_encode($params), true) : [];
         $failure = !isset($config->failure) ? 'abortflow' : $config->failure;
 
         if (external_api::external_function_info($config->webservice)->type === 'read') {
