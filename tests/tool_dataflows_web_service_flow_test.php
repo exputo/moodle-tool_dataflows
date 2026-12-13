@@ -356,4 +356,27 @@ EOF;
         }
         return $engine;
     }
+
+    /**
+     * The step form lists the site's web service functions.
+     *
+     * @runInSeparateProcess
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function test_form_lists_functions(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/formslib.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $mform = new \MoodleQuickForm('test', 'post', '');
+        (new flow_web_service())->form_add_custom_inputs($mform);
+
+        $options = [];
+        foreach ($mform->getElement('config_webservice')->_options as $option) {
+            $options[] = $option['attr']['value'];
+        }
+        $this->assertContains('core_webservice_get_site_info', $options);
+        $this->assertContains('core_user_create_users', $options);
+    }
 }

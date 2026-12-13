@@ -49,7 +49,7 @@ class behat_tool_dataflows extends behat_base {
             'new dataflow' => new moodle_url($base . 'edit.php'),
             'runs' => new moodle_url($base . 'runs.php', ['id' => $dataflowid]),
             'view run' => new moodle_url($base . 'view-run.php', ['id' => $runid]),
-            'export' => new moodle_url($base . 'export.php', ['dataflowid' => $dataflowid]),
+            'export' => new moodle_url($base . 'export.php', ['id' => $dataflowid]),
             'visual' => new moodle_url($base . 'visual.php', ['id' => $dataflowid]),
             'run' => new moodle_url($base . 'run.php', ['dataflowid' => $dataflowid]),
             'run confirmed' => new moodle_url(

@@ -62,7 +62,7 @@ class flow_web_service extends flow_step {
      * @param \MoodleQuickForm $mform
      */
     public function form_add_custom_inputs(\MoodleQuickForm &$mform) {
-        global $DB, $CFG;
+        global $DB;
 
         $options = [
             'multiple' => false,
@@ -93,15 +93,12 @@ users:
 EOF;
         $examples['yaml'] = \html_writer::nonempty_tag('pre', $yaml);
 
-        require_once($CFG->dirroot . "/webservice/lib.php");
-        $webservicemanager = new \webservice();
-        $functions = $webservicemanager->get_not_associated_external_functions($data['id']);
-
         // List of the web services functions.
+        $functions = $DB->get_records('external_functions', null, 'name');
         $options = [];
-        foreach ($functions as $functionid => $functionname) {
+        foreach ($functions as $functionrecord) {
             try {
-                $function = external_api::external_function_info($functionname);
+                $function = external_api::external_function_info($functionrecord);
                 if (empty($function->deprecated)) {
                     $options[$function->name] = $function->name . ': ' . $function->description;
                 }

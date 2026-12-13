@@ -32,6 +32,7 @@ require_once($CFG->libdir . '/adminlib.php');
 require_login(null, false);
 require_capability('moodle/site:config', context_system::instance());
 require_capability('tool/dataflows:managedataflows', context_system::instance());
+$PAGE->set_context(context_system::instance());
 
 $id = required_param('id', PARAM_INT);
 $type = optional_param('type', 'svg', PARAM_ALPHA);
