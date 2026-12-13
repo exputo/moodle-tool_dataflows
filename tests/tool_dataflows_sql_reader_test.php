@@ -213,6 +213,45 @@ final class tool_dataflows_sql_reader_test extends \advanced_testcase {
     }
 
     /**
+     * A counter value holding an expression is not saved, as the next run would evaluate it.
+     */
+    public function test_counter_with_expression_is_refused(): void {
+        global $DB;
+        $DB->insert_record('config_plugins', (object) ['plugin' => '--phantom_plugin--', 'name' => 'n', 'value' => '${{ 6 * 7 }}']);
+
+        $dataflow = new dataflow();
+        $dataflow->name = 'counter';
+        $dataflow->enabled = true;
+        $dataflow->save();
+        $reader = new step();
+        $reader->name = 'reader';
+        $reader->type = 'tool_dataflows\local\step\reader_sql';
+        $reader->config = Yaml::dump([
+            'sql' => "SELECT * FROM {config_plugins} WHERE plugin = '--phantom_plugin--'",
+            'counterfield' => 'value',
+            'countervalue' => '',
+        ]);
+        $dataflow->add_step($reader);
+        $writer = new step();
+        $writer->name = 'writer';
+        $writer->type = 'tool_dataflows\local\step\writer_debugging';
+        $writer->depends_on([$reader]);
+        $dataflow->add_step($writer);
+
+        ob_start();
+        try {
+            (new engine($dataflow))->execute();
+            $this->fail('The run should have stopped');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('reader_sql:counter_has_expression', $e->errorcode);
+        } finally {
+            ob_end_clean();
+        }
+        $reader->read();
+        $this->assertSame('', (string) $reader->config->countervalue);
+    }
+
+    /**
      * Tests that reader_sql throws an exception when the SQL does not evaluate to a string.
      */
     public function test_sql_bad_type(): void {

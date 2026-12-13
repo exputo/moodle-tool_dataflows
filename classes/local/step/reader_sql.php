@@ -257,6 +257,11 @@ ORDER BY id ASC
         $config = $variables->get('config');
         if (!empty($config->counterfield)) {
             $counterfield = $config->counterfield;
+            // The counter is saved in the step config, which is evaluated as a template on the
+            // next run, so it must not contain an expression.
+            if (strpos((string) $input->{$counterfield}, '${{') !== false) {
+                throw new \moodle_exception('reader_sql:counter_has_expression', 'tool_dataflows', '', $counterfield);
+            }
             $variables->set_literal('config.countervalue', $input->{$counterfield});
             $this->stepdef->set_config_by_name('countervalue', $input->{$counterfield});
             if (!$this->is_dry_run()) {

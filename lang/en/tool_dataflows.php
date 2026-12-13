@@ -429,6 +429,7 @@ $string['reader_json:no_sort_key'] = 'Unable to sort. Sort by value "{$a}" not a
 $string['reader_json:pathtojson'] = 'Path to JSON Array';
 $string['reader_json:sortorder'] = 'Sort Order';
 $string['reader_json:sortorder_help'] = 'This will apply if the \'Sort by\' has been set. Otherwise the records will remain untouched in their original order.';
+$string['reader_sql:counter_has_expression'] = 'The value of the counter field "{$a}" contains an expression ("${{"), so it cannot be saved as the counter.';
 $string['reader_sql:counterfield'] = 'Counter field';
 $string['reader_sql:counterfield_help'] = 'Field in which the counter value is derived from. For example, the user <code>id</code> field in user related query';
 $string['reader_sql:counterfield_not_empty'] = 'Counterfield value is non-empty.';

@@ -97,8 +97,9 @@ trait set_variable_trait {
             && $levels[1] === 'vars'
         ) {
             // Dataflow vars are reloaded as templates on the next run, so a value
-            // containing an expression would be evaluated then. Refuse to store it.
-            if (is_string($value) && strpos($value, '${{') !== false) {
+            // containing an expression would be evaluated then. Refuse to store it,
+            // anywhere inside it: a record stored whole is checked field by field.
+            if (strpos((string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), '${{') !== false) {
                 $this->log->warning("Not saving '{field}': the value contains an expression.", ['field' => $field]);
                 return;
             }

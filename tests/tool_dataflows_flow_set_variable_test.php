@@ -170,6 +170,32 @@ final class tool_dataflows_flow_set_variable_test extends \advanced_testcase {
     }
 
     /**
+     * A list built from a record is not saved if any item holds an expression, which the next run would evaluate.
+     */
+    public function test_variable_set_step_refuses_nested_expression(): void {
+        [$dataflow, $steps] = test_dataflows::sequence([
+            'reader' => array_in_type::class,
+            'set_variable' => flow_set_variable::class,
+            'writer' => array_out_type::class,
+        ]);
+        $dataflow->set_dataflow_vars(['last' => 'unchanged']);
+        $dataflow->save();
+
+        $steps['set_variable']->config = Yaml::dump([
+            'field' => 'dataflow.vars.last',
+            'value' => '${{ [record.id, record.name] }}',
+        ]);
+        array_in_type::$source = json_decode('[{"id": 1, "name": "${{ 6 * 7 }}"}]');
+
+        ob_start();
+        $engine = new engine($dataflow);
+        $engine->execute();
+        ob_get_clean();
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+        $this->assertSame('unchanged', (new dataflow($dataflow->id))->vars->last);
+    }
+
+    /**
      * Ensure the variable step correctly sets variables as expected and persists them
      *
      * This time with date comparisons - replicating actual usage.
