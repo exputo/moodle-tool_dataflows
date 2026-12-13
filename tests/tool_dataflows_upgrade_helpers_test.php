@@ -254,6 +254,9 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
         $temp->add_field('position', XMLDB_TYPE_INTEGER, '4', null, null, null, null);
         $temp->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $temp->add_key('stepid_dependson', XMLDB_KEY_UNIQUE, ['stepid', 'dependson']);
+        // The same keys as the upgrade, so the table renamed into place keeps its indexes.
+        $temp->add_key('stepid', XMLDB_KEY_FOREIGN, ['stepid'], 'tool_dataflows_steps', ['id']);
+        $temp->add_key('dependson', XMLDB_KEY_FOREIGN, ['dependson'], 'tool_dataflows_steps', ['id']);
         $DB->get_manager()->create_table($temp);
         $this->insert_dependency_rows(self::TEMPTABLE, $rows);
     }

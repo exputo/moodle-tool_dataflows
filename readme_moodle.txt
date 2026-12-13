@@ -31,4 +31,11 @@ The bundled autoloader is not loaded on every request. tool_dataflows\local\vend
 it the first time a bundled class is needed, appended after core's autoloader, so where core
 ships the same library core's copy is used.
 
+Where core ships a library, its version is the one that runs. Moodle 5.3 core, for example,
+ships monolog/monolog 3.9, psr/log and symfony/deprecation-contracts and service-contracts on
+every site, so the bundled copies of those are not used there. A site installed with core's
+Composer dev dependencies (developer and CI sites) also loads core's symfony/yaml and
+symfony/var-exporter 7.4 instead of the bundled 6.4. Code here must work with both versions
+of any library core ships; check core's composer.lock on each supported branch when updating.
+
 See https://moodledev.io/docs/apis/commonfiles/thirdpartylibs.xml

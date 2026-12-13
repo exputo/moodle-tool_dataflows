@@ -30,11 +30,14 @@ trait application_trait {
     /**
      * Returns the path to the mock url to use
      *
+     * Uses core's external test files location, so the tests that fetch it
+     * are skipped when TEST_EXTERNAL_FILES_HTTPS_URL is set to false.
+     *
      * @param   string $path
      * @return  string mock url to use
      */
     public function get_mock_url(string $path): string {
-        return 'https://download.moodle.org/unittest' . $path;
+        return self::getExternalTestFileUrl($path, true);
     }
 
     /**
