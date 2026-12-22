@@ -37,6 +37,125 @@ trait curl_trait {
     private static $sensitiveheaders = '/(authorization|cookie|token|secret|password|api[-_]?key)/i';
 
     /**
+     * @var string[] Headers that carry no credentials, in lower case. Their values are kept when the
+     *     headers are redacted (exports, variables, run state); every other header's value is not.
+     */
+    private static $plainheaders = [
+        'accept', 'accept-charset', 'accept-encoding', 'accept-language', 'cache-control', 'connection',
+        'content-encoding', 'content-language', 'content-type', 'expect', 'if-match', 'if-modified-since',
+        'if-none-match', 'if-unmodified-since', 'origin', 'pragma', 'referer', 'user-agent', 'x-requested-with',
+    ];
+
+    /**
+     * Headers are redacted header by header: names are kept, and the values of plain headers.
+     *
+     * An export then still carries Content-Type and the like, and says which headers need their
+     * value entered again after an import.
+     *
+     * @param string $field secret field name
+     * @param mixed $value its stored value, decrypted
+     * @return mixed
+     */
+    public function redact_secret(string $field, $value) {
+        if ($field !== 'headers') {
+            return parent::redact_secret($field, $value);
+        }
+        return self::redact_header_text((string) $value);
+    }
+
+    /**
+     * The edit form shows the headers, with credential values redacted; a blank field clears them.
+     *
+     * @param string $field secret field name
+     * @return bool
+     */
+    public function secret_blank_keeps_stored(string $field): bool {
+        return $field !== 'headers' && parent::secret_blank_keeps_stored($field);
+    }
+
+    /**
+     * A header submitted with the placeholder as its value keeps its stored value.
+     *
+     * @param string $field secret field name
+     * @param string $submitted the submitted value
+     * @param callable $stored returns the stored value, decrypted
+     * @return string
+     */
+    public function merge_secret(string $field, string $submitted, callable $stored): string {
+        if ($field !== 'headers' || !self::redacted_header_names($submitted)) {
+            return parent::merge_secret($field, $submitted, $stored);
+        }
+        $storedheaders = [];
+        foreach (helper::extract_http_headers($stored()) ?: [] as $name => $value) {
+            $storedheaders[strtolower(trim($name))] = trim((string) $value);
+        }
+        $lines = [];
+        foreach (helper::extract_http_headers($submitted) as $name => $value) {
+            $value = trim((string) $value);
+            if ($value === secret_service::REDACTED_PLACEHOLDER) {
+                $value = $storedheaders[strtolower(trim($name))] ?? $value;
+            }
+            $lines[] = trim($name) . ': ' . $value;
+        }
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Header text with the values of all but plain headers replaced by the placeholder.
+     *
+     * @param string $text headers, one per line
+     * @return string
+     */
+    public static function redact_header_text(string $text): string {
+        if (trim($text) === '') {
+            return '';
+        }
+        $headers = helper::extract_http_headers($text);
+        if ($headers === false) {
+            return secret_service::REDACTED_PLACEHOLDER;
+        }
+        $lines = [];
+        foreach ($headers as $name => $value) {
+            $value = trim((string) $value);
+            if ($value !== '' && !self::is_plain_header($name)) {
+                $value = secret_service::REDACTED_PLACEHOLDER;
+            }
+            $lines[] = trim($name) . ': ' . $value;
+        }
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Whether a header carries no credentials, so its value may be shown.
+     *
+     * @param string $name header name
+     * @return bool
+     */
+    public static function is_plain_header(string $name): bool {
+        return in_array(strtolower(trim($name)), self::$plainheaders, true);
+    }
+
+    /**
+     * Names of headers whose value is the placeholder, as an import leaves them.
+     *
+     * @param string $text headers, one per line
+     * @return string[]
+     */
+    public static function redacted_header_names(string $text): array {
+        $headers = trim($text) === '' ? [] : helper::extract_http_headers($text);
+        if ($headers === false) {
+            return trim($text) === secret_service::REDACTED_PLACEHOLDER ? ['*'] : [];
+        }
+        $names = [];
+        foreach ($headers as $name => $value) {
+            if (trim((string) $value) === secret_service::REDACTED_PLACEHOLDER) {
+                $names[] = trim($name);
+            }
+        }
+        return $names;
+    }
+
+    /**
      * Returns whether or not the step configured, has a side effect.
      *
      * For curl connectors, it is considered to have a side effect if the target is
@@ -215,6 +334,13 @@ trait curl_trait {
             if ($error !== true) {
                 return ['config_destination' => $error];
             }
+        }
+
+        // An imported step has the names of its credential headers but not their values.
+        $stored = $this->stepdef ? (string) ($this->stepdef->config->headers ?? '') : '';
+        $redacted = self::redacted_header_names($stored);
+        if ($redacted) {
+            return ['config_headers' => get_string('connector_curl:headers_redacted', 'tool_dataflows', implode(', ', $redacted), true)];
         }
 
         $headertext = $this->get_header_text();

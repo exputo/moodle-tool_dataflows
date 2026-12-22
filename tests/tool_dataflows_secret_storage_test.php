@@ -205,6 +205,77 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
     }
 
     /**
+     * Create a dataflow with a curl step holding plain and credential headers.
+     *
+     * @return step
+     */
+    private function create_curl_step(): step {
+        $dataflow = new dataflow();
+        $dataflow->name = 'curl headers';
+        $dataflow->save();
+        $step = new step();
+        $step->name = 'curl';
+        $step->type = local\step\connector_curl::class;
+        $step->config = Yaml::dump(['curl' => 'https://example.com', 'method' => 'get',
+            'headers' => "Content-Type: application/json\nAuthorization: Bearer " . self::SECRET . "\nX-Api: " . self::SECRET]);
+        $dataflow->add_step($step);
+        return new step($step->id);
+    }
+
+    /**
+     * Exports keep header names and plain header values; an import must have the others entered again.
+     */
+    public function test_curl_headers_export_import(): void {
+        $this->resetAfterTest();
+        $step = $this->create_curl_step();
+        $export = (new dataflow($step->dataflowid))->get_export_data();
+        $yaml = Yaml::dump($export, 10);
+        $this->assertStringNotContainsString(self::SECRET, $yaml);
+        $exported = $export['steps']['curl']['config']['headers'];
+        $this->assertSame("Content-Type: application/json\nAuthorization: *****\nX-Api: *****", $exported);
+
+        $imported = new dataflow();
+        $imported->import(Yaml::parse($yaml));
+        $copy = array_values((array) $imported->get_steps())[0];
+        $errors = $copy->validate_step();
+        $this->assertIsArray($errors);
+        $this->assertArrayHasKey('config_headers', $errors);
+        $this->assertStringContainsString('Authorization, X-Api', (string) $errors['config_headers']);
+
+        // Entering one value leaves the step invalid until the other is entered too.
+        $copy->set_config_by_name('headers', "Content-Type: application/json\nAuthorization: Bearer A\nX-Api: *****");
+        $copy->save();
+        $this->assertArrayHasKey('config_headers', (new step($copy->id))->validate_step());
+        $copy = new step($copy->id);
+        $copy->set_config_by_name('headers', "Content-Type: application/json\nAuthorization: Bearer A\nX-Api: B");
+        $copy->save();
+        $errors = (new step($copy->id))->validate_step();
+        $this->assertTrue($errors === true || !array_key_exists('config_headers', $errors));
+    }
+
+    /**
+     * The form shows headers redacted; values left as the placeholder are kept, a blank field clears them.
+     */
+    public function test_curl_headers_form_edit(): void {
+        $this->resetAfterTest();
+        $step = $this->create_curl_step();
+
+        $data = (new local\step\connector_curl())->form_get_default_data((object) ['config' => Yaml::dump((array) $step->config)]);
+        $this->assertSame("Content-Type: application/json\nAuthorization: *****\nX-Api: *****", $data->config_headers);
+
+        $step->set_config_by_name('headers', "Content-Type: text/csv\nAuthorization: *****\nX-Api: NEW");
+        $step->save();
+        $this->assertSame("Content-Type: text/csv\nAuthorization: Bearer " . self::SECRET . "\nX-Api: NEW",
+            (new step($step->id))->config->headers);
+        $this->assertStringStartsWith(secret_service::ENCRYPTED_PREFIX, $this->stored_config($step->id)->headers);
+
+        $step = new step($step->id);
+        $step->set_config_by_name('headers', '');
+        $step->save();
+        $this->assertSame('', (new step($step->id))->config->headers);
+    }
+
+    /**
      * The edit form is never given the stored secret.
      */
     public function test_form_does_not_receive_secret(): void {
@@ -234,5 +305,44 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
         $stored = $this->stored_config($step->id);
         $this->assertStringStartsWith(secret_service::ENCRYPTED_PREFIX, $stored->secret);
         $this->assertSame(self::SECRET, (new step($step->id))->config->secret);
+    }
+
+    /**
+     * The upgrade redacts curl credentials that earlier releases left in saved versions and run state.
+     */
+    public function test_upgrade_redacts_old_curl_secrets(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $step = $this->create_curl_step();
+        $plain = "Content-Type: application/json\nAuthorization: Bearer " . self::SECRET;
+        $versionid = $DB->insert_record('tool_dataflows_versions', (object) ['dataflowid' => $step->dataflowid,
+            'confighash' => sha1('old'), 'configyaml' => Yaml::dump(['name' => 'old', 'steps' => ['curl' => [
+                'type' => '\\' . local\step\connector_curl::class, 'config' => ['curl' => 'https://example.com', 'headers' => $plain],
+            ]]], 10)]);
+        $command = "curl -s -X POST https://example.com --max-time 60 -H 'Content-Type:application/json'"
+            . " -H 'Authorization:Bearer " . self::SECRET . "' --data-raw '{\"pw\": \"" . self::SECRET . "\", \"q\": \"it'\\''s\"}'";
+        $state = Yaml::dump(['steps' => ['curl' => ['config' => ['headers' => $plain], 'vars' => ['dbgcommand' => $command]],
+            'other' => ['config' => ['x' => 1]]]], 10);
+        $runid = $DB->insert_record('tool_dataflows_runs', (object) ['dataflowid' => $step->dataflowid, 'name' => '1',
+            'status' => 'finalised', 'startstate' => $state, 'endstate' => $state]);
+
+        xmldb_tool_dataflows_redact_old_curl_secrets();
+
+        $version = $DB->get_field('tool_dataflows_versions', 'configyaml', ['id' => $versionid]);
+        $run = $DB->get_record('tool_dataflows_runs', ['id' => $runid]);
+        foreach ([$version, $run->startstate, $run->endstate] as $stored) {
+            $this->assertStringNotContainsString(self::SECRET, $stored);
+            $this->assertStringContainsString('application/json', $stored);
+        }
+        $end = Yaml::parse($run->endstate);
+        $this->assertSame("Content-Type: application/json\nAuthorization: *****", $end['steps']['curl']['config']['headers']);
+        $this->assertStringContainsString("-H 'Authorization:*****'", $end['steps']['curl']['vars']['dbgcommand']);
+        $this->assertStringContainsString("--data-raw '<51 bytes>'", $end['steps']['curl']['vars']['dbgcommand']);
+        $this->assertNull($run->currentstate);
+        $this->assertSame(['x' => 1], $end['steps']['other']['config']);
+
+        // Repeating it changes nothing.
+        xmldb_tool_dataflows_redact_old_curl_secrets();
+        $this->assertSame($run->endstate, $DB->get_field('tool_dataflows_runs', 'endstate', ['id' => $runid]));
     }
 }
