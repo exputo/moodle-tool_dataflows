@@ -87,6 +87,39 @@ final class tool_dataflows_update_user_test extends \advanced_testcase {
         $this->assertCount(1, $events);
     }
 
+    /** @var array custom profile field value each user_updated observer call saw */
+    public static $seen = [];
+
+    /**
+     * Test observer: records the colour profile field as stored when user_updated fires.
+     *
+     * @param \core\event\user_updated $event
+     */
+    public static function record_colour(\core\event\user_updated $event): void {
+        global $DB;
+        $fieldid = $DB->get_field('user_info_field', 'id', ['shortname' => 'colour']);
+        self::$seen[] = $DB->get_field('user_info_data', 'data', ['userid' => $event->relateduserid, 'fieldid' => $fieldid]);
+    }
+
+    /**
+     * The user_updated event is fired once, after custom profile fields are saved, so observers see the new values.
+     */
+    public function test_event_follows_profile_fields(): void {
+        $this->getDataGenerator()->create_custom_profile_field(['shortname' => 'colour', 'name' => 'Colour', 'datatype' => 'text']);
+        $user = $this->getDataGenerator()->create_user();
+        self::$seen = [];
+        \core\event\manager::phpunit_replace_observers([[
+            'eventname' => '\\core\\event\\user_updated',
+            'callback' => [self::class, 'record_colour'],
+            'internal' => true,
+        ]]);
+
+        $this->assertNull($this->run_update($user->id, ['city' => 'Paris', 'profile_field_colour' => 'blue']));
+
+        \core\event\manager::phpunit_reset();
+        $this->assertEquals(['blue'], self::$seen);
+    }
+
     /**
      * Fields outside the allowlist are refused when saved and when run.
      */
