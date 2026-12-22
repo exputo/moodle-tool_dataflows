@@ -20,6 +20,7 @@ use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\helper;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\local\execution\engine_step;
+use tool_dataflows\local\service\secret_service;
 use tool_dataflows\local\variables\var_root;
 use tool_dataflows\local\variables\var_step;
 use tool_dataflows\step;
@@ -404,9 +405,11 @@ abstract class base_step {
 
         $yaml = Yaml::parse($data->config, Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass();
         foreach ($yaml as $key => $value) {
-            // Stored secrets are never sent to the browser. A blank field keeps the stored value.
+            // Stored secrets are never sent to the browser, only their redacted form when
+            // secret_blank_keeps_stored() is false; otherwise a blank field keeps the stored value.
             if (!empty($fields[$key]['secret'])) {
-                $data->{"config_$key"} = '';
+                $data->{"config_$key"} = $this->secret_blank_keeps_stored($key) ? ''
+                    : $this->redact_secret($key, (new secret_service())->decrypt($value));
                 continue;
             }
             $data->{"config_$key"} = $value;
@@ -517,6 +520,42 @@ abstract class base_step {
             return $template;
         }
         return $this->get_variables()->evaluate($template, null, ['data' => $input]);
+    }
+
+    /**
+     * How a secret field appears outside the step: in exports, the variable tree and run state.
+     *
+     * @param string $field secret field name
+     * @param mixed $value its stored value, decrypted
+     * @return mixed the value to show instead
+     */
+    public function redact_secret(string $field, $value) {
+        return secret_service::REDACTED_PLACEHOLDER;
+    }
+
+    /**
+     * Whether the edit form shows a secret field blank, a blank submission keeping the stored value.
+     *
+     * When false, the form shows the redacted value (see redact_secret()) and the submitted value
+     * replaces the stored one, after merge_secret(): a blank submission clears it.
+     *
+     * @param string $field secret field name
+     * @return bool
+     */
+    public function secret_blank_keeps_stored(string $field): bool {
+        return true;
+    }
+
+    /**
+     * Combine a submitted secret with the stored one, for fields shown in their redacted form.
+     *
+     * @param string $field secret field name
+     * @param string $submitted the submitted value
+     * @param callable $stored returns the stored value, decrypted
+     * @return string the value to store
+     */
+    public function merge_secret(string $field, string $submitted, callable $stored): string {
+        return $submitted;
     }
 
     /**

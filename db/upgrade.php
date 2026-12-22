@@ -437,6 +437,13 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121300, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026122200) {
+        // Earlier releases kept curl headers and request bodies in plain text in saved versions
+        // and run state. Redact them there as exports now do. Safe to repeat.
+        xmldb_tool_dataflows_redact_old_curl_secrets();
+        upgrade_plugin_savepoint(true, 2026122200, 'tool', 'dataflows');
+    }
+
     return true;
 }
 
@@ -523,6 +530,136 @@ function xmldb_tool_dataflows_keep_step_behaviour() {
         mtrace("tool_dataflows: dataflow '$name' (id $dataflowid) updates user fields that are no longer allowed (" .
             implode(', ', array_unique($fields)) . '). It will not run until those fields are removed.');
     }
+}
+
+/**
+ * Upgrade step helper. Redacts curl credentials that earlier releases stored in plain text.
+ *
+ * Saved versions of a dataflow hold its export, and run state holds the variables, including each
+ * curl step's headers and the curl command it logged (headers and request body). Only dataflows
+ * with a curl step are read. Headers are redacted as exports now redact them; the logged command
+ * keeps plain headers and the size of the body.
+ */
+function xmldb_tool_dataflows_redact_old_curl_secrets() {
+    global $DB;
+
+    $curltypes = [\tool_dataflows\local\step\connector_curl::class, \tool_dataflows\local\step\flow_curl::class];
+    $types = array_merge($curltypes, array_map(fn($t) => '\\' . $t, $curltypes));
+    [$insql, $params] = $DB->get_in_or_equal($types);
+    $dataflowids = $DB->get_fieldset_sql("SELECT DISTINCT dataflowid FROM {tool_dataflows_steps} WHERE type $insql", $params);
+    if (!$dataflowids) {
+        return;
+    }
+    $dump = function ($data) {
+        return Yaml::dump($data, \tool_dataflows\helper::YAML_DUMP_INLINE_LEVEL, \tool_dataflows\helper::YAML_DUMP_INDENT_LEVEL,
+            Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP);
+    };
+    foreach ($dataflowids as $dataflowid) {
+        $versions = $DB->get_recordset('tool_dataflows_versions', ['dataflowid' => $dataflowid], '', 'id, configyaml');
+        foreach ($versions as $version) {
+            $data = xmldb_tool_dataflows_parse_quietly($version->configyaml);
+            if (!is_array($data) || empty($data['steps']) || !is_array($data['steps'])) {
+                continue;
+            }
+            $changed = false;
+            foreach ($data['steps'] as &$step) {
+                $type = ltrim((string) ($step['type'] ?? ''), '\\');
+                if (in_array($type, $curltypes, true) && isset($step['config']['headers']) && is_string($step['config']['headers'])) {
+                    $redacted = \tool_dataflows\local\step\connector_curl::redact_header_text($step['config']['headers']);
+                    $changed = $changed || $redacted !== $step['config']['headers'];
+                    $step['config']['headers'] = $redacted;
+                }
+            }
+            unset($step);
+            if ($changed) {
+                $DB->set_field('tool_dataflows_versions', 'configyaml', $dump($data), ['id' => $version->id]);
+            }
+        }
+        $versions->close();
+
+        $runs = $DB->get_recordset('tool_dataflows_runs', ['dataflowid' => $dataflowid], '', 'id, startstate, currentstate, endstate');
+        foreach ($runs as $run) {
+            $update = [];
+            foreach (['startstate', 'currentstate', 'endstate'] as $field) {
+                $state = xmldb_tool_dataflows_parse_quietly($run->$field);
+                if (!is_array($state) || empty($state['steps']) || !is_array($state['steps'])) {
+                    continue;
+                }
+                $changed = false;
+                foreach ($state['steps'] as &$step) {
+                    if (!is_array($step)) {
+                        continue;
+                    }
+                    if (isset($step['config']['headers']) && is_string($step['config']['headers'])) {
+                        $redacted = \tool_dataflows\local\step\connector_curl::redact_header_text($step['config']['headers']);
+                        $changed = $changed || $redacted !== $step['config']['headers'];
+                        $step['config']['headers'] = $redacted;
+                    }
+                    // The logged command is a step variable; older states had it on the step itself.
+                    if (isset($step['dbgcommand']) && is_string($step['dbgcommand'])) {
+                        $redacted = xmldb_tool_dataflows_redact_curl_command($step['dbgcommand']);
+                        $changed = $changed || $redacted !== $step['dbgcommand'];
+                        $step['dbgcommand'] = $redacted;
+                    }
+                    if (isset($step['vars']['dbgcommand']) && is_string($step['vars']['dbgcommand'])) {
+                        $redacted = xmldb_tool_dataflows_redact_curl_command($step['vars']['dbgcommand']);
+                        $changed = $changed || $redacted !== $step['vars']['dbgcommand'];
+                        $step['vars']['dbgcommand'] = $redacted;
+                    }
+                }
+                unset($step);
+                if ($changed) {
+                    $update[$field] = $dump($state);
+                }
+            }
+            if ($update) {
+                $DB->update_record('tool_dataflows_runs', (object) (['id' => $run->id] + $update));
+            }
+        }
+        $runs->close();
+    }
+}
+
+/**
+ * Parse stored YAML, or null if it does not parse.
+ *
+ * @param string|null $yaml
+ * @return mixed
+ */
+function xmldb_tool_dataflows_parse_quietly($yaml) {
+    if (!is_string($yaml) || $yaml === '') {
+        return null;
+    }
+    try {
+        return Yaml::parse($yaml);
+    } catch (\Throwable $e) {
+        return null;
+    }
+}
+
+/**
+ * A logged curl command with credential header values and the request body taken out.
+ *
+ * @param string $command as earlier releases logged it: arguments in single quotes, ' escaped as '\''
+ * @return string
+ */
+function xmldb_tool_dataflows_redact_curl_command(string $command): string {
+    $quoted = "'((?:[^']|'\\\\'')*)'";
+    $command = preg_replace_callback("/ -H $quoted/", function ($m) {
+        $header = str_replace("'\\''", "'", $m[1]);
+        $pair = explode(':', $header, 2);
+        if (isset($pair[1]) && trim($pair[1]) !== '' && !\tool_dataflows\local\step\connector_curl::is_plain_header($pair[0])) {
+            $header = $pair[0] . ':' . \tool_dataflows\local\service\secret_service::REDACTED_PLACEHOLDER;
+        }
+        return ' -H ' . \tool_dataflows\helper::bash_escape($header);
+    }, $command);
+    return preg_replace_callback("/ --data-raw $quoted/", function ($m) {
+        $body = str_replace("'\\''", "'", $m[1]);
+        if (preg_match('/^<\d+ bytes>$/', $body)) {
+            return $m[0];
+        }
+        return ' --data-raw ' . \tool_dataflows\helper::bash_escape('<' . strlen($body) . ' bytes>');
+    }, $command);
 }
 
 /**

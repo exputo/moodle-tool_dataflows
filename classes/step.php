@@ -282,23 +282,44 @@ class step extends persistent {
         }
 
         $secretservice = new secret_service();
+        $steptype = $this->get_steptype();
         $stored = null;
-        $changed = false;
-        foreach ($secrets as $field) {
-            if (!property_exists($config, $field) || !$secretservice->is_unchanged($config->$field)) {
-                continue;
-            }
+        $getstored = function () use (&$stored) {
             if (is_null($stored)) {
                 $stored = new \stdClass();
                 if ($this->raw_get('id')) {
                     $record = static::get_record(['id' => $this->raw_get('id')]);
                     if ($record) {
-                        $stored = Yaml::parse($record->raw_get('config'), Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass();
+                        $stored = Yaml::parse((string) $record->raw_get('config'), Yaml::PARSE_OBJECT_FOR_MAP) ?? new \stdClass();
                     }
                 }
             }
-            $config->$field = $stored->$field ?? '';
-            $changed = true;
+            return $stored;
+        };
+        $changed = false;
+        foreach ($secrets as $field) {
+            if (!property_exists($config, $field)) {
+                continue;
+            }
+            $value = $config->$field;
+            if ($secretservice->is_encrypted($value)) {
+                continue;
+            }
+            $keepsblank = $steptype ? $steptype->secret_blank_keeps_stored($field) : true;
+            if ($secretservice->is_unchanged($value) && ($keepsblank || $value === secret_service::REDACTED_PLACEHOLDER)) {
+                $config->$field = $getstored()->$field ?? '';
+                $changed = true;
+                continue;
+            }
+            if ($steptype && is_string($value)) {
+                $merged = $steptype->merge_secret($field, $value, function () use ($getstored, $field, $secretservice) {
+                    return (string) $secretservice->decrypt($getstored()->$field ?? '');
+                });
+                if ($merged !== $value) {
+                    $config->$field = $merged;
+                    $changed = true;
+                }
+            }
         }
         if ($changed) {
             $this->raw_set('config', $this->dump_config($config));
@@ -376,8 +397,9 @@ class step extends persistent {
         // Ensure the secret service gets involved to redact any information required.
         $steptype = $this->get_steptype();
         if (isset($steptype)) {
-            $secretservice = new secret_service();
-            $config = $secretservice->redact_fields($config, $steptype->get_secret_fields());
+            foreach ($steptype->get_secret_fields() as $field) {
+                $config->$field = $steptype->redact_secret($field, $config->$field ?? null);
+            }
         }
         return $config;
     }
