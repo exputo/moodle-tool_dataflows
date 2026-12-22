@@ -1,0 +1,28 @@
+name: 'Created user'
+config:
+  enabled: '1'
+  concurrencyenabled: '1'
+  loghandlers: file_per_dataflow
+steps:
+  user_created:
+    name: 'user created'
+    type: tool_dataflows\local\step\trigger_event
+    config:
+      eventname: \core\event\user_created
+      executionpolicy: immediately
+    vars:
+      userid: '${{event.relateduserid}}'
+  filter_transformer:
+    name: 'Filter transformer'
+    depends_on: user_created
+    type: tool_dataflows\local\step\flow_transformer_filter
+    config:
+      filter: 'steps.user_created.vars.userid > 1'
+  update_user:
+    name: 'Update user'
+    depends_on: filter_transformer
+    type: tool_dataflows\local\step\flow_update_user
+    config:
+      userid: '${{steps.user_created.vars.userid}}'
+      fields:
+        institution: 'Not Done'

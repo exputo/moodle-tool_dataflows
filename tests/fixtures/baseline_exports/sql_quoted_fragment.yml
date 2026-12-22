@@ -1,0 +1,24 @@
+name: 'Report users'
+config:
+  enabled: '1'
+  concurrencyenabled: '0'
+  loghandlers: ''
+steps:
+  reader:
+    name: reader
+    type: tool_dataflows\local\step\reader_sql
+    config:
+      sql: |
+        SELECT id, username
+          FROM {user}
+         WHERE deleted = 0
+        [[ AND username = '${{ dataflow.vars.name }}' ]]
+        [[ AND email LIKE '%${{ dataflow.vars.domain }}' ]]
+         ORDER BY id
+  writer:
+    name: writer
+    depends_on: reader
+    type: tool_dataflows\local\step\writer_stream
+    config:
+      format: json
+      streamname: out.json

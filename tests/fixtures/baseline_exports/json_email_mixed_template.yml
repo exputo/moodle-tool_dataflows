@@ -1,0 +1,31 @@
+name: 'Email from a file'
+config:
+  enabled: '1'
+  concurrencyenabled: '0'
+  loghandlers: ''
+steps:
+  reader:
+    name: reader
+    type: tool_dataflows\local\step\reader_json
+    config:
+      pathtojson: in.json
+      arrayexpression: ''
+      arraysortexpression: ''
+  email:
+    name: email
+    depends_on: reader
+    type: tool_dataflows\local\step\flow_email
+    config:
+      to: '${{ record.to }}'
+      name: '${{ data.name }}'
+      subject: 'Hello ${{ record.name }}, your code is ${{ data.code }}'
+      message:
+        text: 'Code: ${{ data.code }}'
+        format: '1'
+  writer:
+    name: writer
+    depends_on: email
+    type: tool_dataflows\local\step\writer_stream
+    config:
+      format: json
+      streamname: out.json
