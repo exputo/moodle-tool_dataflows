@@ -156,14 +156,21 @@ trait update_user_trait {
 
         // Update user fields using core api. \core\user::update_user() replaces user_update_user() from Moodle 5.3.
         // As core's profile edit pages do, user_updated is fired only after custom profile fields are saved, so
-        // observers (cohort rules, profile field autofill, other dataflows) see the new values.
+        // observers (cohort rules, profile field autofill) see the new values. The event is marked as a dataflow's
+        // own, so it queues no dataflow (event_processor::process_event()): two flows that update users when a
+        // user is updated would otherwise start each other on every run, for ever.
         if (method_exists(\core\user::class, 'update_user')) {
             \core\user::update_user($userobject, false, false);
         } else {
             \user_update_user($userobject, false, false);
         }
         \profile_save_data($userobject);
-        \core\event\user_updated::create_from_userid($user->id)->trigger();
+        \core\event\user_updated::create([
+            'objectid' => $user->id,
+            'relateduserid' => $user->id,
+            'context' => \context_user::instance($user->id),
+            'other' => [\tool_dataflows\local\event_processor::OWN_EVENT => (int) $this->stepdef->get('dataflowid')],
+        ])->trigger();
 
         return $input;
     }

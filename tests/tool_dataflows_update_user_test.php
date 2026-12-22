@@ -121,6 +121,49 @@ final class tool_dataflows_update_user_test extends \advanced_testcase {
     }
 
     /**
+     * A user update made by a dataflow queues no dataflow, so two flows that update users on user_updated do not loop.
+     */
+    public function test_own_update_queues_no_dataflow(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/user/lib.php');
+        // The observer is non-internal, so it only sees events once their transaction commits.
+        $this->preventResetByRollback();
+        set_config('enabled', 1, 'tool_dataflows');
+        $user = $this->getDataGenerator()->create_user();
+
+        $listener = new dataflow();
+        $listener->name = 'listener';
+        $listener->enabled = true;
+        $listener->save();
+        $trigger = new step();
+        $trigger->name = 'trigger';
+        $trigger->type = \tool_dataflows\local\step\trigger_event::class;
+        $trigger->config = Yaml::dump(['eventname' => '\\core\\event\\user_updated', 'executionpolicy' => 'adhocqueued']);
+        $listener->add_step($trigger);
+        $update = new step();
+        $update->name = 'update';
+        $update->type = \tool_dataflows\local\step\flow_update_user::class;
+        $update->config = Yaml::dump(['userid' => '${{ steps.trigger.event.relateduserid }}', 'fields' => ['city' => 'Rome']]);
+        $update->depends_on([$trigger]);
+        $listener->add_step($update);
+        \tool_dataflows\local\event_processor::invalidate_trigger_map();
+
+        // An ordinary update is queued for the listening flow.
+        user_update_user((object) ['id' => $user->id, 'city' => 'Oslo'], false);
+        $this->assertEquals(1, $DB->count_records('tool_dataflows_events', ['dataflowid' => $listener->id]));
+        $DB->delete_records('tool_dataflows_events');
+
+        // A dataflow's update is not, though the event is still fired for other observers.
+        $sink = $this->redirectEvents();
+        $this->assertNull($this->run_update($user->id, ['city' => 'Paris']));
+        $events = array_values(array_filter($sink->get_events(), fn($event) => $event instanceof \core\event\user_updated));
+        $sink->close();
+        $this->assertCount(1, $events);
+        \tool_dataflows\local\event_processor::process_event($events[0]);
+        $this->assertEquals(0, $DB->count_records('tool_dataflows_events', ['dataflowid' => $listener->id]));
+    }
+
+    /**
      * Fields outside the allowlist are refused when saved and when run.
      */
     public function test_refuses_other_fields(): void {
