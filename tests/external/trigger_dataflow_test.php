@@ -118,4 +118,33 @@ final class trigger_dataflow_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         trigger_dataflow::execute(['id' => $dataflow->id]);
     }
+
+    /**
+     * The upgrade keeps accounts whose tokens could call the service before able to, and no others.
+     */
+    public function test_upgrade_keeps_token_holders(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/admin/tool/dataflows/db/upgrade.php');
+        $this->resetAfterTest();
+        set_config('enabled', 1, 'tool_dataflows');
+        $dataflow = $this->create_dataflow();
+        $service = $DB->get_record('external_services', ['shortname' => 'dataflow_service'], '*', MUST_EXIST);
+        $caller = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        \core_external\util::generate_token(EXTERNAL_TOKEN_PERMANENT, $service, $caller->id, \context_system::instance());
+        $context = \context_system::instance();
+        $this->assertFalse(has_capability('tool/dataflows:triggerdataflow', $context, $caller));
+
+        $this->expectOutputRegex('/Dataflow web service callers/');
+        xmldb_tool_dataflows_keep_trigger_service_callers();
+        // Safe to repeat.
+        xmldb_tool_dataflows_keep_trigger_service_callers();
+
+        $this->assertTrue(has_capability('tool/dataflows:triggerdataflow', $context, $caller));
+        $this->assertFalse(has_capability('tool/dataflows:triggerdataflow', $context, $other));
+        $this->assertEquals(1, $DB->count_records('external_services_users',
+            ['externalserviceid' => $service->id, 'userid' => $caller->id]));
+        $this->setUser($caller);
+        $this->assertSame(['id' => (int) $dataflow->id], trigger_dataflow::execute(['id' => $dataflow->id]));
+    }
 }
