@@ -151,6 +151,35 @@ final class tool_dataflows_sql_trait_test extends \advanced_testcase {
     }
 
     /**
+     * Quotes written around fragment values for earlier releases, which pasted them into the SQL, still work.
+     */
+    public function test_reader_quoted_fragment_values(): void {
+        $sql = "SELECT name FROM {config_plugins}
+                 WHERE plugin = '" . self::PLUGIN . "'
+                [[ AND name = '\${{ dataflow.vars.name }}' ]]
+                [[ AND name LIKE 'test%\${{ dataflow.vars.suffix }}' ]]";
+
+        $this->assertSame(['test_2'], $this->run_reader($sql, ['name' => 'test_2', 'suffix' => '']));
+        $this->assertSame(['test_3'], $this->run_reader($sql, ['name' => '', 'suffix' => '3']));
+        $this->assertSame([], $this->run_reader($sql, ['name' => "x' OR '1' = '1", 'suffix' => '']));
+        $this->assertSame([], $this->run_reader($sql, ['name' => '', 'suffix' => "' OR '1' = '1"]));
+    }
+
+    /**
+     * Quoted strings holding expressions become bound parameters; other strings are left alone.
+     */
+    public function test_unquote_expressions(): void {
+        global $DB;
+        $this->assertSame('SELECT 1', connector_sql::unquote_expressions('SELECT 1'));
+        $this->assertSame("a = \${{ x }} AND b = 'it''s'",
+            connector_sql::unquote_expressions("a = '\${{ x }}' AND b = 'it''s'"));
+        $this->assertSame('a = ${{ x["k"] ~ \'\' }}', connector_sql::unquote_expressions('a = \'${{ x["k"] ~ \'\' }}\''));
+        $this->assertSame('a LIKE ' . $DB->sql_concat("'%'", '${{ x }}', "'-'", '${{ y }}'),
+            connector_sql::unquote_expressions("a LIKE '%\${{ x }}-\${{ y }}'"));
+        $this->assertSame('a = ${{ x }}', connector_sql::unquote_expressions('a = ${{ x }}'));
+    }
+
+    /**
      * Runs a dataflow with one SQL connector step.
      *
      * @param string $sql
