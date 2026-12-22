@@ -71,8 +71,12 @@ final class upgrade_review_test extends \advanced_testcase {
         $dataflow = $this->create('refused field', [
             ['update', 'connector_update_user', ['userid' => '5', 'fields' => ['city' => 'x']], ''],
         ], false);
-        $DB->set_field('tool_dataflows_steps', 'config', Yaml::dump(['userid' => '5', 'fields' => ['username' => 'x']]),
-            ['dataflowid' => $dataflow->id]);
+        $DB->set_field(
+            'tool_dataflows_steps',
+            'config',
+            Yaml::dump(['userid' => '5', 'fields' => ['username' => 'x']]),
+            ['dataflowid' => $dataflow->id]
+        );
     }
 
     /**

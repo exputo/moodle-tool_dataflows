@@ -634,8 +634,12 @@ function xmldb_tool_dataflows_redact_old_curl_secrets() {
         return;
     }
     $dump = function ($data) {
-        return Yaml::dump($data, \tool_dataflows\helper::YAML_DUMP_INLINE_LEVEL, \tool_dataflows\helper::YAML_DUMP_INDENT_LEVEL,
-            Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP);
+        return Yaml::dump(
+            $data,
+            \tool_dataflows\helper::YAML_DUMP_INLINE_LEVEL,
+            \tool_dataflows\helper::YAML_DUMP_INDENT_LEVEL,
+            Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_OBJECT_AS_MAP
+        );
     };
     foreach ($dataflowids as $dataflowid) {
         $versions = $DB->get_recordset('tool_dataflows_versions', ['dataflowid' => $dataflowid], '', 'id, configyaml');
@@ -647,7 +651,8 @@ function xmldb_tool_dataflows_redact_old_curl_secrets() {
             $changed = false;
             foreach ($data['steps'] as &$step) {
                 $type = ltrim((string) ($step['type'] ?? ''), '\\');
-                if (in_array($type, $curltypes, true) && isset($step['config']['headers']) && is_string($step['config']['headers'])) {
+                $headers = $step['config']['headers'] ?? null;
+                if (in_array($type, $curltypes, true) && is_string($headers)) {
                     $redacted = \tool_dataflows\local\step\connector_curl::redact_header_text($step['config']['headers']);
                     $changed = $changed || $redacted !== $step['config']['headers'];
                     $step['config']['headers'] = $redacted;
@@ -660,7 +665,8 @@ function xmldb_tool_dataflows_redact_old_curl_secrets() {
         }
         $versions->close();
 
-        $runs = $DB->get_recordset('tool_dataflows_runs', ['dataflowid' => $dataflowid], '', 'id, startstate, currentstate, endstate');
+        $fields = 'id, startstate, currentstate, endstate';
+        $runs = $DB->get_recordset('tool_dataflows_runs', ['dataflowid' => $dataflowid], '', $fields);
         foreach ($runs as $run) {
             $update = [];
             foreach (['startstate', 'currentstate', 'endstate'] as $field) {

@@ -265,8 +265,10 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
 
         $step->set_config_by_name('headers', "Content-Type: text/csv\nAuthorization: *****\nX-Api: NEW");
         $step->save();
-        $this->assertSame("Content-Type: text/csv\nAuthorization: Bearer " . self::SECRET . "\nX-Api: NEW",
-            (new step($step->id))->config->headers);
+        $this->assertSame(
+            "Content-Type: text/csv\nAuthorization: Bearer " . self::SECRET . "\nX-Api: NEW",
+            (new step($step->id))->config->headers
+        );
         $this->assertStringStartsWith(secret_service::ENCRYPTED_PREFIX, $this->stored_config($step->id)->headers);
 
         $step = new step($step->id);
@@ -317,10 +319,12 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
         $plain = "Content-Type: application/json\nAuthorization: Bearer " . self::SECRET;
         $versionid = $DB->insert_record('tool_dataflows_versions', (object) ['dataflowid' => $step->dataflowid,
             'confighash' => sha1('old'), 'configyaml' => Yaml::dump(['name' => 'old', 'steps' => ['curl' => [
-                'type' => '\\' . local\step\connector_curl::class, 'config' => ['curl' => 'https://example.com', 'headers' => $plain],
+                'type' => '\\' . local\step\connector_curl::class,
+                'config' => ['curl' => 'https://example.com', 'headers' => $plain],
             ]]], 10)]);
         $command = "curl -s -X POST https://example.com --max-time 60 -H 'Content-Type:application/json'"
-            . " -H 'Authorization:Bearer " . self::SECRET . "' --data-raw '{\"pw\": \"" . self::SECRET . "\", \"q\": \"it'\\''s\"}'";
+            . " -H 'Authorization:Bearer " . self::SECRET . "'"
+            . " --data-raw '{\"pw\": \"" . self::SECRET . "\", \"q\": \"it'\\''s\"}'";
         $state = Yaml::dump(['steps' => ['curl' => ['config' => ['headers' => $plain], 'vars' => ['dbgcommand' => $command]],
             'other' => ['config' => ['x' => 1]]]], 10);
         $runid = $DB->insert_record('tool_dataflows_runs', (object) ['dataflowid' => $step->dataflowid, 'name' => '1',
@@ -373,7 +377,8 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
         $yaml = Yaml::dump((new dataflow($step->dataflowid))->get_export_data(), 10);
         $this->assertStringContainsString('KEY', $yaml);
         $data = (new local\step\connector_curl())->form_get_default_data(
-            (object) ['config' => $DB->get_field('tool_dataflows_steps', 'config', ['id' => $curl->id])]);
+            (object) ['config' => $DB->get_field('tool_dataflows_steps', 'config', ['id' => $curl->id])]
+        );
         $this->assertSame('', $data->config_headers);
 
         // Entering the secret again makes the step valid.

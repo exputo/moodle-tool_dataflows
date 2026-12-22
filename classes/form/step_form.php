@@ -169,8 +169,10 @@ class step_form extends \core\form\persistent {
             // Stored secrets are not shown; say when one is set and will be kept if left blank.
             if (!empty($persistent->id)) {
                 foreach ($steptype->get_secret_fields() as $field) {
-                    if ($persistent->has_stored_secret($field) && $mform->elementExists("config_$field")
-                            && $steptype->secret_blank_keeps_stored($field)) {
+                    if (
+                        $persistent->has_stored_secret($field) && $mform->elementExists("config_$field")
+                            && $steptype->secret_blank_keeps_stored($field)
+                    ) {
                         $mform->getElement("config_$field")->updateAttributes([
                             'placeholder' => get_string('secret_unchanged', 'tool_dataflows'),
                         ]);

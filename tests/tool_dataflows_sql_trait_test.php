@@ -171,11 +171,15 @@ final class tool_dataflows_sql_trait_test extends \advanced_testcase {
     public function test_unquote_expressions(): void {
         global $DB;
         $this->assertSame('SELECT 1', connector_sql::unquote_expressions('SELECT 1'));
-        $this->assertSame("a = \${{ x }} AND b = 'it''s'",
-            connector_sql::unquote_expressions("a = '\${{ x }}' AND b = 'it''s'"));
+        $this->assertSame(
+            "a = \${{ x }} AND b = 'it''s'",
+            connector_sql::unquote_expressions("a = '\${{ x }}' AND b = 'it''s'")
+        );
         $this->assertSame('a = ${{ x["k"] ~ \'\' }}', connector_sql::unquote_expressions('a = \'${{ x["k"] ~ \'\' }}\''));
-        $this->assertSame('a LIKE ' . $DB->sql_concat("'%'", '${{ x }}', "'-'", '${{ y }}'),
-            connector_sql::unquote_expressions("a LIKE '%\${{ x }}-\${{ y }}'"));
+        $this->assertSame(
+            'a LIKE ' . $DB->sql_concat("'%'", '${{ x }}', "'-'", '${{ y }}'),
+            connector_sql::unquote_expressions("a LIKE '%\${{ x }}-\${{ y }}'")
+        );
         $this->assertSame('a = ${{ x }}', connector_sql::unquote_expressions('a = ${{ x }}'));
     }
 
