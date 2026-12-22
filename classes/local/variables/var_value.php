@@ -173,17 +173,20 @@ class var_value extends var_node {
      * Evaluates the expressions in this value. Any referenced value that is dirty will also be evaluated.
      *
      * @param callable|null $errorhandler A function to if the parsing fails. If null, then errors will be ignored.
+     * @param array $extra more top-level names for this evaluation only, e.g. ['data' => $record].
+     *     A name the variable tree already has is not replaced.
      */
-    public function evaluate(?callable $errorhandler = null) {
+    public function evaluate(?callable $errorhandler = null, array $extra = []) {
         $tree = $this->make_reference_tree();
         // Expressions may read other variables (get_var()) but never change the tree.
         if ($this->root instanceof var_object_visible) {
             $tree->root = new var_reader($this->root);
         }
+        $variables = (array) $tree + $extra;
         if (is_null($errorhandler)) {
-            $this->resolved = parser::get_parser()->evaluate($this->raw, (array) $tree);
+            $this->resolved = parser::get_parser()->evaluate($this->raw, $variables);
         } else {
-            $this->resolved = parser::get_parser()->evaluate_or_fail($this->raw, (array) $tree, $errorhandler);
+            $this->resolved = parser::get_parser()->evaluate_or_fail($this->raw, $variables, $errorhandler);
         }
         $this->dirty = false;
         $this->unresolved = is_string($this->raw) && $this->resolved === $this->raw
