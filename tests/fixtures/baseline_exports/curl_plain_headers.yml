@@ -1,0 +1,15 @@
+name: 'Fetch with headers'
+config:
+  enabled: '1'
+  concurrencyenabled: '0'
+  loghandlers: ''
+steps:
+  curl:
+    name: curl
+    type: tool_dataflows\local\step\connector_curl
+    config:
+      curl: 'https://example.com/api'
+      destination: out.json
+      headers: "Content-Type: application/json\nAuthorization: Bearer plain-token"
+      timeout: '30'
+      method: get

@@ -1,0 +1,32 @@
+name: 'Badge awarded'
+description: 'Sets a field when one badge is awarded.'
+config:
+  enabled: '1'
+  concurrencyenabled: '1'
+  loghandlers: ''
+steps:
+  moodle_event:
+    name: 'Moodle event'
+    type: tool_dataflows\local\step\trigger_event
+    config:
+      eventname: \core\event\badge_awarded
+      executionpolicy: adhocqueued
+    vars:
+      badge_id: '${{event.objectid}}'
+      userid: '${{event.relateduserid}}'
+  filter_transformer:
+    name: 'Filter transformer'
+    depends_on:
+      1: moodle_event
+    type: tool_dataflows\local\step\flow_transformer_filter
+    config:
+      filter: 'steps.moodle_event.vars.badge_id == 4'
+  update_user:
+    name: 'Update user'
+    depends_on: filter_transformer
+    type: tool_dataflows\local\step\flow_update_user
+    config:
+      userid: '${{steps.moodle_event.vars.userid}}'
+      fields:
+        institution: Done
+        suspended: 0

@@ -1,0 +1,29 @@
+name: 'Create users'
+config:
+  enabled: '0'
+  concurrencyenabled: '0'
+  loghandlers: ''
+steps:
+  reader:
+    name: reader
+    type: tool_dataflows\local\step\reader_json
+    config:
+      pathtojson: in.json
+      arrayexpression: ''
+      arraysortexpression: ''
+  ws:
+    name: ws
+    depends_on: reader
+    type: tool_dataflows\local\step\flow_web_service
+    config:
+      webservice: core_user_create_users
+      user: wsuser
+      parameters: '{"users": [{"username": ${{ record.username }}, "firstname": ${{ record.first }}, "lastname": "Mr ${{ data.last }}", "email": ${{ record.email }}, "createpassword": true}]}'
+      failure: abortflow
+  writer:
+    name: writer
+    depends_on: ws
+    type: tool_dataflows\local\step\writer_stream
+    config:
+      format: json
+      streamname: out.json
