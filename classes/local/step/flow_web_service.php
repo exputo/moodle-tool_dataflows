@@ -226,11 +226,7 @@ EOF;
         // Parse the parameter template before evaluating it, so values from the data cannot change
         // its structure (add a user, a role, another entry...), then evaluate each value once.
         $template = (string) ($this->stepdef->config->parameters ?? '');
-        $params = json_decode($template, true);
-        if (is_null($params)) {
-            $params = Yaml::parse($template);
-        }
-        $params = $this->evaluate_template_leaves($params, $input);
+        $params = $this->evaluate_template_leaves(self::parse_parameters($template), $input);
         // Ensure structures are arrays for webservice. A string result is never parsed again.
         $params = is_array($params) || is_object($params) ? json_decode(json_encode($params), true) : [];
         $failure = !isset($config->failure) ? 'abortflow' : $config->failure;
@@ -285,6 +281,54 @@ EOF;
         // Output will then evaluate result.
         $variables->set_literal('result', $response['data']);
         return $input;
+    }
+
+    /**
+     * Parse the parameter template into its structure, with the expressions still in the leaves.
+     *
+     * Templates made before 5.0.0 often have expressions outside quotes, in JSON or YAML flow
+     * syntax ({"id": ${{ record.id }}}), which only parsed once the values were filled in. Each
+     * expression is swapped for a plain token, the template parsed, and the expressions put back
+     * into the leaves (and keys) they were in, each to be evaluated on its own.
+     *
+     * @param string $template JSON or YAML
+     * @return mixed the parsed structure
+     */
+    public static function parse_parameters(string $template) {
+        [, $matches] = \tool_dataflows\parser::get_parser()->has_expression($template);
+        $tokens = [];
+        $nonce = random_string(12);
+        foreach (array_unique(array_column($matches, 'expressionwrapper')) as $i => $wrapper) {
+            $tokens[$wrapper] = 'dfexpr' . $nonce . 'n' . $i;
+        }
+        $tokenised = strtr($template, $tokens);
+        $params = json_decode($tokenised, true);
+        if (is_null($params)) {
+            $params = Yaml::parse($tokenised);
+        }
+        return self::restore_expressions($params, array_flip($tokens));
+    }
+
+    /**
+     * Put the expressions back in place of their tokens, in leaves and keys.
+     *
+     * @param mixed $value parsed template
+     * @param string[] $expressions token => expression
+     * @return mixed
+     */
+    private static function restore_expressions($value, array $expressions) {
+        if (is_string($value)) {
+            return $expressions ? strtr($value, $expressions) : $value;
+        }
+        if (!is_array($value)) {
+            return $value;
+        }
+        $restored = [];
+        foreach ($value as $key => $item) {
+            $key = is_string($key) && $expressions ? strtr($key, $expressions) : $key;
+            $restored[$key] = self::restore_expressions($item, $expressions);
+        }
+        return $restored;
     }
 
     /**
