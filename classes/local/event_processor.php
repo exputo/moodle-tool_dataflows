@@ -130,8 +130,10 @@ class event_processor {
      * Listens to Moodle events and queues the dataflows whose event triggers match.
      *
      * Called for every event on the site, after its transaction commits, so it does
-     * nothing more than a cached lookup unless a trigger matches. Dataflows are never
-     * run inside the request that fired the event.
+     * nothing more than a cached lookup unless a trigger matches. A dataflow set to "Run
+     * immediately" runs here, in the request that fired the event, when all its steps stay
+     * inside Moodle's database; it is then done before the request ends, as before 5.0.0.
+     * Every other dataflow is queued.
      *
      * @param \core\event\base $event
      */
@@ -157,9 +159,14 @@ class event_processor {
 
             self::add_triggered_event($trigger['dataflowid'], $trigger['stepid'], $eventdata);
 
+            if ($trigger['policy'] === self::EXECUTE_IMMEDIATELY && !empty($trigger['inrequest'])) {
+                self::run_in_request($trigger['dataflowid']);
+                continue;
+            }
+
             // Queued events are picked up by the next scheduled run. "Run in parallel" also
-            // starts an ad hoc task now, when the dataflow allows concurrent runs. The former
-            // "immediately" policy is treated the same way.
+            // starts an ad hoc task now, when the dataflow allows concurrent runs, and so does
+            // "Run immediately" for a dataflow with a step that cannot run in the request.
             $parallel = in_array($trigger['policy'], [self::EXECUTE_ADHOC, self::EXECUTE_IMMEDIATELY], true);
             if ($parallel) {
                 $dataflow = new dataflow($trigger['dataflowid']);
@@ -173,9 +180,29 @@ class event_processor {
     }
 
     /**
+     * Run a dataflow now, in this request, for the event just queued for it.
+     *
+     * The observer only sees events once their transaction has committed, so a failing run
+     * cannot undo what the user did. Failures are logged and never reach the user's page.
+     * If the dataflow is already running and does not allow concurrent runs, the event stays
+     * queued for the next scheduled run.
+     *
+     * @param int $dataflowid
+     */
+    private static function run_in_request(int $dataflowid): void {
+        ob_start();
+        try {
+            \tool_dataflows\task\process_dataflows::execute_dataflow($dataflowid);
+        } finally {
+            ob_end_clean();
+        }
+    }
+
+    /**
      * Event name => the event trigger steps of enabled dataflows, cached.
      *
-     * @return array[] Each trigger has dataflowid, stepid and policy.
+     * @return array[] Each trigger has dataflowid, stepid, policy, and inrequest: whether the
+     *     dataflow may run in the request (see dataflow::can_run_in_request()).
      */
     public static function get_trigger_map(): array {
         $cache = \cache::make('tool_dataflows', 'eventtriggers');
@@ -212,10 +239,13 @@ class event_processor {
             if (empty($config->eventname)) {
                 continue;
             }
+            $policy = $config->executionpolicy ?? self::EXECUTE_ADHOCQUEUED;
             $map[$config->eventname][] = [
                 'dataflowid' => (int) $record->dataflowid,
                 'stepid' => (int) $record->id,
-                'policy' => $config->executionpolicy ?? self::EXECUTE_ADHOCQUEUED,
+                'policy' => $policy,
+                'inrequest' => $policy === self::EXECUTE_IMMEDIATELY
+                    && (new dataflow((int) $record->dataflowid))->can_run_in_request(),
             ];
         }
         return $map;
