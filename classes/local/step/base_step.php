@@ -409,7 +409,7 @@ abstract class base_step {
             // secret_blank_keeps_stored() is false; otherwise a blank field keeps the stored value.
             if (!empty($fields[$key]['secret'])) {
                 $data->{"config_$key"} = $this->secret_blank_keeps_stored($key) ? ''
-                    : $this->redact_secret($key, (new secret_service())->decrypt($value));
+                    : $this->redact_secret($key, (string) (new secret_service())->decrypt_or_null($value));
                 continue;
             }
             $data->{"config_$key"} = $value;

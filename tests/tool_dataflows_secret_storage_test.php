@@ -345,4 +345,41 @@ final class tool_dataflows_secret_storage_test extends \advanced_testcase {
         xmldb_tool_dataflows_redact_old_curl_secrets();
         $this->assertSame($run->endstate, $DB->get_field('tool_dataflows_runs', 'endstate', ['id' => $runid]));
     }
+
+    /**
+     * A secret the site's key cannot decrypt makes the step unable to run, not its pages fail.
+     */
+    public function test_undecryptable_secret(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $step = $this->create_step();
+        $curl = $this->create_curl_step();
+        foreach ([$step->id => 'secret', $curl->id => 'headers'] as $id => $field) {
+            $config = $this->stored_config($id);
+            $config->$field = secret_service::ENCRYPTED_PREFIX . base64_encode(random_bytes(48));
+            $DB->set_field('tool_dataflows_steps', 'config', Yaml::dump((array) $config), ['id' => $id]);
+        }
+
+        $restored = new step($step->id);
+        $this->assertSame('', $restored->config->secret);
+        $this->assertSame('KEY', $restored->config->key);
+        $errors = $restored->validate_step();
+        $this->assertIsArray($errors);
+        $this->assertArrayHasKey('config_secret', $errors);
+        $this->assertStringContainsString('cannot be decrypted', (string) $errors['config_secret']);
+        $this->assertArrayHasKey('config_headers', (new step($curl->id))->validate_step());
+
+        // Pages that read the config still work: the export, and the edit form.
+        $yaml = Yaml::dump((new dataflow($step->dataflowid))->get_export_data(), 10);
+        $this->assertStringContainsString('KEY', $yaml);
+        $data = (new local\step\connector_curl())->form_get_default_data(
+            (object) ['config' => $DB->get_field('tool_dataflows_steps', 'config', ['id' => $curl->id])]);
+        $this->assertSame('', $data->config_headers);
+
+        // Entering the secret again makes the step valid.
+        $restored->set_config_by_name('secret', 'ENTERED');
+        $restored->save();
+        $errors = (new step($step->id))->validate_step();
+        $this->assertTrue($errors === true || !array_key_exists('config_secret', $errors));
+    }
 }

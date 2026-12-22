@@ -73,6 +73,23 @@ class secret_service {
     }
 
     /**
+     * Decrypt a stored secret, or null if it cannot be decrypted.
+     *
+     * That happens when the site's encryption key is not the one the secret was stored with:
+     * a copy of the database restored onto another server, say.
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    public function decrypt_or_null($value) {
+        try {
+            return $this->decrypt($value);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * Whether a stored value is encrypted.
      *
      * @param mixed $value
