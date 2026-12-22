@@ -38,6 +38,7 @@ trait sql_trait {
      */
     private function evaluate_expressions(string $sql) {
         $variables = $this->get_variables();
+        $sql = self::unquote_expressions($sql);
 
         // Before we try to replace the variables in the parser, we want to move all variables to a seperate string.
         // We should substitute this with ? in the sql for a prepared statement.
@@ -80,6 +81,41 @@ trait sql_trait {
         }, $expressions);
 
         return [$sql, $vars];
+    }
+
+    /**
+     * Turn quoted strings that hold expressions into SQL that binds the expressions as parameters.
+     *
+     * Before 5.0.0, optional [[ ]] fragments had their values pasted into the SQL, so authors put
+     * quotes around them: '${{ x }}', or '%${{ x }}%' for LIKE. Values are now bound, and a bound
+     * parameter cannot be inside quotes. '${{ x }}' becomes the parameter itself, and a string
+     * with text around the expression becomes a concatenation of the text and the parameter.
+     *
+     * @param string $sql
+     * @return string
+     */
+    public static function unquote_expressions(string $sql): string {
+        global $DB;
+        if (strpos($sql, '${{') === false) {
+            return $sql;
+        }
+        // Take the expressions out first, so quotes inside them are not read as SQL quotes.
+        $expressions = [];
+        $marked = preg_replace_callback('/\${{.*}}/mU', function ($m) use (&$expressions) {
+            $expressions[] = $m[0];
+            return "\x01" . (count($expressions) - 1) . "\x02";
+        }, $sql);
+        $marked = preg_replace_callback("/'((?:[^']|'')*)'/s", function ($m) use ($DB) {
+            if (strpos($m[1], "\x01") === false) {
+                return $m[0];
+            }
+            $pieces = [];
+            foreach (preg_split("/(\x01\d+\x02)/", $m[1], -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $piece) {
+                $pieces[] = $piece[0] === "\x01" ? $piece : "'" . $piece . "'";
+            }
+            return count($pieces) === 1 ? $pieces[0] : $DB->sql_concat(...$pieces);
+        }, $marked);
+        return preg_replace_callback("/\x01(\d+)\x02/", fn($m) => $expressions[(int) $m[1]], $marked);
     }
 
     /**
