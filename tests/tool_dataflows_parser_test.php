@@ -76,6 +76,16 @@ final class tool_dataflows_parser_test extends \advanced_testcase {
     }
 
     /**
+     * A value that one expression brings into the text is not replaced by the next expression.
+     */
+    public function test_partial_results_are_not_matched_again(): void {
+        $parser = parser::get_parser();
+        $result = $parser->evaluate('A ${{ a }} B ${{ b }}', ['a' => '${{ b }}', 'b' => 'x']);
+        $this->assertSame('A ${{ b }} B x', $result);
+        $this->assertSame('1-2-1', $parser->evaluate('${{ a }}-${{ b }}-${{ a }}', ['a' => 1, 'b' => 2]));
+    }
+
+    /**
      * Missing keys evaluate quietly, and the error handler is always restored.
      */
     public function test_evaluate_restores_error_handler(): void {

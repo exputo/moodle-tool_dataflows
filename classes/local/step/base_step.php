@@ -489,8 +489,8 @@ abstract class base_step {
      * The structure is taken apart before anything is evaluated, so a value that comes from the
      * data (a record field, say) can only ever be a value: it cannot add keys or entries, and an
      * expression inside it is never evaluated. Leaves see the step's variables (record, vars,
-     * steps, ...). A leaf that still cannot be resolved is tried against ['data' => $input], the
-     * older way for these steps to refer to the current record.
+     * steps, ...) and, in the same pass, data: the current record, the older way for these steps to
+     * refer to it. A leaf may mix both, e.g. "${{ record.a }} ${{ data.b }}".
      *
      * @param mixed $template raw config values, from the step definition, not the variable tree
      * @param mixed $input the current record, if any
@@ -516,11 +516,7 @@ abstract class base_step {
         if (!$parser->has_expression($template)[0]) {
             return $template;
         }
-        $value = $this->get_variables()->evaluate($template);
-        if ($value === $template) {
-            $value = $parser->evaluate($template, ['data' => $input]);
-        }
-        return $value;
+        return $this->get_variables()->evaluate($template, null, ['data' => $input]);
     }
 
     /**

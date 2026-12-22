@@ -289,6 +289,7 @@ class parser {
         $evaluatedexpression = $string;
         [$hasexpression, $matches] = $this->has_expression($string);
         if ($hasexpression) {
+            $replacements = [];
             foreach ($matches as $match) {
                 // Try and evalulate the expression. For results that could
                 // not be matched, log this since it's probably defined in
@@ -306,10 +307,10 @@ class parser {
                     // Set the evalulated expression to the one that passed through the expression language.
                     if (isset($result)) {
                         if (!is_object($result) && $match['expressionwrapper'] !== $string) {
-                            // If the result returned from the expression is a non-scalar value, and the expression was only
-                            // part of the bigger picture. Replace the occurance of it in the original provided expression with
-                            // the result.
-                            $evaluatedexpression = str_replace($match['expressionwrapper'], $result, $evaluatedexpression);
+                            // The expression is only part of the string: its result replaces it in the text.
+                            // All replacements are made at once, after the loop, so text that one result
+                            // brings in is never matched against the next expression.
+                            $replacements[$match['expressionwrapper']] = (string) $result;
                         } else if (count($matches) === 1) {
                             // Number of expressions in this string is one, so we can safely return the result of the evaluation.
                             $evaluatedexpression = $result;
@@ -323,6 +324,9 @@ class parser {
                     }
                     continue;
                 }
+            }
+            if ($replacements && is_string($evaluatedexpression)) {
+                $evaluatedexpression = strtr($evaluatedexpression, $replacements);
             }
 
             return $evaluatedexpression;

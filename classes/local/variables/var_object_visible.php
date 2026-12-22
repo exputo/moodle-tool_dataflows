@@ -189,12 +189,13 @@ class var_object_visible extends var_object {
      *
      * @param string $expression
      * @param callable|null $errorhandler A function to if the parsing fails. If null, then errors will be ignored.
+     * @param array $extra more top-level names for this evaluation only, e.g. ['data' => $record]
      * @return mixed
      */
-    public function evaluate(string $expression, ?callable $errorhandler = null) {
+    public function evaluate(string $expression, ?callable $errorhandler = null, array $extra = []) {
         $varvalue = new var_value('', $this);
         $varvalue->set($expression);
-        $varvalue->evaluate($errorhandler);
+        $varvalue->evaluate($errorhandler, $extra);
         $result = $varvalue->get_resolved();
         $varvalue->set(null); // Clear out dependencies that were created.
         return $result;

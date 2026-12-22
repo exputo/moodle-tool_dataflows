@@ -106,4 +106,22 @@ final class tool_dataflows_record_data_test extends \advanced_testcase {
         $this->assertStringContainsString('M ' . self::PAYLOAD, quoted_printable_decode($messages[0]->body));
         $this->assertStringNotContainsString('42', $messages[0]->subject);
     }
+
+    /**
+     * One template may refer to the record both ways, as before 5.0.0.
+     */
+    public function test_email_mixes_record_and_data(): void {
+        $this->resetAfterTest();
+        $sink = $this->redirectEmails();
+        $this->run_flow(local\step\flow_email::class, [
+            'to' => '${{ record.to }}',
+            'name' => 'Someone',
+            'subject' => 'To ${{ record.to }}, value ${{ data.v }}',
+            'message' => ['text' => 'M ${{ data.to }} ${{ record.v }}', 'format' => FORMAT_PLAIN],
+        ]);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame('To a@example.com, value ' . self::PAYLOAD, $messages[0]->subject);
+        $this->assertStringContainsString('M a@example.com ' . self::PAYLOAD, quoted_printable_decode($messages[0]->body));
+    }
 }
