@@ -310,6 +310,25 @@ class dataflow extends persistent {
     }
 
     /**
+     * Whether every step may run inside the request that fired an event (see base_step::can_run_in_request()).
+     *
+     * @return bool
+     */
+    public function can_run_in_request(): bool {
+        $steps = (array) $this->get_steps();
+        if (!$steps) {
+            return false;
+        }
+        foreach ($steps as $step) {
+            $steptype = $step->get_steptype();
+            if (!$steptype || !$steptype->can_run_in_request()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Returns a list of step (persistent models)
      *
      * @return     \stdClass array of step models, keyed by their alias, ordered by their possible execution order

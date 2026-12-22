@@ -523,6 +523,45 @@ abstract class base_step {
     }
 
     /**
+     * Step types that only read and write Moodle's own database, and quickly. A dataflow made only
+     * of these may run inside the request that fired its trigger event ("Run immediately").
+     */
+    const IN_REQUEST_STEP_TYPES = [
+        trigger_event::class,
+        flow_transformer_filter::class,
+        flow_transformer_alter::class,
+        flow_transformer_regex::class,
+        flow_logic_switch::class,
+        flow_logic_join::class,
+        flow_noop::class,
+        connector_noop::class,
+        flow_set_variable::class,
+        connector_set_variable::class,
+        flow_set_multiple_variables::class,
+        connector_set_multiple_variables::class,
+        flow_update_user::class,
+        connector_update_user::class,
+        flow_log::class,
+        connector_log::class,
+        flow_abort::class,
+        connector_abort::class,
+        connector_find::class,
+    ];
+
+    /**
+     * Whether this step may run inside the request that fired an event.
+     *
+     * Only steps that stay inside Moodle's database qualify: no network, files, email or waiting,
+     * so the user's request is not held up and a failure cannot reach outside Moodle. A step type
+     * from another plugin may return true if the same holds for it.
+     *
+     * @return bool
+     */
+    public function can_run_in_request(): bool {
+        return in_array(static::class, self::IN_REQUEST_STEP_TYPES, true);
+    }
+
+    /**
      * How a secret field appears outside the step: in exports, the variable tree and run state.
      *
      * @param string $field secret field name

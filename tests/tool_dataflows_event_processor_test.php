@@ -20,6 +20,7 @@ use tool_dataflows\local\event_processor;
 use Symfony\Component\Yaml\Yaml;
 use tool_dataflows\local\execution\engine;
 use tool_dataflows\task\process_dataflow_ad_hoc;
+use tool_dataflows\task\process_dataflows;
 use tool_dataflows\local\execution\flow_callback_step;
 use tool_dataflows\local\execution\test_step;
 
@@ -264,8 +265,8 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     }
 
     /**
-     * The former "immediately" policy no longer runs the dataflow inside the request
-     * that fired the event; the event is queued and an ad hoc task runs it.
+     * "Run immediately" does not run a dataflow with a step outside the database (here a file
+     * writer) inside the request; the event is queued and an ad hoc task runs it.
      */
     public function test_process_event_immediate_is_queued(): void {
         set_config('permitted_dirs', '/tmp', 'tool_dataflows');
@@ -583,5 +584,149 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
         $this->writer = $writer;
 
         return $dataflow;
+    }
+
+    /**
+     * Import a dataflow: event trigger, filter, update user, as exports from earlier releases have it.
+     *
+     * @param string $eventname
+     * @param string $policy
+     * @param string $filter
+     * @param array $fields fields the update user step sets
+     * @param array $extra one more step after the update, or []
+     * @return dataflow
+     */
+    private function import_user_flow(string $eventname, string $policy, string $filter, array $fields,
+            array $extra = []): dataflow {
+        $yaml = [
+            'name' => 'user flow',
+            'config' => ['enabled' => '1', 'concurrencyenabled' => '1'],
+            'steps' => [
+                'moodle_event' => [
+                    'name' => 'Moodle event',
+                    'type' => 'tool_dataflows\local\step\trigger_event',
+                    'config' => ['eventname' => $eventname, 'executionpolicy' => $policy],
+                    'vars' => ['userid' => '${{event.relateduserid}}', 'objectid' => '${{event.objectid}}'],
+                ],
+                'filter' => [
+                    'name' => 'Filter',
+                    'depends_on' => 'moodle_event',
+                    'type' => 'tool_dataflows\local\step\flow_transformer_filter',
+                    'config' => ['filter' => $filter],
+                ],
+                'update_user' => [
+                    'name' => 'Update user',
+                    'depends_on' => 'filter',
+                    'type' => 'tool_dataflows\local\step\flow_update_user',
+                    'config' => ['userid' => '${{steps.moodle_event.vars.userid}}', 'fields' => $fields],
+                ],
+            ],
+        ];
+        if ($extra) {
+            $yaml['steps']['extra'] = $extra + ['depends_on' => 'update_user'];
+        }
+        $dataflow = new dataflow();
+        $dataflow->import($yaml);
+        return new dataflow($dataflow->id);
+    }
+
+    /**
+     * "Run immediately" runs a database-only dataflow in the request, so it is done when the
+     * request that fired the event goes on, as before 5.0.0.
+     */
+    public function test_immediate_runs_in_request(): void {
+        $dataflow = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done']);
+        $this->assertTrue($dataflow->can_run_in_request());
+
+        $user = $this->getDataGenerator()->create_user();
+
+        $this->assertSame('Not Done', \core_user::get_user($user->id)->institution);
+        $this->assertEmpty(event_processor::get_events_for_dataflow($dataflow->id));
+        $this->assertEmpty(\core\task\manager::get_adhoc_tasks(process_dataflow_ad_hoc::class));
+    }
+
+    /**
+     * A dataflow that runs immediately is done before a later event's queued dataflow runs, whatever
+     * order the queued runs are processed in. When both were queued, they could run either way.
+     */
+    public function test_immediate_runs_before_later_events(): void {
+        $created = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done']);
+        $later = $this->import_user_flow('\core\event\user_password_updated', event_processor::EXECUTE_ADHOCQUEUED,
+            'steps.moodle_event.vars.userid > 1', ['institution' => 'Done']);
+
+        $user = $this->getDataGenerator()->create_user();
+        \core\event\user_password_updated::create_from_user($user)->trigger();
+
+        // Process every queued dataflow, the later event's first.
+        ob_start();
+        process_dataflows::execute_dataflow($later->id);
+        process_dataflows::execute_dataflow($created->id);
+        ob_end_clean();
+
+        $this->assertSame('Done', \core_user::get_user($user->id)->institution);
+    }
+
+    /**
+     * A dataflow with any step outside the database is queued even when set to run immediately.
+     */
+    public function test_immediate_with_email_step_is_queued(): void {
+        $dataflow = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done'], [
+                'name' => 'Email',
+                'type' => 'tool_dataflows\local\step\flow_email',
+                'config' => ['to' => 'a@example.com', 'name' => 'A', 'subject' => 'S',
+                    'message' => ['text' => 'M', 'format' => '1']],
+            ]);
+        $this->assertFalse($dataflow->can_run_in_request());
+
+        $user = $this->getDataGenerator()->create_user();
+
+        $this->assertSame('', \core_user::get_user($user->id)->institution);
+        $this->assertCount(1, event_processor::get_events_for_dataflow($dataflow->id));
+    }
+
+    /**
+     * The run waits for the event's transaction to commit, and does not happen if it rolls back.
+     */
+    public function test_immediate_waits_for_commit(): void {
+        global $DB;
+        $dataflow = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done']);
+
+        $transaction = $DB->start_delegated_transaction();
+        $user = $this->getDataGenerator()->create_user();
+        $this->assertSame('', \core_user::get_user($user->id)->institution);
+        $transaction->allow_commit();
+        $this->assertSame('Not Done', \core_user::get_user($user->id)->institution);
+
+        try {
+            $transaction = $DB->start_delegated_transaction();
+            $this->getDataGenerator()->create_user(['username' => 'rolledback']);
+            $transaction->rollback(new \moodle_exception('rollback'));
+        } catch (\moodle_exception $e) {
+            $this->assertSame('rollback', $e->errorcode);
+        }
+        $this->assertFalse($DB->record_exists('user', ['username' => 'rolledback']));
+        $this->assertEmpty(event_processor::get_events_for_dataflow($dataflow->id));
+        $this->assertEquals(1, $DB->count_records('tool_dataflows_runs', ['dataflowid' => $dataflow->id]));
+    }
+
+    /**
+     * A run that fails in the request does not reach the user's page.
+     */
+    public function test_immediate_failure_stays_in_the_run(): void {
+        global $DB;
+        // Site administrators are refused by the update user step, so the run aborts.
+        $dataflow = $this->import_user_flow('\core\event\user_password_updated', event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 0', ['institution' => 'X']);
+
+        \core\event\user_password_updated::create_from_user(get_admin())->trigger();
+
+        $runs = $DB->get_records('tool_dataflows_runs', ['dataflowid' => $dataflow->id]);
+        $this->assertCount(1, $runs);
+        $this->assertEquals(engine::STATUS_ABORTED, reset($runs)->status);
+        $this->assertSame('', \core_user::get_user(get_admin()->id)->institution);
     }
 }
