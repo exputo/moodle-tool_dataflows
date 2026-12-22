@@ -444,6 +444,13 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122200, 'tool', 'dataflows');
     }
 
+    if ($oldversion < 2026122201) {
+        // The trigger web service now needs a capability and an authorised user. Keep the accounts
+        // whose tokens could call it before working.
+        xmldb_tool_dataflows_keep_trigger_service_callers();
+        upgrade_plugin_savepoint(true, 2026122201, 'tool', 'dataflows');
+    }
+
     return true;
 }
 
@@ -530,6 +537,62 @@ function xmldb_tool_dataflows_keep_step_behaviour() {
         mtrace("tool_dataflows: dataflow '$name' (id $dataflowid) updates user fields that are no longer allowed (" .
             implode(', ', array_unique($fields)) . '). It will not run until those fields are removed.');
     }
+}
+
+/**
+ * Upgrade step helper. Keeps the accounts that could call the trigger web service able to.
+ *
+ * Earlier releases let any token for a service with tool_dataflows_trigger_dataflow call it. It
+ * now needs tool/dataflows:triggerdataflow, and the built-in Dataflow service only takes its
+ * authorised users. Each account with a token for such a service is given a role holding the
+ * capability, at system level, and is made an authorised user of the built-in service when its
+ * token is for that one. The role, "Dataflow web service callers", can be reviewed afterwards.
+ */
+function xmldb_tool_dataflows_keep_trigger_service_callers() {
+    global $DB;
+
+    $sql = "SELECT DISTINCT t.userid, t.externalserviceid
+              FROM {external_tokens} t
+              JOIN {external_services_functions} f ON f.externalserviceid = t.externalserviceid
+              JOIN {user} u ON u.id = t.userid AND u.deleted = 0
+             WHERE f.functionname = :functionname";
+    $callers = $DB->get_recordset_sql($sql, ['functionname' => 'tool_dataflows_trigger_dataflow']);
+    if (!$callers->valid()) {
+        $callers->close();
+        return;
+    }
+
+    // The capability is new in this release, and capabilities are only installed after the upgrade steps.
+    update_capabilities('tool_dataflows');
+    $context = \context_system::instance();
+    $shortname = 'tool_dataflows_trigger';
+    $roleid = $DB->get_field('role', 'id', ['shortname' => $shortname]);
+    if (!$roleid) {
+        $roleid = create_role(
+            'Dataflow web service callers',
+            $shortname,
+            'Given by the upgrade to tool_dataflows 5.0.0 to the accounts whose web service tokens could start ' .
+                'dataflows before, so they still can. Remove it from accounts that should not.',
+            ''
+        );
+        set_role_contextlevels($roleid, [CONTEXT_SYSTEM]);
+    }
+    assign_capability('tool/dataflows:triggerdataflow', CAP_ALLOW, $roleid, $context->id);
+
+    $builtin = $DB->get_field('external_services', 'id', ['shortname' => 'dataflow_service']);
+    $names = [];
+    foreach ($callers as $caller) {
+        role_assign($roleid, $caller->userid, $context->id);
+        $authorised = ['externalserviceid' => $caller->externalserviceid, 'userid' => $caller->userid];
+        if ($caller->externalserviceid == $builtin && !$DB->record_exists('external_services_users', $authorised)) {
+            $DB->insert_record('external_services_users', (object) ($authorised + ['timecreated' => time()]));
+        }
+        $names[$caller->userid] = $caller->userid;
+    }
+    $callers->close();
+    mtrace('tool_dataflows: the trigger web service now needs the capability tool/dataflows:triggerdataflow. ' .
+        'The role "Dataflow web service callers" with it was given to the accounts with tokens for it (user ids ' .
+        implode(', ', $names) . ').');
 }
 
 /**
