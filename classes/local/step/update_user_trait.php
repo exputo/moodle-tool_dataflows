@@ -155,12 +155,15 @@ trait update_user_trait {
         $userobject->id = $user->id;
 
         // Update user fields using core api. \core\user::update_user() replaces user_update_user() from Moodle 5.3.
+        // As core's profile edit pages do, user_updated is fired only after custom profile fields are saved, so
+        // observers (cohort rules, profile field autofill, other dataflows) see the new values.
         if (method_exists(\core\user::class, 'update_user')) {
-            \core\user::update_user($userobject, false);
+            \core\user::update_user($userobject, false, false);
         } else {
-            \user_update_user($userobject, false);
+            \user_update_user($userobject, false, false);
         }
         \profile_save_data($userobject);
+        \core\event\user_updated::create_from_userid($user->id)->trigger();
 
         return $input;
     }
