@@ -718,15 +718,23 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      */
     public function test_immediate_failure_stays_in_the_run(): void {
         global $DB;
-        // Site administrators are refused by the update user step, so the run aborts.
+        // A user id that is not a number makes the update user step abort the run.
         $dataflow = $this->import_user_flow('\core\event\user_password_updated', event_processor::EXECUTE_IMMEDIATELY,
             'steps.moodle_event.vars.userid > 0', ['institution' => 'X']);
+        foreach ((array) $dataflow->get_steps() as $step) {
+            if ($step->alias === 'update_user') {
+                $step->set_config_by_name('userid', 'not-a-number');
+                $step->save();
+            }
+        }
+        event_processor::invalidate_trigger_map();
+        $user = $this->getDataGenerator()->create_user();
 
-        \core\event\user_password_updated::create_from_user(get_admin())->trigger();
+        \core\event\user_password_updated::create_from_user($user)->trigger();
 
         $runs = $DB->get_records('tool_dataflows_runs', ['dataflowid' => $dataflow->id]);
         $this->assertCount(1, $runs);
         $this->assertEquals(engine::STATUS_ABORTED, reset($runs)->status);
-        $this->assertSame('', \core_user::get_user(get_admin()->id)->institution);
+        $this->assertSame('', \core_user::get_user($user->id)->institution);
     }
 }

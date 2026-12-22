@@ -121,12 +121,12 @@ final class tool_dataflows_upgrade_helpers_test extends \advanced_testcase {
         $this->add_step_row('\\tool_dataflows\\local\\step\\flow_s3', Yaml::dump(['bucket' => 'b', 'key' => '']));
         $this->add_step_row('flow_email', Yaml::dump(['to' => 'a@example.com']));
         $this->add_step_row('reader_json', Yaml::dump(['pathtojson' => 'in.json']));
-        $this->add_step_row('flow_update_user', Yaml::dump(['userid' => '1', 'fields' => ['city' => 'x', 'suspended' => 1]]));
+        $this->add_step_row('flow_update_user', Yaml::dump(['userid' => '1', 'fields' => ['city' => 'x', 'username' => 'x']]));
         $this->add_step_row('flow_web_service', Yaml::dump(['user' => 'admin']));
         $this->add_step_row('connector_wait', Yaml::dump(['timesec' => '900']));
         $this->add_step_row('connector_wait', Yaml::dump(['timesec' => 600]));
 
-        $this->expectOutputRegex("/dataflow 'Upgrade' .* no longer allowed \\(suspended\\)/");
+        $this->expectOutputRegex("/dataflow 'Upgrade' .* no longer allowed \\(username\\)/");
         xmldb_tool_dataflows_keep_step_behaviour();
 
         $this->assertEquals(1, get_config('tool_dataflows', 'aws_ambient_credentials'));

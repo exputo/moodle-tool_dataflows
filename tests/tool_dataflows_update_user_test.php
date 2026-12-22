@@ -171,14 +171,14 @@ final class tool_dataflows_update_user_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
 
         $steptype = new connector_update_user();
-        $result = $steptype->validate_config((object) ['userid' => $user->id, 'fields' => ['suspended' => 1]]);
+        $result = $steptype->validate_config((object) ['userid' => $user->id, 'fields' => ['username' => 'x']]);
         $this->assertArrayHasKey('config_fields', $result);
-        $this->assertTrue($steptype->validate_config(
-            (object) ['userid' => $user->id, 'fields' => ['email' => 'a@example.com', 'profile_field_colour' => 'blue']]
-        ));
+        $this->assertTrue($steptype->validate_config((object) ['userid' => $user->id, 'fields' => [
+            'email' => 'a@example.com', 'profile_field_colour' => 'blue', 'suspended' => 1, 'auth' => 'manual',
+        ]]));
 
         // Such a step cannot be saved, so it can never run.
-        foreach (['deleted', 'suspended', 'id', 'username', 'password', 'auth', 'mnethostid'] as $field) {
+        foreach (['deleted', 'id', 'username', 'mnethostid', 'confirmed', 'policyagreed'] as $field) {
             try {
                 $this->run_update($user->id, [$field => 1]);
                 $this->fail("Field {$field} should be refused.");
@@ -188,21 +188,93 @@ final class tool_dataflows_update_user_test extends \advanced_testcase {
         }
         $record = $DB->get_record('user', ['id' => $user->id]);
         $this->assertEquals(0, $record->deleted);
-        $this->assertEquals(0, $record->suspended);
+        $this->assertEquals($user->username, $record->username);
     }
 
     /**
-     * Admins, guest, deleted and missing users cannot be updated.
+     * auth and password are left out with a warning, as earlier releases left them out, and the rest is set.
      */
-    public function test_refuses_protected_users(): void {
+    public function test_ignores_auth_and_password(): void {
+        global $DB;
+        $user = $this->getDataGenerator()->create_user(['auth' => 'manual']);
+        $before = $DB->get_record('user', ['id' => $user->id]);
+
+        $this->assertNull($this->run_update($user->id, ['auth' => 'nologin', 'password' => 'Secret-123', 'city' => 'Lima']));
+
+        $record = $DB->get_record('user', ['id' => $user->id]);
+        $this->assertEquals('manual', $record->auth);
+        $this->assertEquals($before->password, $record->password);
+        $this->assertEquals('Lima', $record->city);
+    }
+
+    /**
+     * A flow may suspend a user again, as before 5.0.0; the user's sessions end.
+     */
+    public function test_suspends_user(): void {
+        global $DB;
+        $user = $this->getDataGenerator()->create_user();
+        $DB->insert_record('sessions', (object) ['state' => 0, 'sid' => 'df' . random_string(20), 'sessdata' => null,
+            'userid' => $user->id, 'timecreated' => time(), 'timemodified' => time(), 'firstip' => '10.0.0.1',
+            'lastip' => '10.0.0.1']);
+
+        $this->assertNull($this->run_update($user->id, ['suspended' => 1]));
+
+        $this->assertEquals(1, $DB->get_field('user', 'suspended', ['id' => $user->id]));
+        $this->assertFalse($DB->record_exists('sessions', ['userid' => $user->id]));
+    }
+
+    /**
+     * Admins, guest, deleted and missing users are skipped with a warning; the other records are updated.
+     */
+    public function test_skips_protected_users(): void {
         global $DB, $CFG;
         $deleted = $this->getDataGenerator()->create_user(['deleted' => 1]);
-        $targets = [get_admin()->id, $CFG->siteguest, $deleted->id, 999999, 'abc'];
-        foreach ($targets as $userid) {
-            $exception = $this->run_update($userid, ['firstname' => 'Changed']);
-            $this->assertNotNull($exception, (string) $userid);
-            $this->assertEquals('update_user:invalid_user', $exception->errorcode);
+        $first = $this->getDataGenerator()->create_user();
+        $last = $this->getDataGenerator()->create_user();
+        $records = [];
+        foreach ([$first->id, get_admin()->id, $CFG->siteguest, $deleted->id, 999999, $last->id] as $id) {
+            $records[] = ['id' => $id, 'city' => 'Changed'];
         }
-        $this->assertNotEquals('Changed', $DB->get_field('user', 'firstname', ['id' => get_admin()->id]));
+
+        $dataflow = new dataflow();
+        $dataflow->name = 'update-users';
+        $dataflow->enabled = true;
+        $dataflow->save();
+        $reader = new step();
+        $reader->name = 'reader';
+        $reader->type = \tool_dataflows\local\step\reader_json::class;
+        $reader->config = Yaml::dump(['pathtojson' => 'in.json', 'arrayexpression' => '', 'arraysortexpression' => '']);
+        $dataflow->add_step($reader);
+        $update = new step();
+        $update->name = 'update';
+        $update->type = \tool_dataflows\local\step\flow_update_user::class;
+        $update->config = Yaml::dump(['userid' => '${{ record.id }}', 'fields' => ['city' => '${{ record.city }}']]);
+        $update->depends_on([$reader]);
+        $dataflow->add_step($update);
+        $writer = new step();
+        $writer->name = 'writer';
+        $writer->type = \tool_dataflows\local\step\writer_stream::class;
+        $writer->config = Yaml::dump(['format' => 'json', 'streamname' => 'out.json']);
+        $writer->depends_on([$update]);
+        $dataflow->add_step($writer);
+
+        ob_start();
+        $engine = new engine(new dataflow($dataflow->id), false, false);
+        file_put_contents($engine->resolve_path('in.json'), json_encode($records));
+        $engine->execute();
+        $output = ob_get_clean();
+
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+        $this->assertStringContainsString('User ' . get_admin()->id . ' was not updated', $output);
+        $this->assertEquals('Changed', $DB->get_field('user', 'city', ['id' => $first->id]));
+        $this->assertEquals('Changed', $DB->get_field('user', 'city', ['id' => $last->id]));
+        $this->assertNotEquals('Changed', $DB->get_field('user', 'city', ['id' => get_admin()->id]));
+        $this->assertNotEquals('Changed', $DB->get_field('user', 'city', ['id' => $CFG->siteguest]));
+        $this->assertNotEquals('Changed', $DB->get_field('user', 'city', ['id' => $deleted->id]));
+
+        // A user id that is not a number at all still stops the run: the flow is wrong, not the record.
+        $exception = $this->run_update('abc', ['firstname' => 'Changed']);
+        $this->assertNotNull($exception);
+        $this->assertEquals('update_user:invalid_user', $exception->errorcode);
     }
 }
