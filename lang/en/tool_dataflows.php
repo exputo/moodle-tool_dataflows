@@ -469,6 +469,7 @@ $string['runs'] = 'Runs';
 $string['s3_configuration_error'] = 'S3 client creation failed with provided configuration. Check values are valid.';
 $string['s3_copy_failed'] = 'S3 copy failed. {$a}';
 $string['secret_unchanged'] = 'Saved. Leave blank to keep the current value.';
+$string['secret_undecryptable'] = 'The stored {$a} cannot be decrypted with this site\'s encryption key, as when the database comes from another server. Enter it again.';
 $string['set_multiple_variables:field'] = 'Field';
 $string['set_multiple_variables:field_help'] = 'Defines the path to the field you would like to set the value(s). For example: <code>dataflow.vars.counter</code>.';
 $string['set_multiple_variables:values'] = 'Values';

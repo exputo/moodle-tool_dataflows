@@ -51,6 +51,9 @@ class step extends persistent {
     /** @var array */
     private $dependson = [];
 
+    /** @var bool[] secret fields whose stored value the site's encryption key cannot decrypt */
+    private $undecryptable = [];
+
     /** @var array array for lazy loading step dependents */
     private $dependants = null;
 
@@ -232,11 +235,20 @@ class step extends persistent {
             return new \stdClass();
         }
 
-        // Secrets are stored encrypted; hand them to the step decrypted.
+        // Secrets are stored encrypted; hand them to the step decrypted. One the site's key cannot
+        // decrypt (the database was restored onto another server, say) is handed over empty, and
+        // the step cannot run until it is entered again; its pages and exports still work.
         $secretservice = new secret_service();
         foreach ($this->get_secret_field_names() as $field) {
             if (isset($yaml->$field)) {
-                $yaml->$field = $secretservice->decrypt($yaml->$field);
+                $value = $secretservice->decrypt_or_null($yaml->$field);
+                if (is_null($value)) {
+                    $this->undecryptable[$field] = true;
+                    $value = '';
+                } else {
+                    unset($this->undecryptable[$field]);
+                }
+                $yaml->$field = $value;
             }
         }
 
@@ -313,7 +325,7 @@ class step extends persistent {
             }
             if ($steptype && is_string($value)) {
                 $merged = $steptype->merge_secret($field, $value, function () use ($getstored, $field, $secretservice) {
-                    return (string) $secretservice->decrypt($getstored()->$field ?? '');
+                    return (string) $secretservice->decrypt_or_null($getstored()->$field ?? '');
                 });
                 if ($merged !== $value) {
                     $config->$field = $merged;
@@ -858,6 +870,10 @@ class step extends persistent {
             if ($extravalidation !== true) {
                 $errors = array_merge($errors, $extravalidation);
             }
+        }
+        $this->get_config();
+        foreach (array_keys($this->undecryptable) as $field) {
+            $errors["config_$field"] = new \lang_string('secret_undecryptable', 'tool_dataflows', $field);
         }
         return empty($errors) ? true : $errors;
     }
