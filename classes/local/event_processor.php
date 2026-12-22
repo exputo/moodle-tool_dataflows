@@ -53,6 +53,14 @@ class event_processor {
     public const EXECUTE_ADHOCQUEUED = 'adhocqueued';
 
     /**
+     * Key in an event's "other" data that marks an event fired by a dataflow step, with the dataflow's id.
+     * Such events queue no dataflow.
+     *
+     * @var string
+     */
+    public const OWN_EVENT = 'tool_dataflows_dataflowid';
+
+    /**
      * Table for storing captured events.
      *
      * @var string
@@ -133,6 +141,10 @@ class event_processor {
         }
         $triggers = self::get_trigger_map()[$event->eventname] ?? [];
         if (!$triggers) {
+            return;
+        }
+        // A dataflow's own changes do not start dataflows, as before 5.0.0, when the update user step fired no event.
+        if (is_array($event->other) && isset($event->other[self::OWN_EVENT])) {
             return;
         }
 
