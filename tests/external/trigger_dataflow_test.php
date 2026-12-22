@@ -142,8 +142,10 @@ final class trigger_dataflow_test extends \advanced_testcase {
 
         $this->assertTrue(has_capability('tool/dataflows:triggerdataflow', $context, $caller));
         $this->assertFalse(has_capability('tool/dataflows:triggerdataflow', $context, $other));
-        $this->assertEquals(1, $DB->count_records('external_services_users',
-            ['externalserviceid' => $service->id, 'userid' => $caller->id]));
+        $this->assertEquals(1, $DB->count_records(
+            'external_services_users',
+            ['externalserviceid' => $service->id, 'userid' => $caller->id]
+        ));
         $this->setUser($caller);
         $this->assertSame(['id' => (int) $dataflow->id], trigger_dataflow::execute(['id' => $dataflow->id]));
     }

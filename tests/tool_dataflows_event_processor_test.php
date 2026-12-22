@@ -596,8 +596,13 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      * @param array $extra one more step after the update, or []
      * @return dataflow
      */
-    private function import_user_flow(string $eventname, string $policy, string $filter, array $fields,
-            array $extra = []): dataflow {
+    private function import_user_flow(
+        string $eventname,
+        string $policy,
+        string $filter,
+        array $fields,
+        array $extra = []
+    ): dataflow {
         $yaml = [
             'name' => 'user flow',
             'config' => ['enabled' => '1', 'concurrencyenabled' => '1'],
@@ -635,8 +640,12 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      * request that fired the event goes on, as before 5.0.0.
      */
     public function test_immediate_runs_in_request(): void {
-        $dataflow = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
-            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done']);
+        $dataflow = $this->import_user_flow(
+            '\core\event\user_created',
+            event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1',
+            ['institution' => 'Not Done']
+        );
         $this->assertTrue($dataflow->can_run_in_request());
 
         $user = $this->getDataGenerator()->create_user();
@@ -651,10 +660,18 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      * order the queued runs are processed in. When both were queued, they could run either way.
      */
     public function test_immediate_runs_before_later_events(): void {
-        $created = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
-            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done']);
-        $later = $this->import_user_flow('\core\event\user_password_updated', event_processor::EXECUTE_ADHOCQUEUED,
-            'steps.moodle_event.vars.userid > 1', ['institution' => 'Done']);
+        $created = $this->import_user_flow(
+            '\core\event\user_created',
+            event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1',
+            ['institution' => 'Not Done']
+        );
+        $later = $this->import_user_flow(
+            '\core\event\user_password_updated',
+            event_processor::EXECUTE_ADHOCQUEUED,
+            'steps.moodle_event.vars.userid > 1',
+            ['institution' => 'Done']
+        );
 
         $user = $this->getDataGenerator()->create_user();
         \core\event\user_password_updated::create_from_user($user)->trigger();
@@ -672,13 +689,18 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      * A dataflow with any step outside the database is queued even when set to run immediately.
      */
     public function test_immediate_with_email_step_is_queued(): void {
-        $dataflow = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
-            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done'], [
+        $dataflow = $this->import_user_flow(
+            '\core\event\user_created',
+            event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1',
+            ['institution' => 'Not Done'],
+            [
                 'name' => 'Email',
                 'type' => 'tool_dataflows\local\step\flow_email',
                 'config' => ['to' => 'a@example.com', 'name' => 'A', 'subject' => 'S',
                     'message' => ['text' => 'M', 'format' => '1']],
-            ]);
+            ]
+        );
         $this->assertFalse($dataflow->can_run_in_request());
 
         $user = $this->getDataGenerator()->create_user();
@@ -692,8 +714,12 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
      */
     public function test_immediate_waits_for_commit(): void {
         global $DB;
-        $dataflow = $this->import_user_flow('\core\event\user_created', event_processor::EXECUTE_IMMEDIATELY,
-            'steps.moodle_event.vars.userid > 1', ['institution' => 'Not Done']);
+        $dataflow = $this->import_user_flow(
+            '\core\event\user_created',
+            event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 1',
+            ['institution' => 'Not Done']
+        );
 
         $transaction = $DB->start_delegated_transaction();
         $user = $this->getDataGenerator()->create_user();
@@ -719,8 +745,12 @@ final class tool_dataflows_event_processor_test extends \advanced_testcase {
     public function test_immediate_failure_stays_in_the_run(): void {
         global $DB;
         // A user id that is not a number makes the update user step abort the run.
-        $dataflow = $this->import_user_flow('\core\event\user_password_updated', event_processor::EXECUTE_IMMEDIATELY,
-            'steps.moodle_event.vars.userid > 0', ['institution' => 'X']);
+        $dataflow = $this->import_user_flow(
+            '\core\event\user_password_updated',
+            event_processor::EXECUTE_IMMEDIATELY,
+            'steps.moodle_event.vars.userid > 0',
+            ['institution' => 'X']
+        );
         foreach ((array) $dataflow->get_steps() as $step) {
             if ($step->alias === 'update_user') {
                 $step->set_config_by_name('userid', 'not-a-number');

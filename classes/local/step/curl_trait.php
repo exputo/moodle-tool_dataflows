@@ -340,7 +340,8 @@ trait curl_trait {
         $stored = $this->stepdef ? (string) ($this->stepdef->config->headers ?? '') : '';
         $redacted = self::redacted_header_names($stored);
         if ($redacted) {
-            return ['config_headers' => get_string('connector_curl:headers_redacted', 'tool_dataflows', implode(', ', $redacted), true)];
+            $names = implode(', ', $redacted);
+            return ['config_headers' => get_string('connector_curl:headers_redacted', 'tool_dataflows', $names, true)];
         }
 
         $headertext = $this->get_header_text();
