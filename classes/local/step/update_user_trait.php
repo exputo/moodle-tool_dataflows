@@ -72,10 +72,15 @@ trait update_user_trait {
 
     /** @var string[] User table fields this step may change, besides custom profile fields (profile_field_<shortname>). */
     private static $updatablefields = [
-        'address', 'alternatename', 'city', 'country', 'department', 'description', 'email',
-        'firstname', 'firstnamephonetic', 'idnumber', 'institution', 'lang', 'lastname',
-        'lastnamephonetic', 'middlename', 'phone1', 'phone2', 'timezone',
+        'address', 'alternatename', 'autosubscribe', 'calendartype', 'city', 'country', 'department',
+        'description', 'descriptionformat', 'email', 'emailstop', 'firstname', 'firstnamephonetic',
+        'idnumber', 'imagealt', 'institution', 'lang', 'lastname', 'lastnamephonetic', 'maildigest',
+        'maildisplay', 'mailformat', 'middlename', 'phone1', 'phone2', 'suspended', 'theme', 'timezone',
+        'trackforums', 'url',
     ];
+
+    /** @var string[] Fields earlier releases silently left out of the update. They still are, with a warning. */
+    private static $ignoredfields = ['auth', 'password'];
 
     /**
      * Returns the field names in the given list that this step may not change.
@@ -88,7 +93,8 @@ trait update_user_trait {
         foreach ($fieldnames as $name) {
             $name = (string) $name;
             $isprofilefield = preg_match('/^profile_field_[a-zA-Z0-9_]+$/', $name);
-            if (!$isprofilefield && !in_array($name, self::$updatablefields, true)) {
+            $allowed = in_array($name, self::$updatablefields, true) || in_array($name, self::$ignoredfields, true);
+            if (!$isprofilefield && !$allowed) {
                 $disallowed[] = $name;
             }
         }
@@ -140,19 +146,28 @@ trait update_user_trait {
             throw new \moodle_exception('update_user:field_not_allowed', 'tool_dataflows', '', implode(', ', $disallowed));
         }
 
+        $ignored = array_intersect(array_keys($fields), self::$ignoredfields);
+        if ($ignored) {
+            $this->log->warning(get_string('update_user:fields_ignored', 'tool_dataflows', implode(', ', $ignored)));
+            $fields = array_diff_key($fields, array_flip($ignored));
+        }
+
         // Only ordinary, existing accounts may be changed. Admins and guest are refused so a flow can
-        // never be used to take over the site, and deleted accounts must stay deleted.
+        // never be used to take over the site, and deleted accounts must stay deleted. Such a record
+        // is skipped with a warning, and the run goes on with the next one.
         $userid = $config->userid;
         if (!is_int($userid) && !(is_string($userid) && ctype_digit($userid))) {
             throw new \moodle_exception('update_user:invalid_user', 'tool_dataflows', '', s((string) $userid));
         }
         $user = $DB->get_record('user', ['id' => (int) $userid, 'deleted' => 0]);
         if (!$user || isguestuser($user) || is_siteadmin($user)) {
-            throw new \moodle_exception('update_user:invalid_user', 'tool_dataflows', '', (int) $userid);
+            $this->log->warning(get_string('update_user:skipped_user', 'tool_dataflows', (int) $userid));
+            return $input;
         }
 
         $userobject = (object) $fields;
         $userobject->id = $user->id;
+        $suspending = !empty($fields['suspended']) && empty($user->suspended);
 
         // Update user fields using core api. \core\user::update_user() replaces user_update_user() from Moodle 5.3.
         // As core's profile edit pages do, user_updated is fired only after custom profile fields are saved, so
@@ -165,6 +180,10 @@ trait update_user_trait {
             \user_update_user($userobject, false, false);
         }
         \profile_save_data($userobject);
+        if ($suspending) {
+            // As core's user edit page does: a suspended user is logged out everywhere.
+            \core\session\manager::destroy_user_sessions($user->id);
+        }
         \core\event\user_updated::create([
             'objectid' => $user->id,
             'relateduserid' => $user->id,
