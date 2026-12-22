@@ -210,6 +210,92 @@ EOF;
     }
 
     /**
+     * Parameter templates with expressions outside quotes parse as they did before 5.0.0.
+     *
+     * @dataProvider parse_parameters_provider
+     * @param string $template
+     * @param array $expected
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('parse_parameters_provider')]
+    public function test_parse_parameters(string $template, array $expected): void {
+        $this->assertSame($expected, flow_web_service::parse_parameters($template));
+    }
+
+    /**
+     * Templates and their parsed structure.
+     *
+     * @return array
+     */
+    public static function parse_parameters_provider(): array {
+        $users = ['users' => [['id' => '${{ record.id }}', 'name' => 'Ms ${{ record.name }}', 'n' => 3]]];
+        return [
+            'unquoted JSON' => ['{"users": [{"id": ${{ record.id }}, "name": "Ms ${{ record.name }}", "n": 3}]}', $users],
+            'quoted JSON' => ['{"users": [{"id": "${{ record.id }}", "name": "Ms ${{ record.name }}", "n": 3}]}', $users],
+            'YAML flow' => ['users: [{ id: ${{ record.id }}, name: Ms ${{ record.name }}, n: 3 }]', $users],
+            'YAML block' => ["users:\n  - id: \${{ record.id }}\n    name: Ms \${{ record.name }}\n    n: 3", $users],
+            'expression with quotes and braces' => ['{"a": ${{ record["x"] ~ "}" }}}', ['a' => '${{ record["x"] ~ "}" }}']],
+            'same expression twice' => ['{"a": ${{ r.a }}, "b": [${{ r.a }}]}', ['a' => '${{ r.a }}', 'b' => ['${{ r.a }}']]],
+            'no expressions' => ['{"a": 1}', ['a' => 1]],
+        ];
+    }
+
+    /**
+     * A flow whose JSON parameters put the record's values outside quotes still runs.
+     *
+     * @runInSeparateProcess
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function test_execute_unquoted_json(): void {
+        global $DB;
+        set_config('webservice_allow_admin', 1, 'tool_dataflows');
+
+        $dataflow = new dataflow();
+        $dataflow->name = 'unquoted';
+        $dataflow->enabled = true;
+        $dataflow->save();
+
+        $reader = new step();
+        $reader->name = 'reader';
+        $reader->type = local\step\reader_json::class;
+        $reader->config = Yaml::dump(['pathtojson' => 'in.json', 'arrayexpression' => '', 'arraysortexpression' => '']);
+        $dataflow->add_step($reader);
+
+        $ws = new step();
+        $ws->name = 'ws';
+        $ws->type = flow_web_service::class;
+        $ws->config = Yaml::dump([
+            'webservice' => 'core_user_create_users',
+            'user' => 'admin',
+            'parameters' => '{"users": [{"username": ${{ record.username }}, "createpassword": true, ' .
+                '"firstname": ${{record.firstname}}, "lastname": "Mr ${{ data.lastname }}", "email": ${{ record.email }}, ' .
+                '"firstnamephonetic": "", "lastnamephonetic": "", "middlename": "", "alternatename": ""}]}',
+            'failure' => 'abortflow',
+        ]);
+        $ws->depends_on([$reader]);
+        $dataflow->add_step($ws);
+
+        $writer = new step();
+        $writer->name = 'writer';
+        $writer->type = local\step\writer_stream::class;
+        $writer->config = Yaml::dump(['format' => 'json', 'streamname' => 'out.json']);
+        $writer->depends_on([$ws]);
+        $dataflow->add_step($writer);
+
+        ob_start();
+        $engine = new engine(new dataflow($dataflow->id), false, false);
+        file_put_contents($engine->resolve_path('in.json'), json_encode([
+            ['username' => 'unquoted1', 'firstname' => 'Ann', 'lastname' => 'Lee', 'email' => 'ann@example.com'],
+        ]));
+        $engine->execute();
+        ob_get_clean();
+
+        $this->assertEquals(engine::STATUS_FINALISED, $engine->status);
+        $user = $DB->get_record('user', ['username' => 'unquoted1'], '*', MUST_EXIST);
+        $this->assertSame('Ann', $user->firstname);
+        $this->assertSame('Mr Lee', $user->lastname);
+    }
+
+    /**
      * Test validate_config().
      *
      * @runInSeparateProcess
