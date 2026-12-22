@@ -125,7 +125,7 @@ function tool_dataflows_encoders() {
  * @return array of check objects
  */
 function tool_dataflows_status_checks(): array {
-    return [new \tool_dataflows\check\dataflow_runs()];
+    return [new \tool_dataflows\check\dataflow_runs(), new \tool_dataflows\check\upgrade_review()];
 }
 
 /**

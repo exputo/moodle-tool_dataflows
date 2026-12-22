@@ -386,6 +386,11 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         $field = new xmldb_field('minloglevel', XMLDB_TYPE_INTEGER, '4', null, null, null, '200', 'notifyonabort');
         $dbman->change_field_precision($table, $field);
         $dbman->change_field_default($table, $field);
+        $names = $DB->get_fieldset_select('tool_dataflows', 'name', 'minloglevel = 100');
+        if ($names) {
+            mtrace('tool_dataflows: these dataflows now log at INFO instead of DEBUG; set DEBUG again on any that need it: '
+                . implode(', ', $names));
+        }
         $DB->set_field('tool_dataflows', 'minloglevel', 200, ['minloglevel' => 100]);
         upgrade_plugin_savepoint(true, 2026121105, 'tool', 'dataflows');
     }
@@ -449,6 +454,21 @@ function xmldb_tool_dataflows_upgrade($oldversion) {
         // whose tokens could call it before working.
         xmldb_tool_dataflows_keep_trigger_service_callers();
         upgrade_plugin_savepoint(true, 2026122201, 'tool', 'dataflows');
+    }
+
+    if ($oldversion < 2026122202) {
+        // Name the dataflows that this release runs differently, and say what to change. The same
+        // list is on the status report (Dataflows to review after the upgrade to 5.0.0).
+        try {
+            foreach (\tool_dataflows\local\upgrade_review::find() as $item) {
+                mtrace("tool_dataflows: review dataflow '{$item['dataflow']}' (id {$item['dataflowid']})"
+                    . ($item['step'] !== '' ? ", step '{$item['step']}'" : '') . ': ' . $item['issue']);
+            }
+        } catch (\Throwable $e) {
+            // Only a report: it must not stop the upgrade. The status report shows the same list.
+            mtrace('tool_dataflows: could not list the dataflows to review: ' . $e->getMessage());
+        }
+        upgrade_plugin_savepoint(true, 2026122202, 'tool', 'dataflows');
     }
 
     return true;
